@@ -181,6 +181,16 @@ test('a path stays inside the repository and checks every name', () => {
 	assert.deepEqual(target('plan.md', 'archive/.git/plan.md'), { error: 'A name cannot start with "." (hidden).' });
 	assert.deepEqual(target('plan.md', 'archive/'), { error: 'Write a name.' });
 	assert.deepEqual(target('old', '.tags', true), { error: 'A folder cannot be named .tags.' });
+	// every step before the last is a folder: never .tags (D81), also on the way of a file
+	assert.deepEqual(target('plan.md', '.tags/plan.md'), { error: 'A folder cannot be named .tags.' });
+	// a file may be named .tags: it is the folder's tags file
+	assert.deepEqual(target('plan.md', '.tags'),
+		{ destination: '/notes/projects/.tags', label: 'notes/projects/.tags', moves: false });
+});
+
+test('the same name in the same folder is nothing to do, also deeper down', () => {
+	assert.deepEqual(moveTarget('/notes/a/b/', 'plan.md', 'plan.md', false), { skip: true });
+	assert.equal(moveTarget('/notes/a/b/', 'plan.md', 'b', false).moves, false);
 });
 
 test('one picked file: a refused name makes no request', async () => {
@@ -280,6 +290,7 @@ test('the tags are read with their version and saved with it', async () => {
 	assert.deepEqual(await folder.saveTags(['project', 'status:done'], '"v1"'),
 		{ state: 'saved', tags: ['project', 'status:done'], version: '"v2"' });
 	const put = fetch.calls[1];
+	assert.equal(put.url, '/notes/projects/?tags');
 	assert.equal(put.method, 'PUT');
 	assert.equal(put.headers['If-Match'], '"v1"');
 	assert.equal(put.headers['Content-Type'], 'application/json');

@@ -51,7 +51,7 @@ const decode = segment => decodeURIComponent(segment);
  * @param folderUrl this folder's URL, encoded, ending with '/' (its first segment is the repository)
  * @returns {{skip: true} | {error: string} | {destination: string, label: string, moves: boolean}}
  */
-export function moveTarget(folderUrl, current, typed, folder = false) {
+export function moveTarget(folderUrl, current, typed, folder) {
 	if (typed === null) {
 		return { skip: true };
 	}
@@ -90,7 +90,8 @@ function resolve(start, steps, folder) {
 			}
 			names.pop();
 		} else if (step !== '.' || last) {
-			const checked = last && folder ? checkFolderName(step) : checkName(step);
+			// every step but a file's last one is a folder: never .tags (D81)
+			const checked = !last || folder ? checkFolderName(step) : checkName(step);
 			if ('error' in checked) {
 				return checked;
 			}

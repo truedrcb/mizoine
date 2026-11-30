@@ -96,18 +96,18 @@ class FrameInterceptor implements HandlerInterceptor {
 			final String step = href + encode(segments.get(i));
 			href = step + (last && !folder ? "" : "/");
 			// the search page is .search without '/', also when the index below it is shown
-			crumbs.add(new Frame.Crumb(name(segments, i, last && !folder), i == 0 && ".search".equals(segments.get(i)) ? step : href));
+			crumbs.add(new Frame.Crumb(name(segments, i), i == 0 && ".search".equals(segments.get(i)) ? step : href));
 		}
 		return crumbs;
 	}
 
 	/**
 	 * A technical page by its name ({@code .search} → Search, {@code .search/index} → Index), only directly below
-	 * the repository; a file {@code .tags} is the folder's tags file, not the tags page.
+	 * the repository. (The tags file {@code .tags} is a download, never a page with a frame.)
 	 */
-	private static String name(final List<String> segments, final int index, final boolean file) {
+	private static String name(final List<String> segments, final int index) {
 		final String segment = segments.get(index);
-		if (index == 0 && TECHNICAL.containsKey(segment) && !(".tags".equals(segment) && file)) {
+		if (index == 0 && TECHNICAL.containsKey(segment)) {
 			return TECHNICAL.get(segment);
 		}
 		return index == 1 && ".search".equals(segments.getFirst()) && "index".equals(segment) ? "Index" : segment;

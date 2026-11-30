@@ -1,6 +1,6 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-11-30): steps 0–34, 37–48, 55–79 done (1176 Java and 118 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 36 (browser UI: one frame for all pages, 36a–36i; D90–D97 decided), 49–54 (stable URLs, postponed). Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
+**Status** (updated: 2026-11-30): steps 0–48, 55–79 done except 35 (1196 Java and 142 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -768,7 +768,7 @@ What Claude's "custom connector" (and other chat apps) need to log in.
     - disk-error `catch` blocks.
 
 
-### 36. Browser UI: one frame for all pages  ☐
+### 36. Browser UI: one frame for all pages  ☑
 *Rewritten 2026-11-27, with what steps 37–77 built.* Upload (step 72), rename and delete of files (73), Edit and New file (71) are done; no UI library (D79): server pages (Thymeleaf) and small plain JavaScript modules, tested in Node.
 
 **What there is (each view its own URL, BACKLOG "Every object has an address"):**
@@ -820,6 +820,26 @@ What Claude's "custom connector" (and other chat apps) need to log in.
 - **36h. Small editor comforts (D96):** Ctrl+S / ⌘S saves (the same Save, `If-Match`); the frame's breadcrumbs instead of the two links; the title says when there are unsaved changes ("• plan.md").
 - **36i. Look (D97):** one stylesheet for all pages; light and dark by the system setting (`prefers-color-scheme`); no web fonts, no external resources (CSP `'self'`); readable on the phone first.
 - **Checked live** after each part on the phone and on a computer, as for steps 39 and 72.
+- *Done 2026-11-30 (ub-mode), parts 36a–36i:*
+  - **36a, 36b:** package `pages`: `Frame` and `FrameInterceptor` (a `HandlerInterceptor`: every server view gets the frame in its model, no controller builds it; not the upload link's page). The place from the URL; a repository named only if the user may see it (`RepositoryFiles.visible`), on an error page only the repository, never the rest of the path (D2, D91). Git (n) from `GitStatus.changes()`. Fragment `fragments/frame.html` (Log out with the CSRF field), `ui/frame.js` (Copy link). `templates/error.html` for every status (404, 403 "reload the page", 500, other). The per-page links the frame replaces are gone (folder: All repositories, Git, Up, its search form; search, tags, index, Git pages: Files/Search/All repositories; start: its search form); four tests changed with them (`GitPageTest`, `GitStatusPageTest`, `RepositoryListingTest` ×2: the Git link is now on every page of the repository, the way back the breadcrumbs).
+    - **Found by a test:** the crumb "Search" on `/notes/.search/index` led to `/notes/.search/`, not the search page `/notes/.search`.
+    - Error pages tested on a real server (`ErrorPagesTest`): MockMvc does not forward to them.
+  - **36c, 36d:** `folder.js`: `checkFolderName`, `createFolder`, `moveTarget` (a name stays, a path moves: relative, `..`, `/` from the root, never out of the repository), `renameBy` (refused, nothing to do, or a move only after "Move to …?"); `rename`/`remove` for folders (`not-empty`). `page.js`: New folder, Rename and Delete for files and subfolders behind one "⋯" (`<details>`). End to end in `FolderEndToEndTest` (New folder, again, a file moved into it by path, a full folder not deleted).
+  - **36e:** `FolderListing.details` (size, modified, kind; `JsonInclude.NON_NULL`: a folder has no size); the page shows "12 KB · 2026-11-30 14:05" and the kind as a class; `RepositoryController.size` (`FileSizeTest`).
+  - **36f:** the Markdown page shows its folder's tags (read from the file's real folder: a readable file lies inside a grant, D68); the folder page's `#tags`: chips with ×, Add with the tags in use as a `datalist` (`/{repo}/.tags/`, none without search), every change a `PUT ?tags` with `If-Match` (`loadTags`, `saveTags`, `withTag`, `withoutTag`).
+  - **36g:** `ui/vendor/qrcode.mjs` (qrcode-generator 2.0.4, MIT, copied unchanged, `qrcode.LICENSE.txt`; served as `text/javascript`); `createUploadLink`, `qrPath` (the code as one SVG path, drawn as elements: the CSP allows no `data:` images); `#phone-upload` with the link, Copy link and the expiry.
+  - **36h:** editor: the frame's breadcrumbs (`crumbs`) instead of Page and Folder, Ctrl+S / ⌘S (`isSaveKey`), "• " in the title while changed (`titleFor`).
+  - **36i:** `mizoine.css`: colours as variables, light and dark by `prefers-color-scheme`, tap-sized buttons and fields, the frame, the "⋯" menus, tag chips, the QR code.
+  - Written with their code, not run red on their own first: the Markdown page's tags, the tag form, the phone upload section (page markup).
+  - *Tools:*
+    - crapper: all below 10; `moveTarget` was CC 20 → `resolve`, `target` (≤ 9); the page's Rename decisions moved into `renameBy` (tested), `page.js` only shows (highest CC 6).
+    - dryer: nothing new.
+    - mutator: `editor.js` 41/41, `RepositoryController` 26 killed (one survivor in older code, repository names, step 14), `RepositoryFiles`: the new code killed, nine survivors in older code outside these tests' reach (search areas, tag writing, path checks; killed by their own tests). Found by survivors and fixed:
+      - **a bug in `moveTarget`:** only the last step was checked as a folder name, so a path through `.tags/` was taken; every step but a file's last is a folder now (D81);
+      - tests for a rename deeper down, the tags `PUT`'s URL, a folder named `index`, an error page without login;
+      - removed as dead: `FrameInterceptor`'s case for a `.tags` file (a download, never a page with a frame), `moveTarget`'s unused default.
+      - After that: `FrameInterceptor` 42/42, `folder.js` 65/65.
+  - **Open:** checked live in a browser and on the phone (the layout, the "⋯" menus, scanning the QR code).
 
 ### 37. Text editor in the browser (plain textarea)  ☑
 *Requested 2026-11-19:* edit text files in the browser; usable on the smartphone. T3.1 decided: CodeMirror 6 later (step 39). For now a plain `<textarea>`, so that everything except highlighting is built and tested here.

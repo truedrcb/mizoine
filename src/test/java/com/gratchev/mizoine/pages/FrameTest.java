@@ -52,6 +52,7 @@ class FrameTest {
 		final TestGit git = new TestGit(REPOSITORIES.path("home"));
 		final Path notes = git.repository(REPOSITORIES.path("notes"));
 		Files.createDirectories(notes.resolve("public/a b"));
+		Files.createDirectories(notes.resolve("public/index"));
 		Files.writeString(notes.resolve("public/a b/plan ü.md"), "# Plan");
 		git.git(notes, "add", ".");
 		git.git(notes, "commit", "-q", "-m", "files");
@@ -100,6 +101,8 @@ class FrameTest {
 		assertThat(page(ARTEM, "/notes/.search/index")).contains("<a href=\"/notes/\">notes</a> / <a href=\"/notes/.search\">Search</a>"
 				+ " / <a href=\"/notes/.search/index\">Index</a>");
 		assertThat(page(ARTEM, "/.search/index")).contains("<a href=\"/.search\">Search</a> / <a href=\"/.search/index\">Index</a>");
+		// a folder named like a technical page is a folder
+		assertThat(page(GUEST, "/notes/public/index/")).contains("<a href=\"/notes/public/index/\">index</a></nav>");
 		// the start page has no place
 		assertThat(page(ARTEM, "/")).contains("<nav class=\"crumbs\"></nav>");
 	}

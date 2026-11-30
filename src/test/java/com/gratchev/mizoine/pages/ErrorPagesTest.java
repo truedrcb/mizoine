@@ -96,6 +96,18 @@ class ErrorPagesTest {
 		assertThat(hidden.body()).contains("Not found, or no access.", "<nav class=\"crumbs\"></nav>").doesNotContain("secret");
 	}
 
+	/** Without login: the frame without a user, and nothing to log out from. */
+	@Test
+	void anErrorWithoutLoginHasTheFrameWithoutAUser() throws Exception {
+		final HttpResponse<String> rejected = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+				URI.create("http://127.0.0.1:" + port + "/notes/%2e%2e/x")).header("Accept", "text/html").build(),
+				HttpResponse.BodyHandlers.ofString());
+
+		assertThat(rejected.statusCode()).isEqualTo(400);
+		assertThat(rejected.body()).contains("<header class=\"frame\">", "The request could not be answered.")
+				.doesNotContain("Log out", "class=\"user\"");
+	}
+
 	@Test
 	void aFormWithoutItsTokenSaysToReload() throws Exception {
 		final HttpResponse<String> refused = post("/logout", "");
