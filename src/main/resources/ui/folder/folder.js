@@ -228,6 +228,15 @@ function newNames(items, rename) {
 }
 
 const pad = number => String(number).padStart(2, '0');
+const KB = 1024;
+
+/** A size as the folder page shows it (36e, RepositoryController.size): bytes, then KB, then MB with one decimal. */
+function size(bytes) {
+	if (bytes < KB) {
+		return `${bytes} B`;
+	}
+	return bytes < KB * KB ? `${Math.round(bytes / KB)} KB` : `${(bytes / (KB * KB)).toFixed(1)} MB`;
+}
 
 /** Step 80: an inbox item's details as the folder page shows them (36e): kind, size in KB, last change. */
 export function describe(item) {
@@ -236,7 +245,7 @@ export function describe(item) {
 		parts.push(item.kind);
 	}
 	if (item.size !== undefined) {
-		parts.push(`${Math.max(1, Math.round(item.size / 1024))} KB`);
+		parts.push(size(item.size));
 	}
 	if (item.modified) {
 		const date = new Date(item.modified);

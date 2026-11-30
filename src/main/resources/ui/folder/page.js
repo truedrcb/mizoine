@@ -240,7 +240,8 @@ function fromInbox(section, here, folderUrl, fetchCsrf) {
 			dialog.elements.rename.value = chosen[0].name;
 		}
 	};
-	section.querySelector('.open').addEventListener('click', async () => {
+	// the inbox as it is now: on opening, and after a move that left items there (the moved ones are gone)
+	const load = async () => {
 		const loaded = await inbox.list();
 		if (loaded.state !== 'loaded') {
 			status.textContent = message(loaded);
@@ -248,6 +249,7 @@ function fromInbox(section, here, folderUrl, fetchCsrf) {
 		}
 		if (loaded.items.length === 0) {
 			status.textContent = 'The inbox is empty.';
+			dialog.hidden = true;
 			return;
 		}
 		listed = loaded.items;
@@ -266,6 +268,10 @@ function fromInbox(section, here, folderUrl, fetchCsrf) {
 		status.textContent = '';
 		onChange();
 		dialog.hidden = false;
+	};
+	section.querySelector('.open').addEventListener('click', async () => {
+		dialog.querySelector('.results').replaceChildren();
+		await load();
 	});
 	dialog.addEventListener('submit', async event => {
 		event.preventDefault();
@@ -285,6 +291,7 @@ function fromInbox(section, here, folderUrl, fetchCsrf) {
 			const open = results.appendChild(document.createElement('li')).appendChild(document.createElement('a'));
 			open.href = moved.url;
 			open.textContent = 'Show the folder';
+			await load();
 		}
 	});
 	section.hidden = false;

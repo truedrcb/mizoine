@@ -410,8 +410,16 @@ test('an item is described by its kind, size and last change', () => {
 	assert.match(describe({ kind: 'picture', size: 2048, modified: '2026-11-30T10:05:00Z' }),
 		/^picture · 2 KB · 2026-11-30 \d\d:\d\d$/);
 	assert.match(describe({ kind: 'folder', modified: '2026-11-30T10:05:00Z' }), /^folder · 2026-11-30 \d\d:\d\d$/);
-	assert.equal(describe({ kind: 'other', size: 100 }), 'other · 1 KB');
 	assert.equal(describe({}), '');
+});
+
+test('sizes read as on the folder page (36e): bytes, KB, MB with one decimal', () => {
+	assert.equal(describe({ size: 0 }), '0 B');
+	assert.equal(describe({ size: 1023 }), '1023 B');
+	assert.equal(describe({ size: 1024 }), '1 KB');
+	assert.equal(describe({ size: 1024 * 1024 - 1 }), '1024 KB');
+	assert.equal(describe({ size: 1024 * 1024 }), '1.0 MB');
+	assert.equal(describe({ kind: 'picture', size: 5 * 1024 * 1024 + 300 * 1024 }), 'picture · 5.3 MB');
 });
 
 test('the selected items: one move each from the inbox into this folder, never overwriting', async () => {
