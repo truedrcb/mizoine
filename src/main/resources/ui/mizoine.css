@@ -1,13 +1,114 @@
-/* Shared look of Mizoine's server pages (templates/fragments/head.html): plain, readable on the phone. */
+/*
+ * The one look of Mizoine's pages (step 36i, D97): system fonts, readable on the phone first, light or dark by the
+ * system setting, nothing loaded from elsewhere (CSP 'self'). Colours as variables, set once per scheme.
+ */
+:root {
+	color-scheme: light dark;
+	--text: #1d1d1f;
+	--muted: #6b6b70;
+	--background: #ffffff;
+	--surface: #f4f4f6;
+	--line: #d6d6db;
+	--link: #0b5cad;
+	--accent: #e7f0fb;
+	--refused: #a4231b;
+	--done: #1d6b2b;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--text: #e8e8ea;
+		--muted: #a2a2a8;
+		--background: #161618;
+		--surface: #222226;
+		--line: #3a3a40;
+		--link: #7ab4f5;
+		--accent: #1f2c3d;
+		--refused: #ff8a80;
+		--done: #8bd69a;
+	}
+}
+
 body {
 	margin: 0 auto;
-	padding: 0.5em 1em;
+	padding: 0 1em 2em;
 	max-width: 60em;
 	font-family: system-ui, sans-serif;
 	line-height: 1.5;
+	color: var(--text);
+	background: var(--background);
 }
-nav { display: flex; gap: 1em; flex-wrap: wrap; }
+
+a { color: var(--link); }
+[hidden] { display: none !important; }
 main img { max-width: 100%; }
-pre { overflow-x: auto; padding: 0.5em; background: #f5f5f5; }
+pre { overflow-x: auto; padding: 0.5em; background: var(--surface); }
 table { border-collapse: collapse; }
-th, td { border: 1px solid #ccc; padding: 0.2em 0.5em; }
+th, td { border: 1px solid var(--line); padding: 0.2em 0.5em; }
+nav { display: flex; gap: 1em; flex-wrap: wrap; }
+
+/* buttons and fields large enough to tap */
+button, input, select, textarea { font: inherit; color: inherit; }
+button {
+	min-height: 2.2em;
+	padding: 0.2em 0.8em;
+	border: 1px solid var(--line);
+	border-radius: 0.4em;
+	background: var(--surface);
+	cursor: pointer;
+}
+input[type="search"], input[name="name"], input[name="tag"] {
+	min-height: 2.2em;
+	padding: 0.2em 0.5em;
+	border: 1px solid var(--line);
+	border-radius: 0.4em;
+	background: var(--background);
+}
+
+/* 36a: the frame of every page */
+header.frame {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em 1em;
+	margin: 0 -1em 1em;
+	padding: 0.5em 1em;
+	border-bottom: 1px solid var(--line);
+	background: var(--surface);
+}
+header.frame .home { font-weight: 600; text-decoration: none; }
+header.frame .crumbs { flex: 1 1 12em; gap: 0; overflow-wrap: anywhere; }
+header.frame .search { display: flex; gap: 0.3em; }
+header.frame .search input { width: 10em; }
+header.frame .user { color: var(--muted); }
+header.frame form { margin: 0; }
+
+.refused { color: var(--refused); }
+.done { color: var(--done); }
+.status { color: var(--muted); }
+
+/* 36e: the listing: a compact line per entry, the actions behind "⋯" */
+ul { padding-left: 1.2em; }
+li { margin: 0.2em 0; }
+.details { color: var(--muted); }
+details.actions { display: inline-block; }
+details.actions summary { display: inline-block; cursor: pointer; padding: 0 0.5em; list-style: none; }
+details.actions summary::-webkit-details-marker { display: none; }
+details.actions[open] { display: block; margin: 0.3em 0 0.3em 1em; }
+
+/* 36f: tags */
+.tag {
+	display: inline-block;
+	padding: 0 0.5em;
+	border-radius: 1em;
+	background: var(--accent);
+	font-size: 0.9em;
+}
+.tag button { min-height: auto; padding: 0 0.3em; border: none; background: none; }
+
+/* the folder page's forms (new folder, new file, upload, tags, phone upload) */
+#new-folder, #new-file, #upload, #tags, #phone-upload { margin: 0.8em 0; }
+
+/* 36g: the upload link's QR code, large enough to scan */
+#phone-upload svg.qr { width: 14em; max-width: 100%; height: auto; background: #ffffff; fill: #000000; }
+#phone-upload .url { overflow-wrap: anywhere; }

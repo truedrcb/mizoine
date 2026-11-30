@@ -2,9 +2,9 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(|Mizoine – tags in ${repository}|)}"></head>
 <body>
+	<header th:replace="~{fragments/frame :: frame}"></header>
 	<h1>Tags in <span th:text="${repository}">notes</span></h1>
-	<p><a th:href="@{/{r}/(r=${repository})}">Files</a> · <a th:href="@{/{r}/.search(r=${repository})}">Search</a>
-		· <a th:href="@{/{r}/.search/index(r=${repository})}">Search index</a></p>
+	<p><a th:href="@{/{r}/.search/index(r=${repository})}">Search index</a></p>
 	<p th:if="${message}" class="refused" role="status" th:text="${message}">No index.</p>
 	<ul th:if="${indexes}" class="indexes">
 		<li th:each="index : ${indexes}" th:text="|${index.repository}: ${index.status.code()}|">notes: not-indexed</li>

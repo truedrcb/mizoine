@@ -1237,6 +1237,20 @@ components:
         message:
           type: string
           description: The commit message; not empty
+    Entry:
+      type: object
+      properties:
+        size:
+          type: integer
+          format: int64
+          description: Bytes; none for a folder
+        modified:
+          type: string
+          format: date-time
+          description: Last change
+        kind:
+          type: string
+          description: "folder, text (opens in the editor), picture, pdf or other"
     FolderListing:
       type: object
       description: The subfolders and files of a folder that the user may see
@@ -1281,6 +1295,12 @@ components:
           type: boolean
           description: "Whether the user may write in this folder: create, replace,\
             \ move and delete files in it"
+        details:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Entry"
+          description: "Size, last change and kind of each subfolder and file, by\
+            \ name"
     RepositoryProblem:
       type: object
       description: A repository that is configured wrongly

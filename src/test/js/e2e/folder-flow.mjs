@@ -21,7 +21,12 @@ step('create-again', await actions.createFile('neu.md'));
 step('upload', await actions.upload('Foto.png', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff])));
 step('upload-again', await actions.upload('Foto.png', new Uint8Array([1])));
 step('replace', await actions.upload('Foto.png', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]), true));
-step('rename', await actions.rename('neu.md', 'Plan ü.md'));
-step('rename-onto-existing', await actions.rename('Plan ü.md', 'Foto.png'));
+step('rename', await actions.rename('neu.md', actions.fileUrl('Plan ü.md')));
+step('rename-onto-existing', await actions.rename('Plan ü.md', actions.fileUrl('Foto.png')));
 step('delete', await actions.remove('Plan ü.md'));
+// step 36c, 36d: folders, and a move by path
+step('new-folder', await actions.createFolder('Akten'));
+step('new-folder-again', await actions.createFolder('Akten'));
+step('move-into-folder', await actions.rename('Foto.png', actions.fileUrl('Akten') + '/Foto.png'));
+step('delete-full-folder', await actions.remove('Akten', true));
 console.log('done');

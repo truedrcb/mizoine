@@ -124,4 +124,27 @@ class FolderTagsTest {
 
 		assertThat(page).contains("<span class=\"tag\">shared</span>", "<span class=\"tag\">sub-tag</span>");
 	}
+
+	/** Step 36f (D94): a Markdown page shows its folder's tags, each a link to its search. */
+	@Test
+	void aMarkdownPageShowsItsFoldersTags() throws Exception {
+		final String page = mockMvc.perform(get("/notes/projects/shared/plan.md").with(loggedInAs(GUEST))
+				.accept(MediaType.TEXT_HTML)).andReturn().getResponse().getContentAsString();
+
+		assertThat(page).contains("<p class=\"tags\">Tags: <a class=\"tag\" href=\"/notes/.search?q=%23shared\">shared</a></p>");
+		final String untagged = mockMvc.perform(get("/notes/projects/shared/plain/note.md").with(loggedInAs(GUEST))
+				.accept(MediaType.TEXT_HTML)).andReturn().getResponse().getContentAsString();
+		assertThat(untagged).doesNotContain("class=\"tags\"");
+	}
+
+	/** Step 36f: where the user may write, the folder page edits its tags (the script shows the form). */
+	@Test
+	void theFolderPageHasTheTagsFormWhereTheUserMayWrite() throws Exception {
+		final String shared = mockMvc.perform(get("/notes/projects/shared/").with(loggedInAs(GUEST))
+				.accept(MediaType.TEXT_HTML)).andReturn().getResponse().getContentAsString();
+		assertThat(shared).contains("<form id=\"tags\" hidden>", "<datalist id=\"tags-in-use\"></datalist>");
+		final String above = mockMvc.perform(get("/notes/projects/").with(loggedInAs(GUEST))
+				.accept(MediaType.TEXT_HTML)).andReturn().getResponse().getContentAsString();
+		assertThat(above).doesNotContain("id=\"tags\"");
+	}
 }

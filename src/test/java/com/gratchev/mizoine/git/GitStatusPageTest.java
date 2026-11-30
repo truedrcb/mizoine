@@ -107,7 +107,9 @@ class GitStatusPageTest {
 		mockMvc.perform(get("/real/.git/").with(loggedInAs(GUEST)).accept(MediaType.TEXT_HTML))
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("README.md")))
-				.andExpect(content().string(not(containsString("href=\"/real/"))));
+				// the frame links the repository's root (which Git access alone may enter, D4), never a file
+				.andExpect(content().string(not(containsString("href=\"/real/README.md"))))
+				.andExpect(content().string(not(containsString("href=\"/real/notes/"))));
 	}
 
 	@Test

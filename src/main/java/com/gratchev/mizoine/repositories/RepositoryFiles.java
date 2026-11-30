@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 import com.gratchev.mizoine.files.FileVersion;
@@ -93,6 +95,20 @@ public class RepositoryFiles {
 			throw new NotVisibleException(repository, segments);
 		}
 		return listing(granted.config(), granted.access(), segments);
+	}
+
+	/**
+	 * Step 36a: a repository the user may see (at least one grant), for the pages' frame.
+	 *
+	 * @param gitRoot its folder, where the user may use its Git page (D33)
+	 */
+	public record Visible(String name, Optional<Path> gitRoot) {
+	}
+
+	/** @return the repository, if the user may see it; never an exception, so a page can ask about any name */
+	public Optional<Visible> visible(final String user, final String repository) {
+		return GrantedRepository.find(registry, repository, user).map(granted -> new Visible(granted.config().name(),
+				granted.access().canUseGit() ? Optional.of(granted.config().root()) : Optional.empty()));
 	}
 
 	/**
@@ -393,9 +409,36 @@ public class RepositoryFiles {
 				.filter(tags -> !tags.isEmpty()).ifPresent(tags -> folderTags.put(name, tags.texts())));
 		final List<String> files = access.visibleFiles(segments, RepositoryPaths.childFiles(root, segments)).stream()
 				.filter(name -> readable(config, access, child(segments, name)).isPresent()).toList();
+		final Map<String, FolderListing.Entry> details = new LinkedHashMap<>();
+		folders.forEach(name -> RepositoryPaths.resolveFolder(root, child(segments, name))
+				.ifPresent(folder -> details.put(name, new FolderListing.Entry(null, modified(folder), "folder"))));
+		files.forEach(name -> RepositoryPaths.resolveFile(root, child(segments, name)).flatMap(FileVersion::of)
+				.ifPresent(version -> details.put(name, new FolderListing.Entry(version.size(),
+						version.modified().toInstant(), kind(name)))));
 		return new FolderListing(config.name(), path, folders, files,
 				tags(config, access, segments).map(Tags::texts).orElse(List.of()), folderTags,
-				files.stream().filter(TextFormats.STANDARD::isEditable).toList(), access.canWriteIn(segments));
+				files.stream().filter(TextFormats.STANDARD::isEditable).toList(), access.canWriteIn(segments), details);
+	}
+
+	/** Step 36e: text opens in the editor (D73); pictures and PDFs by the type the download would have. */
+	static String kind(final String name) {
+		if (TextFormats.STANDARD.isEditable(name)) {
+			return "text";
+		}
+		final MediaType type = FileDownload.type(name);
+		if ("image".equals(type.getType())) {
+			return "picture";
+		}
+		return MediaType.APPLICATION_PDF.equalsTypeAndSubtype(type) ? "pdf" : "other";
+	}
+
+	private static Instant modified(final Path folder) {
+		try {
+			return Files.getLastModifiedTime(folder).toInstant();
+		} catch (final IOException e) {
+			// removed since it was listed
+			return null;
+		}
 	}
 
 	private static Optional<Tags> tags(final RepositoryConfig config, final RepositoryAccess access,

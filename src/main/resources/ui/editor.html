@@ -7,11 +7,16 @@
 	<link rel="stylesheet" href="/ui/mizoine.css">
 	<link rel="stylesheet" href="editor/editor.css">
 	<script type="module" src="editor/page.js"></script>
+	<script type="module" src="frame.js"></script>
 </head>
 <body>
+	<!-- step 36h (D96): the frame of the server pages, its breadcrumbs made by the script from the file's URL -->
+	<header class="frame">
+		<a class="home" href="/">Mizoine</a>
+		<nav class="crumbs" id="crumbs"></nav>
+		<button type="button" class="copy-link" hidden>Copy link</button>
+	</header>
 	<nav>
-		<a id="page-link" href="/">Page</a>
-		<a id="folder-link" href="/">Folder</a>
 		<button id="save" type="button" disabled>Save</button>
 		<button id="reload" type="button" hidden>Reload</button>
 		<span id="status" role="status"></span>

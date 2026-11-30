@@ -58,11 +58,12 @@ class FolderEndToEndTest {
 
 		assertThat(steps).containsExactly("login 302", "page 200", "create created", "create-again exists", "upload uploaded",
 				"upload-again exists", "replace replaced", "rename renamed", "rename-onto-existing exists", "delete deleted",
+				"new-folder created", "new-folder-again exists", "move-into-folder renamed", "delete-full-folder not-empty",
 				"done");
-		assertThat(Files.readAllBytes(REPOSITORIES.path("tree/inbox/Foto.png")))
+		assertThat(Files.readAllBytes(REPOSITORIES.path("tree/inbox/Akten/Foto.png")))
 				.isEqualTo(new byte[] {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a});
 		try (var files = Files.list(REPOSITORIES.path("tree/inbox"))) {
-			assertThat(files.map(file -> file.getFileName().toString())).containsExactly("Foto.png");
+			assertThat(files.map(file -> file.getFileName().toString())).containsExactly("Akten");
 		}
 	}
 }

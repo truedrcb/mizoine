@@ -4,7 +4,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.Principal;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.core.io.Resource;
@@ -20,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriUtils;
 
 import com.gratchev.mizoine.ApiTexts;
+import com.gratchev.mizoine.tags.TagsFile;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
@@ -49,6 +53,9 @@ class RepositoryController {
 	private static final String RAW = "raw";
 	/** The editor page (step 39, D28): the file's URL path as parameter {@code file}. */
 	private static final String EDITOR = "/ui/editor.html?file=";
+	private static final long KB = 1024;
+	/** Step 36e: the last change, to the minute, in the server's time zone. */
+	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
 
 	// HTML and JSON on one URL: documented once, see ApiTexts
 	private static final String SUMMARY = "Folder or file of a repository";
@@ -156,9 +163,6 @@ class RepositoryController {
 				model.addAttribute("links", links(listing.folders(), "/"));
 				model.addAttribute("fileLinks", fileLinks(listing, folder.segments()));
 				model.addAttribute("folderUrl", RepositoryUrls.url(listing.repository(), folder.segments(), true));
-				model.addAttribute("root", folder.segments().isEmpty());
-				// step 43: the way to the Git page, from the repository's root
-				model.addAttribute("git", folder.segments().isEmpty() && folder.access().canUseGit());
 				yield "folder";
 			}
 		};
@@ -191,8 +195,10 @@ class RepositoryController {
 	 * A link in the HTML page: the name as text, the URL-encoded name as relative link.
 	 *
 	 * @param edit the editor for this file (step 71), or null: only for editable files where the user may write
+	 * @param details size and last change, shown after the name (step 36e), or null
+	 * @param kind folder, text, picture, pdf or other (step 36e), or null
 	 */
-	record Link(String name, String href, String edit) {
+	record Link(String name, String href, String edit, String details, String kind) {
 	}
 
 	private Target target(final String repository, final String path, final Principal principal) {
@@ -229,6 +235,9 @@ class RepositoryController {
 		model.addAttribute("document", document);
 		model.addAttribute("rawHref", UriUtils.encodePathSegment(name, StandardCharsets.UTF_8) + "?" + RAW);
 		model.addAttribute("editHref", editor(file.config().name(), file.segments()));
+		// step 36f (D94): the folder's tags; a readable file lies inside a grant, so its folder's tags are readable (D68)
+		model.addAttribute("tags", TagsFile.read(file.path().getParent()).texts());
+		model.addAttribute("repository", file.config().name());
 		return "document";
 	}
 
@@ -242,14 +251,26 @@ class RepositoryController {
 	}
 
 	private static List<Link> links(final List<String> names, final String suffix) {
-		return names.stream().map(name -> new Link(name, href(name) + suffix, null)).toList();
+		return names.stream().map(name -> new Link(name, href(name) + suffix, null, null, null)).toList();
 	}
 
 	/** Step 71 (D74): the files, each with its editor where it is editable and the user may write. */
 	private static List<Link> fileLinks(final FolderListing listing, final List<String> folder) {
-		return listing.files().stream().map(name -> new Link(name, href(name),
-				listing.writable() && listing.editable().contains(name)
-						? editor(listing.repository(), RepositoryFiles.child(folder, name)) : null)).toList();
+		return listing.files().stream().map(name -> {
+			final FolderListing.Entry entry = listing.details().get(name);
+			return new Link(name, href(name), listing.writable() && listing.editable().contains(name)
+					? editor(listing.repository(), RepositoryFiles.child(folder, name)) : null,
+					entry == null ? null : size(entry.size()) + " · " + DATE.format(entry.modified()),
+					entry == null ? null : entry.kind());
+		}).toList();
+	}
+
+	/** Step 36e: the size as people read it. */
+	static String size(final long bytes) {
+		if (bytes < KB) {
+			return bytes + " B";
+		}
+		return bytes < KB * KB ? Math.round(bytes / (double) KB) + " KB" : String.format(Locale.ROOT, "%.1f MB", bytes / (double) (KB * KB));
 	}
 
 	private static String href(final String name) {

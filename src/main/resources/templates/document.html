@@ -2,11 +2,14 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${document.title})}"></head>
 <body>
+	<header th:replace="~{fragments/frame :: frame}"></header>
 	<nav>
 		<a href="./">Folder</a>
 		<a th:href="${rawHref}" href="document.md?raw">Raw</a>
 		<a th:href="${editHref}" href="/ui/editor.html">Edit</a>
 	</nav>
+	<!-- step 36f (D94): the folder's tags, each leading to its search -->
+	<p class="tags" th:unless="${tags.isEmpty()}">Tags: <th:block th:each="tag, step : ${tags}"><a class="tag" th:href="@{/{r}/.search(r=${repository},q=${'#' + tag})}" th:text="${tag}">project</a><th:block th:unless="${step.last}"> </th:block></th:block></p>
 	<!-- rendered by MarkdownRenderer: HTML from the file is escaped, unsafe links dropped (D24) -->
 	<main th:utext="${document.html}">document</main>
 </body>

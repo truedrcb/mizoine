@@ -2,6 +2,7 @@ package com.gratchev.mizoine;
 
 import java.time.Duration;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,7 +11,9 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.RelativeRedirectFilter;
+import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.ContentNegotiationConfigurer;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -25,6 +28,18 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
+
+	private final HandlerInterceptor frame;
+
+	/** @param frame step 36a: the top bar of every server page ({@code pages.FrameInterceptor}) */
+	WebConfig(@Qualifier("frameInterceptor") final HandlerInterceptor frame) {
+		this.frame = frame;
+	}
+
+	@Override
+	public void addInterceptors(final InterceptorRegistry registry) {
+		registry.addInterceptor(frame);
+	}
 
 	/** URL pattern of the public user interface files; {@code ui} is therefore no repository name. */
 	public static final String UI_PATTERN = "/ui/**";

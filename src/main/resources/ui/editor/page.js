@@ -1,6 +1,6 @@
 // The editor page (DEV.md step 37): connects editor.js to /ui/editor.html. All decisions are in editor.js
 // (tested); this file only shows them.
-import { parseFileParam, csrfToken, FileSession, textFormat } from './editor.js';
+import { parseFileParam, csrfToken, FileSession, textFormat, crumbs, isSaveKey, titleFor } from './editor.js';
 
 /** The editing part, behind a small interface: step 39 replaces the textarea with CodeMirror. */
 export function textareaField(textarea) {
@@ -51,14 +51,25 @@ function show(result) {
 	(element('code') ?? element('text')).hidden = result.state === 'missing' || result.state === 'not-text';
 }
 
+/** Step 36h: the way to the file, as on the server pages. */
+function showCrumbs(file) {
+	const way = crumbs(file.url);
+	element('crumbs').replaceChildren(...way.flatMap((crumb, index) => {
+		const link = document.createElement('a');
+		link.href = crumb.href;
+		link.textContent = crumb.name;
+		return index < way.length - 1 ? [link, ' / '] : [link];
+	}));
+}
+
 async function start(file, field, maxBytes) {
-	document.title = `${file.name} – Mizoine`;
 	element('file-name').textContent = file.name;
-	element('page-link').href = file.url;
-	element('folder-link').href = file.folderUrl;
 	const session = new FileSession(file.url, (url, options) => fetch(url, options), maxBytes);
 	const changed = () => session.isChanged(field.getText());
-	const update = () => { element('save').disabled = !changed(); };
+	const update = () => {
+		element('save').disabled = !changed();
+		document.title = titleFor(file.name, changed());
+	};
 
 	const load = async () => {
 		const result = await session.load();
@@ -75,6 +86,15 @@ async function start(file, field, maxBytes) {
 		update();
 	});
 	element('reload').addEventListener('click', load);
+	// step 36h (D96): Ctrl+S / ⌘S is the same Save (If-Match); the browser's own "save page" never comes up here
+	document.addEventListener('keydown', event => {
+		if (isSaveKey(event)) {
+			event.preventDefault();
+			if (!element('save').disabled) {
+				element('save').click();
+			}
+		}
+	});
 	window.addEventListener('beforeunload', event => {
 		if (changed()) {
 			event.preventDefault();
@@ -106,8 +126,9 @@ if (!file) {
 } else if (!formats) {
 	refuse('The list of text formats could not be loaded: reload the page.');
 } else if (language === null) {
-	element('folder-link').href = file.folderUrl;
+	showCrumbs(file);
 	refuse(`Not a text format: ${file.name} is not opened in the editor. Open it from its folder.`);
 } else {
+	showCrumbs(file);
 	start(file, await editingField(element('text'), language), formats.maxBytes);
 }

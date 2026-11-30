@@ -4,7 +4,8 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { parseFileParam, csrfToken, restoreLineEndings, FileSession, textFormat } from '../../main/resources/ui/editor/editor.js';
+import { parseFileParam, csrfToken, restoreLineEndings, FileSession, textFormat, crumbs, isSaveKey, titleFor }
+	from '../../main/resources/ui/editor/editor.js';
 
 /** Step 68: the one list of text formats, as the page fetches it from /ui/editor/text-formats.json. */
 const FORMATS = JSON.parse(readFileSync(new URL('../../main/resources/ui/editor/text-formats.json', import.meta.url), 'utf8'));
@@ -291,4 +292,26 @@ test('save without an answer is an error and the text is still unsaved', async (
 
 	assert.deepEqual(await session.save('b', 't'), { state: 'error', status: 0 });
 	assert.equal(session.isChanged('b'), true);
+});
+
+// step 36h (D96): the frame's breadcrumbs, Ctrl+S / ⌘S, and unsaved changes in the title
+
+test('the breadcrumbs are the way to the file, each a link to its URL', () => {
+	assert.deepEqual(crumbs('/notes/a%20b/plan%20%C3%BC.md'), [
+		{ name: 'notes', href: '/notes/' },
+		{ name: 'a b', href: '/notes/a%20b/' },
+		{ name: 'plan ü.md', href: '/notes/a%20b/plan%20%C3%BC.md' },
+	]);
+});
+
+test('Ctrl+S and ⌘S save; S alone and other keys with Ctrl do not', () => {
+	assert.equal(isSaveKey({ key: 's', ctrlKey: true, metaKey: false }), true);
+	assert.equal(isSaveKey({ key: 'S', ctrlKey: false, metaKey: true }), true);
+	assert.equal(isSaveKey({ key: 's', ctrlKey: false, metaKey: false }), false);
+	assert.equal(isSaveKey({ key: 'z', ctrlKey: true, metaKey: false }), false);
+});
+
+test('the title says when there are unsaved changes', () => {
+	assert.equal(titleFor('plan.md', false), 'plan.md – Mizoine');
+	assert.equal(titleFor('plan.md', true), '• plan.md – Mizoine');
 });

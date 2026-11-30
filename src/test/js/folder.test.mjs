@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { checkName, checkNewFileName, editorUrl, FolderActions, renameTo, uploadOne, reloads }
+import { checkName, checkNewFileName, checkFolderName, editorUrl, FolderActions, moveTarget, renameBy, uploadOne, reloads, withTag, withoutTag, qrPath }
 	from '../../main/resources/ui/folder/folder.js';
 
 const FORMATS = JSON.parse(readFileSync(new URL('../../main/resources/ui/editor/text-formats.json', import.meta.url), 'utf8'));
@@ -120,7 +120,7 @@ for (const [status, state] of [[412, 'exists'], [413, 'too-large'], [401, 'login
 test('rename is a move to the new name in the same folder, which never overwrites (D30)', async () => {
 	const fetch = fakeFetch({ status: 201 });
 
-	assert.deepEqual(await actions(fetch).rename('old name.md', 'neu ü.md'), { state: 'renamed' });
+	assert.deepEqual(await actions(fetch).rename('old name.md', '/notes/projects/neu%20%C3%BC.md'), { state: 'renamed' });
 	const move = fetch.calls[0];
 	assert.equal(move.url, '/notes/projects/old%20name.md');
 	assert.equal(move.method, 'POST');
@@ -130,7 +130,7 @@ test('rename is a move to the new name in the same folder, which never overwrite
 
 for (const [status, state] of [[412, 'exists'], [404, 'not-found'], [409, 'conflict'], [403, 'login'], [500, 'error']]) {
 	test(`a rename answered with ${status} is ${state}`, async () => {
-		assert.equal((await actions(fakeFetch({ status })).rename('a.md', 'b.md')).state, state);
+		assert.equal((await actions(fakeFetch({ status })).rename('a.md', '/notes/projects/b.md')).state, state);
 	});
 }
 
@@ -151,13 +151,36 @@ for (const [status, state] of [[404, 'not-found'], [409, 'conflict'], [401, 'log
 
 // the decisions of the page's dialogs, so that the page only shows them
 
+// step 36d (D92): Rename takes a path too; shown resolved before it is sent; never out of the repository
+
+const target = (current, typed, folder = false) => moveTarget('/notes/projects/', current, typed, folder);
+
 test('a typed new name: cancelled or unchanged is nothing to do, else checked', () => {
-	assert.deepEqual(renameTo('plan.md', null), { skip: true });
-	assert.deepEqual(renameTo('plan.md', 'plan.md'), { skip: true });
-	assert.deepEqual(renameTo('plan.md', 'a/b.md'), { error: 'A name cannot contain / or \\.' });
-	assert.deepEqual(renameTo('plan.md', 'Plan neu.md'), { name: 'Plan neu.md' });
+	assert.deepEqual(target('plan.md', null), { skip: true });
+	assert.deepEqual(target('plan.md', 'plan.md'), { skip: true });
+	assert.deepEqual(target('plan.md', '50%.md'), { error: 'A name cannot contain %.' });
+	assert.deepEqual(target('plan.md', 'Plan neu.md'),
+		{ destination: '/notes/projects/Plan%20neu.md', label: 'notes/projects/Plan neu.md', moves: false });
 	// the same name once normalised (D78): nothing to do either
-	assert.deepEqual(renameTo('R\u00fcck.md', 'Ru\u0308ck.md'), { skip: true });
+	assert.deepEqual(target('R\u00fcck.md', 'Ru\u0308ck.md'), { skip: true });
+});
+
+test('a path moves: relative to the folder, or from the repository root with /', () => {
+	assert.deepEqual(target('plan.md', 'archive/plan.md'),
+		{ destination: '/notes/projects/archive/plan.md', label: 'notes/projects/archive/plan.md', moves: true });
+	assert.deepEqual(target('plan.md', '../done/Plan ü.md'),
+		{ destination: '/notes/done/Plan%20%C3%BC.md', label: 'notes/done/Plan ü.md', moves: true });
+	assert.deepEqual(target('plan.md', '/archive/2026/plan.md'),
+		{ destination: '/notes/archive/2026/plan.md', label: 'notes/archive/2026/plan.md', moves: true });
+	assert.deepEqual(target('old/', '../done/old', true),
+		{ destination: '/notes/done/old/', label: 'notes/done/old/', moves: true });
+});
+
+test('a path stays inside the repository and checks every name', () => {
+	assert.deepEqual(target('plan.md', '../../other/plan.md'), { error: 'Not inside this repository.' });
+	assert.deepEqual(target('plan.md', 'archive/.git/plan.md'), { error: 'A name cannot start with "." (hidden).' });
+	assert.deepEqual(target('plan.md', 'archive/'), { error: 'Write a name.' });
+	assert.deepEqual(target('old', '.tags', true), { error: 'A folder cannot be named .tags.' });
 });
 
 test('one picked file: a refused name makes no request', async () => {
@@ -189,4 +212,155 @@ test('the listing reloads after a change only', () => {
 	for (const state of ['exists', 'refused', 'error', 'login', 'too-large']) {
 		assert.equal(reloads({ state }), false, state);
 	}
+});
+
+// step 36c: folders in the browser
+
+test('a folder name: as a file name, and never .tags (D81)', () => {
+	assert.deepEqual(checkFolderName('Projekte 2026'), { name: 'Projekte 2026' });
+	assert.deepEqual(checkFolderName('.tags'), { error: 'A folder cannot be named .tags.' });
+	assert.deepEqual(checkFolderName('a/b'), { error: 'A name cannot contain / or \\.' });
+});
+
+test('New folder is one PUT of its URL with a slash, create-only', async () => {
+	const fetch = fakeFetch({ status: 201 });
+
+	assert.deepEqual(await actions(fetch).createFolder('neu ü'), { state: 'created', url: '/notes/projects/neu%20%C3%BC/' });
+	assert.equal(fetch.calls[0].method, 'PUT');
+	assert.equal(fetch.calls[0].url, '/notes/projects/neu%20%C3%BC/');
+	assert.equal(fetch.calls[0].headers['If-None-Match'], '*');
+	assert.equal(fetch.calls[0].headers['X-XSRF-TOKEN'], 'token');
+});
+
+for (const [status, state] of [[412, 'exists'], [409, 'conflict'], [404, 'not-found'], [500, 'error']]) {
+	test(`New folder answered with ${status} is ${state}`, async () => {
+		assert.equal((await actions(fakeFetch({ status })).createFolder('x')).state, state);
+	});
+}
+
+test('a folder is renamed and deleted by its URL with a slash; one with content is not deleted', async () => {
+	const fetch = fakeFetch({ status: 201 }, { status: 409 }, { status: 204 });
+
+	assert.equal((await actions(fetch).rename('old', '/notes/projects/new/', true)).state, 'renamed');
+	assert.equal(fetch.calls[0].url, '/notes/projects/old/');
+	assert.equal(fetch.calls[0].headers.Destination, '/notes/projects/new/');
+	assert.equal((await actions(fetch).remove('full', true)).state, 'not-empty');
+	assert.equal(fetch.calls[1].url, '/notes/projects/full/');
+	assert.equal((await actions(fetch).remove('empty', true)).state, 'deleted');
+});
+
+test('Rename from the typed text: refused, nothing to do, or a move only after the user said yes', async () => {
+	const ask = answer => label => { ask.asked = label; return answer; };
+	assert.deepEqual(await renameBy(actions(fakeFetch()), '/notes/projects/', 'plan.md', '50%.md', false, ask(true)),
+		{ state: 'refused', error: 'A name cannot contain %.' });
+	assert.equal(await renameBy(actions(fakeFetch()), '/notes/projects/', 'plan.md', null, false, ask(true)), null);
+
+	const declined = fakeFetch();
+	assert.equal(await renameBy(actions(declined), '/notes/projects/', 'plan.md', '../plan.md', false, ask(false)), null);
+	assert.equal(ask.asked, 'notes/plan.md');
+	assert.equal(declined.calls.length, 0);
+
+	const renamed = fakeFetch({ status: 201 }, { status: 201 });
+	assert.deepEqual(await renameBy(actions(renamed), '/notes/projects/', 'plan.md', 'neu.md', false, ask(false)),
+		{ state: 'renamed' });
+	assert.deepEqual(await renameBy(actions(renamed), '/notes/projects/', 'old', '../old', true, ask(true)),
+		{ state: 'renamed' });
+	assert.equal(renamed.calls[1].headers.Destination, '/notes/old/');
+});
+
+// step 36f (D94): the folder's tags on its page, changed through ?tags (checked by the server), with the version
+
+test('the tags are read with their version and saved with it', async () => {
+	const fetch = fakeFetch({ status: 200, headers: { ETag: '"v1"' } }, { status: 200, headers: { ETag: '"v2"' } });
+	fetch.bodies = [{ tags: ['project', 'status:open'] }, { tags: ['project', 'status:done'] }];
+	const folder = actions(jsonFetch(fetch));
+
+	assert.deepEqual(await folder.loadTags(), { state: 'loaded', tags: ['project', 'status:open'], version: '"v1"' });
+	assert.equal(fetch.calls[0].url, '/notes/projects/?tags');
+	assert.deepEqual(await folder.saveTags(['project', 'status:done'], '"v1"'),
+		{ state: 'saved', tags: ['project', 'status:done'], version: '"v2"' });
+	const put = fetch.calls[1];
+	assert.equal(put.method, 'PUT');
+	assert.equal(put.headers['If-Match'], '"v1"');
+	assert.equal(put.headers['Content-Type'], 'application/json');
+	assert.equal(put.body, '["project","status:done"]');
+});
+
+test('saving tags: changed meanwhile, refused by the server with its reason, or the first tags', async () => {
+	const changed = fakeFetch({ status: 412 });
+	assert.deepEqual(await actions(jsonFetch(changed)).saveTags(['a'], '"old"'), { state: 'changed' });
+
+	const refused = fakeFetch({ status: 400 });
+	refused.bodies = [{ message: 'Not a tag: "two words" (letters, digits, -, _, / and one : only).' }];
+	assert.deepEqual(await actions(jsonFetch(refused)).saveTags(['two words'], null),
+		{ state: 'refused', error: 'Not a tag: "two words" (letters, digits, -, _, / and one : only).' });
+
+	const first = fakeFetch({ status: 200, headers: { ETag: '"v1"' } });
+	first.bodies = [{ tags: ['a'] }];
+	await actions(jsonFetch(first)).saveTags(['a'], null);
+	assert.equal(first.calls[0].headers['If-Match'], undefined);
+});
+
+test('a tag is added or removed in the list; the server decides the rest (one value per key)', () => {
+	assert.deepEqual(withTag(['project'], ' #status:open '), ['project', 'status:open']);
+	assert.deepEqual(withTag(['project'], 'Project'), ['project']);
+	assert.deepEqual(withTag(['project'], ''), ['project']);
+	assert.deepEqual(withoutTag(['project', 'status:open'], 'project'), ['status:open']);
+});
+
+test('the tags in use come from the repository, none without search', async () => {
+	const fetch = fakeFetch({ status: 200 }, { status: 503 });
+	fetch.bodies = [{ tags: [{ tag: 'project', count: 2 }, { tag: 'status:open', count: 1 }] }];
+	assert.deepEqual(await actions(jsonFetch(fetch)).tagsInUse(), ['project', 'status:open']);
+	assert.equal(fetch.calls[0].url, '/notes/.tags/');
+	assert.deepEqual(await actions(jsonFetch(fetch)).tagsInUse(), []);
+});
+
+/** The fake fetch, answering JSON bodies in turn (fetch.bodies). */
+function jsonFetch(fetch) {
+	const wrapped = async (url, options) => {
+		const response = await fetch(url, options);
+		const body = (fetch.bodies ?? []).shift();
+		return { ...response, headers: response.headers, json: async () => body };
+	};
+	wrapped.calls = fetch.calls;
+	return wrapped;
+}
+
+// step 36g (D95): "Upload from phone": an upload link (step 77) for this folder, shown as a QR code
+
+test('an upload link for this folder is one POST, as JSON with the CSRF header', async () => {
+	const fetch = fakeFetch({ status: 201 });
+	fetch.bodies = [{ url: 'https://mizoine.example.org/.upload/abc/', expires: '2026-11-30T10:15:00Z' }];
+
+	assert.deepEqual(await actions(jsonFetch(fetch)).createUploadLink(),
+		{ state: 'created', url: 'https://mizoine.example.org/.upload/abc/', expires: '2026-11-30T10:15:00Z' });
+	const post = fetch.calls[0];
+	assert.equal(post.method, 'POST');
+	assert.equal(post.url, '/notes/projects/?upload-link');
+	assert.equal(post.headers['Content-Type'], 'application/json');
+	assert.equal(post.headers['X-XSRF-TOKEN'], 'token');
+	assert.equal(post.body, '{}');
+});
+
+for (const [status, state] of [[409, 'no-public-url'], [429, 'too-many'], [404, 'not-found'], [500, 'error']]) {
+	test(`an upload link answered with ${status} is ${state}`, async () => {
+		const fetch = fakeFetch({ status });
+		fetch.bodies = [{ message: 'why' }];
+		assert.equal((await actions(jsonFetch(fetch)).createUploadLink()).state, state);
+	});
+}
+
+test('the QR code of a link: one SVG path of its dark modules, with a quiet zone', async () => {
+	const { qrcode } = await import('../../main/resources/ui/vendor/qrcode.mjs');
+	const code = qrcode(0, 'M');
+	code.addData('https://mizoine.example.org/.upload/k3J9abcdefghijklmnopqrstuvwxyz0123456789ABC/');
+	code.make();
+
+	const { size, path } = qrPath(code);
+	assert.equal(size, code.getModuleCount() + 8);
+	assert.match(path, /^(M\d+ \d+h1v1h-1z)+$/);
+	assert.equal(path.split('M').length - 1,
+		[...Array(code.getModuleCount()).keys()].flatMap(r => [...Array(code.getModuleCount()).keys()]
+			.filter(c => code.isDark(r, c))).length);
 });

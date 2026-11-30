@@ -1,7 +1,10 @@
 package com.gratchev.mizoine.repositories;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -16,6 +19,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * @param folderTags the tags of the subfolders that have any, by name
  * @param editable the files of a known text format, which open in the browser's editor (step 68, D73)
  * @param writable whether the user may write in this folder: create, replace, move and delete in it (step 68)
+ * @param details size, last change and kind of each subfolder and file, by name (step 36e, D93)
  */
 @Schema(description = "The subfolders and files of a folder that the user may see")
 public record FolderListing(
@@ -29,5 +33,18 @@ public record FolderListing(
 		@Schema(description = "The tags of each subfolder that has any, by its name") Map<String, List<String>> folderTags,
 		@Schema(description = "The files of a known text format, which can be edited in the browser") List<String> editable,
 		@Schema(description = "Whether the user may write in this folder: create, replace, move and delete files in it")
-		boolean writable) {
+		boolean writable,
+		@Schema(description = "Size, last change and kind of each subfolder and file, by name") Map<String, Entry> details) {
+
+	/**
+	 * Step 36e: what the listing says about one entry.
+	 *
+	 * @param size bytes; none for a folder
+	 * @param kind {@code folder}, {@code text} (opens in the editor), {@code picture}, {@code pdf} or {@code other}
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	public record Entry(@Schema(description = "Bytes; none for a folder") Long size,
+			@Schema(description = "Last change") Instant modified,
+			@Schema(description = "folder, text (opens in the editor), picture, pdf or other") String kind) {
+	}
 }

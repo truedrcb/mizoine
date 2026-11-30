@@ -2,6 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(|Mizoine – ${repository}|)}"></head>
 <body>
+	<header th:replace="~{fragments/frame :: frame}"></header>
 	<h1 th:text="${repository}">repository</h1>
 	<p>This repository is not available.</p>
 	<!--/* details only for users with access to the whole repository (D8) */-->

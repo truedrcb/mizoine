@@ -168,3 +168,25 @@ export function textFormat(formats, fileName) {
 	const extension = dot > 0 ? fileName.substring(dot + 1).toLowerCase() : '';
 	return Object.hasOwn(formats.extensions, extension) ? formats.extensions[extension] : null;
 }
+
+/**
+ * Step 36h (D96): the frame's breadcrumbs for the editor's file, as the server pages show them: the repository, its
+ * folders and the file, each a link to its URL (encoded as given).
+ */
+export function crumbs(fileUrl) {
+	const segments = fileUrl.split('/').filter(Boolean);
+	return segments.map((segment, index) => ({
+		name: decodeName(segment),
+		href: '/' + segments.slice(0, index + 1).join('/') + (index < segments.length - 1 ? '/' : ''),
+	}));
+}
+
+/** Step 36h (D96): Ctrl+S, or ⌘S on a Mac, is Save. */
+export function isSaveKey(event) {
+	return (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's';
+}
+
+/** Step 36h: the page's title, marked while there are unsaved changes. */
+export function titleFor(name, changed) {
+	return `${changed ? '• ' : ''}${name} – Mizoine`;
+}

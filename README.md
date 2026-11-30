@@ -175,16 +175,27 @@ files of the user interface); with OAuth also its endpoints for chat apps (`/.we
 Above a granted folder (for `guest` in the example above: `/` and `projects/`) only the way down to it
 is shown, no files.
 
-Where you may write, the folder page also has:
+Every page has the same **top bar**: Mizoine (to the start), the place as links (repository / folder / … / file),
+a search field (this repository, or all on the start page), **Git (n)** with the number of changed files where you
+have Git access, **Copy link** (the page's address, its permalink), your name and **Log out**. Error pages show it
+too, with the way back, and never more than "not found, or no access".
+
+The folder page lists each file with its size and last change. Where you may write, it also has:
 
 - **Edit** next to each text file (see the editor below);
-- **New file**: a name and a button; it creates the empty file, then opens it in the editor. Only names of a
-  known text format;
+- **⋯** next to each file and subfolder: **Rename** and **Delete**. Rename takes a new name, or a path to move it
+  (`archive/plan.md`, `../done/`, or `/inbox/` from the repository root), shown before it is moved; it never
+  overwrites. Delete asks first; a folder only when empty;
+- **New folder**, and **New file** (only names of a known text format, then it opens in the editor);
 - **Upload**: the browser's file picker, several files at once (on the phone: camera, gallery, files). A name
   that exists is replaced only after you say yes;
-- **Rename** and **Delete** for each file. Rename never overwrites; Delete asks first.
+- **Upload from phone**: an upload link for this folder as a QR code: scan it with the phone's camera, choose the
+  photos (no login; 15 minutes, up to 10 files; needs `mizoine.public-url`);
+- the folder's **tags**: remove one with ×, add one (the tags in use are suggested); saved at once, never over a
+  change made elsewhere.
 
-These need JavaScript; without it the page still lists and links everything.
+A Markdown page shows its folder's tags, each leading to its search. The actions need JavaScript; without it the
+pages still list and link everything. Light or dark follows the system setting.
 
 ### Files
 
@@ -247,8 +258,8 @@ the browser that loads and saves through the same file API.
   folder listing reads the same file. A file of a text name that holds no text (not UTF-8, or over 2 MB) opens
   without Save, so it is never saved over.
 
-- **Save** writes only if nobody changed the file since it was opened; otherwise it says so and keeps your text
-  (Reload shows the other version).
+- **Save** (or Ctrl+S / ⌘S) writes only if nobody changed the file since it was opened; otherwise it says so and
+  keeps your text (Reload shows the other version). The title shows • while there are unsaved changes.
 - The editor only edits files that exist; it never creates one. A link to a path that does not exist shows
   "does not exist", with nothing to save. Create a file with **New file** on the folder page, the API (`PUT`,
   above) or MCP `write_file`.

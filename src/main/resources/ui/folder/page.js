@@ -1,7 +1,7 @@
 // The folder page (DEV.md steps 71–73): connects folder.js to the server's folder page. All decisions are in
 // folder.js (tested); this file only shows them. Without JavaScript the page still lists and links everything.
 import { csrfToken } from '../editor/editor.js';
-import { checkNewFileName, editorUrl, FolderActions, renameTo, reloads, uploadOne } from './folder.js';
+import { checkNewFileName, editorUrl, FolderActions, renameBy, checkFolderName, reloads, uploadOne, withTag, withoutTag, qrPath } from './folder.js';
 
 const MESSAGES = {
 	uploaded: 'uploaded.',
@@ -11,6 +11,7 @@ const MESSAGES = {
 	login: 'Not logged in: reload the page and log in.',
 	'not-found': 'Not possible here.',
 	conflict: 'The folder is gone, or a folder of that name is in the way.',
+	'not-empty': 'The folder is not empty: only empty folders are deleted.',
 	error: 'Error, nothing changed.',
 };
 
@@ -85,9 +86,12 @@ function button(label, onClick) {
 	return element;
 }
 
-/** Step 73: Rename and Delete for each file; the listing reloads after either. */
-function renameAndDelete(item, actions) {
-	const name = item.dataset.file;
+/**
+ * Steps 73, 36c, 36d: Rename (also a path: a move, asked first) and Delete for each file and subfolder, behind one
+ * "⋯" (on the phone too); the listing reloads after either.
+ */
+function renameAndDelete(item, actions, folderUrl, folder) {
+	const name = folder ? item.dataset.folder : item.dataset.file;
 	const status = document.createElement('span');
 	status.className = 'status';
 	status.setAttribute('role', 'status');
@@ -98,18 +102,117 @@ function renameAndDelete(item, actions) {
 			status.textContent = message(result);
 		}
 	};
-	item.append(' ', button('Rename', async () => {
-		const target = renameTo(name, window.prompt(`New name for ${name}:`, name));
-		if ('name' in target) {
-			done(await actions.rename(name, target.name));
-		} else if ('error' in target) {
-			status.textContent = target.error;
+	const menu = document.createElement('details');
+	menu.className = 'actions';
+	const summary = menu.appendChild(document.createElement('summary'));
+	summary.textContent = '⋯';
+	summary.setAttribute('aria-label', `Actions for ${name}`);
+	menu.append(button('Rename', async () => {
+		const result = await renameBy(actions, folderUrl, name,
+			window.prompt(`New name for ${name}, or a path to move it:`, name), folder, label => window.confirm(`Move to ${label}?`));
+		if (result) {
+			done(result);
 		}
 	}), ' ', button('Delete', async () => {
-		if (window.confirm(`Delete ${name}?`)) {
-			done(await actions.remove(name));
+		if (window.confirm(`Delete ${name}${folder ? '/' : ''}?`)) {
+			done(await actions.remove(name, folder));
 		}
-	}), ' ', status);
+	}));
+	item.append(' ', menu, ' ', status);
+}
+
+/**
+ * Step 36f (D94): the folder's tags, each removable, one field to add (suggestions from the tags in use); every
+ * change is saved at once with the version read, so a change elsewhere is never overwritten.
+ */
+async function tags(form, actions) {
+	const list = form.querySelector('.tag-list');
+	const status = form.querySelector('.status');
+	const loaded = await actions.loadTags();
+	if (loaded.state !== 'loaded') {
+		return;
+	}
+	let current = { tags: loaded.tags, version: loaded.version };
+	const save = async next => {
+		const saved = await actions.saveTags(next, current.version);
+		if (saved.state === 'saved') {
+			current = saved;
+			status.textContent = '';
+			show();
+		} else {
+			status.textContent = saved.state === 'changed' ? 'The tags were changed meanwhile: reload the page.'
+				: saved.state === 'refused' ? saved.error : message(saved);
+		}
+	};
+	const show = () => list.replaceChildren(...current.tags.map(tag => {
+		const chip = document.createElement('span');
+		chip.className = 'tag';
+		chip.append(tag, ' ', button('×', () => save(withoutTag(current.tags, tag))));
+		chip.lastChild.setAttribute('aria-label', `Remove tag ${tag}`);
+		return chip;
+	}));
+	form.addEventListener('submit', async event => {
+		event.preventDefault();
+		await save(withTag(current.tags, form.elements.tag.value));
+		form.elements.tag.value = '';
+	});
+	show();
+	form.querySelector('datalist').replaceChildren(...(await actions.tagsInUse()).map(tag => new Option(tag)));
+	document.querySelector('p.tags')?.remove();
+	form.hidden = false;
+}
+
+/** Step 36g (D95): an upload link for this folder, as a QR code to scan with the phone, and to copy. */
+function phoneUpload(section, actions) {
+	const status = section.querySelector('.status');
+	const box = section.querySelector('.link');
+	section.querySelector('button').addEventListener('click', async () => {
+		const link = await actions.createUploadLink();
+		if (link.state !== 'created') {
+			status.textContent = link.state === 'no-public-url' ? 'This Mizoine has no public address set: no upload links.'
+				: link.state === 'too-many' ? 'Too many open upload links: wait until some expire.' : message(link);
+			return;
+		}
+		const { qrcode } = await import('../vendor/qrcode.mjs');
+		const code = qrcode(0, 'M');
+		code.addData(link.url);
+		code.make();
+		const { size, path } = qrPath(code);
+		const svg = section.querySelector('svg');
+		svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+		const drawing = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+		drawing.setAttribute('d', path);
+		svg.replaceChildren(drawing);
+		const url = section.querySelector('.url');
+		url.href = link.url;
+		url.textContent = link.url;
+		section.querySelector('.copy').onclick = () => navigator.clipboard?.writeText(link.url);
+		section.querySelector('.expires').textContent = `Valid until ${new Date(link.expires).toLocaleTimeString()}, `
+			+ 'for up to 10 files; no login needed.';
+		status.textContent = '';
+		box.hidden = false;
+	});
+	section.hidden = false;
+}
+
+/** Step 36c: New folder; then it opens. */
+function newFolder(form, actions) {
+	const status = form.querySelector('.status');
+	form.addEventListener('submit', async event => {
+		event.preventDefault();
+		const checked = checkFolderName(form.elements.name.value);
+		if ('error' in checked) {
+			status.textContent = checked.error;
+			return;
+		}
+		const result = await actions.createFolder(checked.name);
+		if (result.state === 'created') {
+			window.location.assign(result.url);
+		} else {
+			status.textContent = result.state === 'exists' ? 'A folder or file of that name exists already.' : message(result);
+		}
+	});
+	form.hidden = false;
 }
 
 const form = document.getElementById('new-file');
@@ -117,7 +220,11 @@ if (form) {
 	const actions = new FolderActions(form.dataset.folder, (url, options) => fetch(url, options),
 		() => csrfToken(document.cookie));
 	upload(document.getElementById('upload'), actions);
-	document.querySelectorAll('li[data-file]').forEach(item => renameAndDelete(item, actions));
+	document.querySelectorAll('li[data-file]').forEach(item => renameAndDelete(item, actions, form.dataset.folder, false));
+	document.querySelectorAll('li[data-folder]').forEach(item => renameAndDelete(item, actions, form.dataset.folder, true));
+	newFolder(document.getElementById('new-folder'), actions);
+	tags(document.getElementById('tags'), actions);
+	phoneUpload(document.getElementById('phone-upload'), actions);
 	const formats = await textFormats();
 	if (formats) {
 		newFile(form, actions, formats);

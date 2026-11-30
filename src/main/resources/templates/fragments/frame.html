@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Step 36a (D90): the top bar of every server page, from the model's "frame" (pages.FrameInterceptor). Without
+     JavaScript all of it works but Copy link, which the script shows. -->
+<header class="frame" th:fragment="frame" th:if="${frame}">
+	<a class="home" href="/">Mizoine</a>
+	<nav class="crumbs"><th:block th:each="crumb, step : ${frame.crumbs}"><a th:href="${crumb.href}" th:text="${crumb.name}">notes</a><th:block th:unless="${step.last}"> / </th:block></th:block></nav>
+	<form class="search" method="get" th:action="${frame.searchUrl}" role="search"><input type="search" name="q" maxlength="200" aria-label="Search"><button type="submit">Search</button></form>
+	<a class="git" th:if="${frame.git}" th:href="${frame.git.href}" th:text="${frame.git.label()}">Git</a>
+	<button type="button" class="copy-link" hidden>Copy link</button>
+	<th:block th:if="${frame.user}"><span class="user" th:text="${frame.user}">user</span>
+		<form class="logout" method="post" th:action="@{/logout}"><button type="submit">Log out</button></form></th:block>
+	<script type="module" src="/ui/frame.js"></script>
+</header>
+</html>

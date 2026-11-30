@@ -2,8 +2,8 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(|Mizoine – ${repository} Git|)}"></head>
 <body>
+	<header th:replace="~{fragments/frame :: frame}"></header>
 	<h1><span th:text="${repository}">repository</span> Git</h1>
-	<p><a href="../">Files</a></p>
 	<p th:if="${outcome != null}" th:classappend="${outcome instanceof T(com.gratchev.mizoine.git.GitOutcome$Refused)} ? 'refused' : 'done'"
 		class="outcome" role="status" th:text="${outcome.message}">Staged 1 file.</p>
 	<p th:if="${git == null}">This repository's folder is not the top of a Git working tree: there is no Git status to show.</p>

@@ -65,7 +65,8 @@ class GitPageTest {
 		mockMvc.perform(get("/tree/.git/").with(loggedInAs(ARTEM)).accept(MediaType.TEXT_HTML))
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("Git")))
-				.andExpect(content().string(containsString("href=\"../\"")));
+				// step 36a: the way back is the frame's breadcrumbs
+				.andExpect(content().string(containsString("<a href=\"/tree/\">tree</a>")));
 		mockMvc.perform(get("/gitonly/.git/").with(loggedInAs(GUEST)).accept(MediaType.TEXT_HTML))
 				.andExpect(status().isOk());
 	}
@@ -96,20 +97,21 @@ class GitPageTest {
 	}
 
 	@Test
-	void theRootLinksToGitForUsersWithGitAccess() throws Exception {
-		mockMvc.perform(get("/tree/").with(loggedInAs(ARTEM)).accept(MediaType.TEXT_HTML))
-				.andExpect(content().string(containsString("href=\".git/\"")));
-		mockMvc.perform(get("/tree/").with(loggedInAs(GUEST)).accept(MediaType.TEXT_HTML))
-				.andExpect(content().string(not(containsString(".git"))));
-		mockMvc.perform(get("/tree/public/").with(loggedInAs(ARTEM)).accept(MediaType.TEXT_HTML))
-				.andExpect(content().string(not(containsString(".git"))));
+	void everyPageLinksToGitForUsersWithGitAccess() throws Exception {
+		// step 36a (D90): in the frame, on every page of the repository, not only its root
+		for (final String page : new String[] {"/tree/", "/tree/public/"}) {
+			mockMvc.perform(get(page).with(loggedInAs(ARTEM)).accept(MediaType.TEXT_HTML))
+					.andExpect(content().string(containsString("<a class=\"git\" href=\"/tree/.git/\">")));
+			mockMvc.perform(get(page).with(loggedInAs(GUEST)).accept(MediaType.TEXT_HTML))
+					.andExpect(content().string(not(containsString(".git"))));
+		}
 	}
 
 	@Test
 	void withGitAccessAloneTheRootShowsOnlyTheWayToGit() throws Exception {
 		mockMvc.perform(get("/gitonly/").with(loggedInAs(GUEST)).accept(MediaType.TEXT_HTML))
 				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("href=\".git/\"")))
+				.andExpect(content().string(containsString("href=\"/gitonly/.git/\"")))
 				.andExpect(content().string(not(containsString("README.md"))))
 				.andExpect(content().string(not(containsString("public"))));
 	}

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -125,7 +126,8 @@ class RepositoryListingTest {
 				.andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
 				.andExpect(content().string(containsString("<a href=\"other/\">other</a>")))
 				.andExpect(content().string(containsString("<a href=\"shared/\">shared</a>")))
-				.andExpect(content().string(containsString("<a href=\"../\">")));
+				// step 36a: the way back is the frame's breadcrumbs
+				.andExpect(content().string(containsString("<a href=\"/tree/\">tree</a> / <a href=\"/tree/projects/\">projects</a>")));
 	}
 
 	@Test
@@ -161,7 +163,7 @@ class RepositoryListingTest {
 		mockMvc.perform(folder("/tree/projects/", "guest"))
 				.andExpect(content().string(not(containsString("id=\"new-file\""))))
 				.andExpect(content().string(not(containsString("id=\"upload\""))))
-				.andExpect(content().string(not(containsString("<script"))));
+				.andExpect(content().string(not(containsString("/ui/folder/page.js"))));
 	}
 
 	/** Steps 72–73: upload into the folder, rename and delete its files, where the user may write. */
@@ -170,14 +172,47 @@ class RepositoryListingTest {
 		mockMvc.perform(folder("/tree/projects/shared/", "guest"))
 				.andExpect(content().string(containsString("<form id=\"upload\" hidden>")))
 				.andExpect(content().string(containsString("<input type=\"file\" name=\"files\" multiple>")))
-				.andExpect(content().string(containsString("<li data-file=\"notes.md\">")))
-				.andExpect(content().string(containsString("<li data-file=\"a &lt;b&gt;.md\">")));
+				.andExpect(content().string(containsString("<li data-file=\"notes.md\" class=\"kind-text\">")))
+				.andExpect(content().string(containsString("<li data-file=\"a &lt;b&gt;.md\" class=\"kind-text\">")));
+	}
+
+	/** Step 36e (D93): size, last change and kind of each entry; new fields, nothing taken away. */
+	@Test
+	void theListingGivesSizeDateAndKind() throws Exception {
+		mockMvc.perform(json("/tree/", "artem"))
+				.andExpect(jsonPath("$.files", contains("file.txt")))
+				.andExpect(jsonPath("$.details['file.txt'].size").value(12))
+				.andExpect(jsonPath("$.details['file.txt'].kind").value("text"))
+				.andExpect(jsonPath("$.details['file.txt'].modified", matchesPattern("\\d{4}-\\d\\d-\\d\\dT.*Z")))
+				.andExpect(jsonPath("$.details['public'].kind").value("folder"))
+				.andExpect(jsonPath("$.details['public'].size").doesNotExist());
+		mockMvc.perform(json("/tree/public/", "artem"))
+				.andExpect(jsonPath("$.details['Ru\u0308cksendeportal.pdf'].kind").value("pdf"));
+		mockMvc.perform(folder("/tree/", "artem"))
+				.andExpect(content().string(matchesPattern("(?s).*<small class=\"details\">12 B · \\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d</small>.*")));
+	}
+
+	/** Step 36c: New folder, and rename and delete for subfolders, where the user may write. */
+	@Test
+	void htmlHasNewFolderAndTheSubfoldersForRenameAndDelete() throws Exception {
+		mockMvc.perform(folder("/tree/projects/shared/", "guest"))
+				.andExpect(content().string(containsString("<form id=\"new-folder\" hidden>")))
+				.andExpect(content().string(containsString("<li data-folder=\"deep\">")))
+				// step 36g (D95): an upload link for the phone, shown as a QR code by the script
+				.andExpect(content().string(containsString("<section id=\"phone-upload\" hidden>")));
+		mockMvc.perform(folder("/tree/projects/", "guest"))
+				.andExpect(content().string(not(containsString("data-folder=\""))))
+				.andExpect(content().string(not(containsString("id=\"new-folder\""))));
 	}
 
 	/** The folder page's scripts are public static files, like the editor's. */
 	@Test
 	void theFolderScriptsLoadWithoutLogin() throws Exception {
 		mockMvc.perform(get("/ui/folder/page.js")).andExpect(status().isOk());
+		// a module is loaded only when served as JavaScript
+		mockMvc.perform(get("/ui/vendor/qrcode.mjs")).andExpect(status().isOk())
+				.andExpect(content().contentTypeCompatibleWith("text/javascript"));
+		mockMvc.perform(get("/ui/vendor/qrcode.LICENSE.txt")).andExpect(status().isOk());
 		mockMvc.perform(get("/ui/folder/folder.js")).andExpect(status().isOk())
 				.andExpect(content().contentTypeCompatibleWith("text/javascript"));
 	}
@@ -191,10 +226,10 @@ class RepositoryListingTest {
 	}
 
 	@Test
-	void rootHasNoParentLinkButALinkToTheStartPage() throws Exception {
+	void theRootIsTheFirstStepAfterTheStartPage() throws Exception {
 		mockMvc.perform(folder("/tree/", "artem"))
-				.andExpect(content().string(not(containsString("<a href=\"../\">"))))
-				.andExpect(content().string(containsString("<a href=\"/\">")));
+				.andExpect(content().string(containsString("<nav class=\"crumbs\"><a href=\"/tree/\">tree</a></nav>")))
+				.andExpect(content().string(containsString("<a class=\"home\" href=\"/\">Mizoine</a>")));
 	}
 
 	// 4. only what the user may see (D4), never hidden folders (D3)
