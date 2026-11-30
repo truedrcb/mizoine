@@ -1,6 +1,6 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-01): steps 0–48, 55–81 done except 35 (1205 Java and 154 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 82 (live check of the inbox sorting), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
+**Status** (updated: 2026-12-01): steps 0–48, 55–81 done except 35 (1205 Java and 154 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 83–87 (folder page: the default layout, README and previews), 82 (live check of the inbox sorting), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -2137,6 +2137,60 @@ The same link takes `curl -T photo.jpg <link>photo.jpg`, for any program that ha
 ### 82. Live check  ☐
 - On the phone: upload three photos with a link (step 75), go to their place, "Move here from inbox" into a new folder; on a computer: file a few notes an agent left.
 
+## Folder page: the default layout (planned 2026-12-01)
+*Requested 2026-12-01:* plan the next UI feature. From the display concept (BACKLOG §4, decided 2026-11-27) the first piece is the **default layout** of a folder page, the one every folder has; the root's tree, thumbnails and special layouts (`layout:…`) build on it and are planned after it (order below).
+
+**The page, top to bottom** (BACKLOG §4, "Default layout"):
+
+```
+frame (title / menu, 36a)               — as now
+tags, actions (New file, Upload, …)     — as now
+------------------------------------------------------------
+description: README.md rendered          — step 83
+------------------------------------------------------------
+previews of the other .md files, by name — step 84
+------------------------------------------------------------
+previews of the subfolders, by name      — step 85
+------------------------------------------------------------
+pictures, documents, other files: one line each (36e) — step 86; thumbnails later
+------------------------------------------------------------
+```
+
+**Principles kept:** rendered on the server in the page itself (works without JavaScript, nothing new in the API: the page is the view, the files stay plain); the same renderer as the Markdown page (step 38: HTML in the files escaped, unsafe links dropped, D24); every entry still has its URL, its Edit link and its "⋯" (Rename, Delete) where the user may write; order by name everywhere.
+
+### 83. The description: README.md on the folder page  ☐
+- A folder's `README.md` (D109) is rendered below the tags, as the Markdown page renders it (step 38), with a title line: its name, Edit (where the user may write), "⋯".
+- Relative links and pictures in it work as on its own page: the folder URL ends with '/', the same base.
+- It is not repeated in the file list.
+- No `README.md` and the user may write: "Add description" creates it (`PUT` create-only, as New file, D76) and opens it in the editor (D115).
+- A `README.md` too large (over the editor's 2 MB, D73) or not UTF-8: a line with its name and size instead, as now.
+- Tests: rendered on the page (heading, escaped HTML, a relative picture link); not in the list; "Add description" only where the user may write and there is none; none above a grant (D4); a large one is a line.
+
+### 84. Previews of the Markdown files  ☐
+- Each other `.md` file (by name) as a **preview, not a bare link** (BACKLOG §4): a title line (name as link to its page, date, Edit, "⋯"), then its **first lines rendered** (D110), then "…" when there is more.
+- Only the start of each file is read (D110), so a folder of many large notes stays fast.
+- Tests: the first lines rendered, the rest not; "…" only when there is more; a fenced code block or list cut in the middle still gives valid HTML; HTML in the file escaped; a file that is not UTF-8 is a line, not a preview.
+
+### 85. Previews of the subfolders  ☐
+- Each subfolder (by name) as a preview (BACKLOG §4: "a folder of comments reads like a thread"): its name as link, the title of its `README.md` (first heading) when there is one, its first lines rendered (as 84), its tags (as now).
+- Relative links in a subfolder's lines are resolved against that subfolder (D111), so they point where they would on its own page.
+- A subfolder without `README.md`: its name and tags, as now; above a grant (D4): the way down only, as now.
+- Tests: the title and lines from the subfolder's `README.md`; a relative link resolved to the subfolder; without `README.md` as now; nothing below a subfolder the user may not read.
+
+### 86. The other files  ☐
+- Pictures, PDFs and other files stay one compact line each, as now (36e: name, size, date, kind, Edit, "⋯"), after the previews.
+- Pictures get no preview yet (D112): thumbnails are the next feature (BACKLOG §4, "Thumbnails").
+- With 83–85 the list holds only these files; a folder with nothing but subfolders and Markdown has no list.
+- Tests: the order of the parts; Markdown files and `README.md` only once on the page.
+
+### 87. Live check  ☐
+- A real folder with a `README.md`, notes and subfolders like comments, on the computer and the phone: readable, fast, the actions on each entry.
+
+**Next, after these steps (to plan on their own, in this order, D116):**
+1. **Thumbnails and document previews** (BACKLOG §4, "Previews", "Thumbnails"; the API proposal there): pictures, PDFs, a subfolder of pictures as one document.
+2. **The root's layout:** `README.md` and the expandable tree with create, move, delete, rename.
+3. **Special layouts** by the folder's `layout:…` tag, e.g. `layout:issue`: all Markdown files in full, the `README.md` of each subfolder in full (comments).
+
 ## Glossary
 
 | Term | Meaning |
@@ -2237,6 +2291,16 @@ Proposals; T4 in [docs/technology-decisions.md](docs/technology-decisions.md).
 - **D36 — status format:** **Decided 2026-11-24 as proposed:** `git status --porcelain=v2 --branch -z`, Git's stable machine format. Not chosen: the human-readable `git status` output (changes between Git versions and languages).
 - **D37 — pull and push:** **Decided 2026-11-24 as proposed:** pull only fast-forward, push only the current branch to its upstream, never forced; everything else by hand on the server. Not chosen: merge or rebase from the browser (conflicts need a UI of their own).
 - **D38 — the commit's author:** **Decided 2026-11-24 as proposed:** the Mizoine username, with an optional `email` per user in `users.yaml` (else `<username>@mizoine`); committer from the server's Git settings. Not chosen: always the server's identity (the history would not say who committed).
+### Folder page: the default layout (steps 83–87) — decided 2026-12-01
+- **D109 — which file is the description:** **Decided 2026-12-01 as proposed:** `README.md`, upper or lower case alike (`readme.md`, `Readme.md`), as GitHub and Forgejo show it; the first one by name if several. Alternatives: `README.md` exactly; also `index.md`; the folder's only Markdown file.
+- **D110 — how much a preview shows:** **Decided 2026-12-01 as proposed:** the first **5 non-empty lines** of the file's text, rendered (BACKLOG §4: 3–5 lines), read from the file's first 16 KB at most; a block cut in the middle is closed by the renderer (CommonMark). A first heading counts as a line. Alternatives: the first paragraph or block; up to 3 lines; a number of characters.
+- **D111 — links in a subfolder's preview:** **Decided 2026-12-01 as proposed:** relative links and pictures are rewritten to the subfolder (`photo.jpg` in `comment-1/README.md` → `comment-1/photo.jpg`), in the renderer, so they work on the parent's page. Alternative: the preview as plain text without links (simpler, but no pictures or links in comments).
+- **D112 — pictures before thumbnails exist:** **Decided 2026-12-01 as proposed:** no preview, the line as now; thumbnails are the next feature. Alternative: the original picture, shrunk by the browser (`loading="lazy"`): works at once on the computer, but a phone downloads every photo in full (several MB each).
+- **D113 — many entries:** **Decided 2026-12-01 as proposed:** no limit: every Markdown file and subfolder of the folder gets its preview (each read only at its start, D110). Alternative: at most e.g. 50 previews, the rest as lines.
+- **D114 — the Markdown files in the list:** **Decided 2026-12-01 as proposed:** each Markdown file only once on the page: as the description (83) or as its preview (84), with its Edit and "⋯" in the title line; the list holds the other files. Alternative: previews and the full list as now.
+- **D115 — a folder without description:** **Decided 2026-12-01 as proposed:** "Add description" where the user may write: creates `README.md` and opens the editor. Alternative: nothing (New file with the name `README.md` does the same).
+- **D116 — the order of the next features:** **Decided 2026-12-01 as proposed:** default layout (83–87), then thumbnails and document previews, then the root's tree, then special layouts. Alternative: the root's tree before the thumbnails (managing folders before seeing pictures).
+
 - **Later, not planned yet:** a diff of a file (only for users who may read it), discard changes, branches, history.
 
 ### Stable URLs (steps 49–54) — postponed 2026-11-25 (proposals kept as a draft)

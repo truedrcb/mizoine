@@ -137,7 +137,7 @@ versions all of it, and the view is only a view (principle "display is only a vi
   planned 2026-11-30 as DEV.md steps 80–82: in each folder "Move here from inbox" (the inbox a folder of a fixed
   name, `inbox` by default).
 
-Default layout:
+Default layout (planned 2026-12-01 as DEV.md steps 83–87):
 
 ```
 title / menu
