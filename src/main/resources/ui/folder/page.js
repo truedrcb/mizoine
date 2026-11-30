@@ -12,6 +12,9 @@ const MESSAGES = {
 	'not-found': 'Not possible here.',
 	conflict: 'The folder is gone, or a folder of that name is in the way.',
 	'not-empty': 'The folder is not empty: only empty folders are deleted.',
+	changed: 'The tags were changed meanwhile: reload the page.',
+	'too-many': 'Too many open upload links: wait until some expire.',
+	'no-public-url': 'This Mizoine has no public address set: no upload links.',
 	error: 'Error, nothing changed.',
 };
 
@@ -20,7 +23,7 @@ function message(result) {
 		return result.error;
 	}
 	const detail = result.status === 0 ? ' (no answer from the server)' : result.status ? ` (${result.status})` : '';
-	return MESSAGES[result.state] + detail;
+	return (MESSAGES[result.state] ?? MESSAGES.error) + detail;
 }
 
 async function textFormats() {
@@ -134,14 +137,17 @@ async function tags(form, actions) {
 	}
 	let current = { tags: loaded.tags, version: loaded.version };
 	const save = async next => {
+		// nothing new (an empty field, a tag it has): no write, so the version stays as other windows know it
+		if (next === current.tags) {
+			return;
+		}
 		const saved = await actions.saveTags(next, current.version);
 		if (saved.state === 'saved') {
 			current = saved;
 			status.textContent = '';
 			show();
 		} else {
-			status.textContent = saved.state === 'changed' ? 'The tags were changed meanwhile: reload the page.'
-				: saved.state === 'refused' ? saved.error : message(saved);
+			status.textContent = message(saved);
 		}
 	};
 	const show = () => list.replaceChildren(...current.tags.map(tag => {
@@ -169,8 +175,7 @@ function phoneUpload(section, actions) {
 	section.querySelector('button').addEventListener('click', async () => {
 		const link = await actions.createUploadLink();
 		if (link.state !== 'created') {
-			status.textContent = link.state === 'no-public-url' ? 'This Mizoine has no public address set: no upload links.'
-				: link.state === 'too-many' ? 'Too many open upload links: wait until some expire.' : message(link);
+			status.textContent = message(link);
 			return;
 		}
 		const { qrcode } = await import('../vendor/qrcode.mjs');

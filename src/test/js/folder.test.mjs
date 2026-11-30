@@ -319,6 +319,13 @@ test('a tag is added or removed in the list; the server decides the rest (one va
 	assert.deepEqual(withoutTag(['project', 'status:open'], 'project'), ['status:open']);
 });
 
+test('nothing new keeps the very same list, so the page saves nothing (the version others know stays)', () => {
+	const tags = ['project'];
+	assert.equal(withTag(tags, ''), tags);
+	assert.equal(withTag(tags, '#PROJECT'), tags);
+	assert.notEqual(withTag(tags, 'status:open'), tags);
+});
+
 test('the tags in use come from the repository, none without search', async () => {
 	const fetch = fakeFetch({ status: 200 }, { status: 503 });
 	fetch.bodies = [{ tags: [{ tag: 'project', count: 2 }, { tag: 'status:open', count: 1 }] }];

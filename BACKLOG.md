@@ -133,8 +133,9 @@ versions all of it, and the view is only a view (principle "display is only a vi
     rename and, rarely, move (one plain way is enough, step 36c/36d);
   - files: delete (after asking, as the folder page does since step 73) and rename, in the previews (e.g. in a
     document preview's title line, next to its refresh button) and in the root's tree.
-- **Moving out of an inbox** (sorting new items into their place) is the frequent case and a special case, to be
-  planned separately.
+- **Moving out of an inbox** (sorting new items into their place) is the frequent case and a special case:
+  planned 2026-11-30 as DEV.md steps 80–82: in each folder "Move here from inbox" (the inbox a folder of a fixed
+  name, `inbox` by default).
 
 Default layout:
 

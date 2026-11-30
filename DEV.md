@@ -1,6 +1,6 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-11-30): steps 0–48, 55–79 done except 35 (1196 Java and 142 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
+**Status** (updated: 2026-11-30): steps 0–48, 55–79 done except 35 (1196 Java and 143 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 80–82 (inbox sorting: "Move here from inbox"), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -840,6 +840,10 @@ What Claude's "custom connector" (and other chat apps) need to log in.
       - removed as dead: `FrameInterceptor`'s case for a `.tags` file (a download, never a page with a frame), `moveTarget`'s unused default.
       - After that: `FrameInterceptor` 42/42, `folder.js` 65/65.
   - **Open:** checked live in a browser and on the phone (the layout, the "⋯" menus, scanning the QR code).
+- *Review with the tools (2026-11-30, after commit e525514):* crapper all below 10 (highest `resolve`, CC 9, fully tested); dryer over main and test code: nothing new; mutator was clean after step 36. Read by hand, in the untested `ui/folder/page.js`:
+  - **messages in three places:** the tag editor and "Upload from phone" had their own texts inline, and `message()` gave "undefined" for a state it did not know; now one table with every state, an unknown one falls back to the error text;
+  - **adding an empty or present tag still wrote:** `withTag` gives back the same list then, but the page saved it anyway: a needless write and a new version of `.tags`, which another open window would then take for "changed meanwhile". Now no write; pinned by a test that `withTag` keeps the very same list.
+  - **Noted, not changed (D101, postponed 2026-11-30 by the user: decide later):** the frame runs `git status` on every page view (for users with Git access) to show "Git (n)"; fast in a small repository, but every page waits for it in a large one. If it shows: keep the count a few seconds per repository, or fill it in after the page from the Git JSON.
 
 ### 37. Text editor in the browser (plain textarea)  ☑
 *Requested 2026-11-19:* edit text files in the browser; usable on the smartphone. T3.1 decided: CodeMirror 6 later (step 39). For now a plain `<textarea>`, so that everything except highlighting is built and tested here.
@@ -2083,6 +2087,37 @@ The same link takes `curl -T photo.jpg <link>photo.jpg`, for any program that ha
   - Read without findings: `LoginSuccessHandler` (the continue page leads only to the saved, relative, escaped address); remember-me against `/mcp` and the JSON writes (cross-site requests with JSON or custom headers need CORS, which Mizoine does not allow; other `POST`s need the CSRF token).
   - crapper all below 10; dryer nothing new (the 4 known pairs); mutator on `SecurityConfig` and `LoginSuccessHandler` 27 of 27 killed.
 
+## Inbox sorting (planned 2026-11-30)
+*Requested 2026-11-30:* plan the inbox sorting: moving new items out of an inbox into their place is the frequent case (BACKLOG §4: "a special case, to be planned separately"; moving elsewhere is rare, D92).
+
+**What arrives in an inbox:** photos and scans from the phone (upload links, steps 75–77, and "Upload from phone", 36g), notes and files an agent stores (`write_file`, `upload_file`), uploads in the browser; later email and imports (BACKLOG §4). They arrive unsorted, with names as the camera or the sender gave them.
+
+**What sorting is:** for each item (or several together), decide its place, maybe a better name, then move it; next item. Often: several items make one new thing (the photos of one receipt, the pages of one letter) → a new folder at the target holding them (a new "issue" in the ticket view).
+
+**Principles kept:** plain files and the one move of the API (step 41: atomic, never overwriting, D30); every view its own URL (the inbox is a folder page); nothing an agent cannot do the same way (MCP `move`, `create_folder`).
+
+*Changed 2026-11-30 (asked): sorting goes the other way round.* Not "choose a place for each inbox item", but **in each folder: "Move here from inbox"**: go to the place as to any folder (breadcrumbs, search, a bookmark), then take items from the inbox into it. No place to find (D103, D104 not needed), and the inbox is an ordinary folder (no layout of its own).
+
+### 80. "Move here from inbox"  ☐
+- On every folder page where the user may write, and the repository has an inbox the user may write in (D102: the folder `inbox`, setting `mizoine.inbox-folder`, directly below the root): a control **Move here from inbox**. Not on the inbox itself.
+- It shows the inbox's items (its listing, by name, with size, date and kind as in 36e; previews later, BACKLOG §4), each with a checkbox.
+- **Several at once** (D105): the selected items, one move each (step 41) from the inbox into this folder; each result shown, the others go on when one is refused; the page then shows this folder as it is.
+- **Into a new folder here** (D106): optionally a name for a new folder in this folder; it is created first (`PUT …/`, never over an existing one) and the selected items go into it (a receipt with its photos).
+- **Renaming** (D107): with one item selected, its new name in the same dialog, prefilled with the current one.
+- Never overwrites (D30): a name that exists here → that item stays in the inbox, said so.
+- The same API as every client: the inbox's listing (`GET /{repo}/inbox/` as JSON), `PUT …/` for the new folder, the move (`POST` with `Destination`). No endpoint of its own.
+- Tests:
+  - Java: the control on folder pages where the user may write in this folder and in the inbox; not on the inbox itself, not where the inbox is missing or only readable for the user, not above a grant (D4);
+  - JavaScript (`folder.js`, a fake `fetch`): the inbox's items from its listing; the requests in order (new folder first, then one move each, the destinations here); an existing name refused and the others moved; renaming one item;
+  - end to end (as `FolderEndToEndTest`): three photos from the inbox into a new folder here; one whose name exists stays.
+
+### 81. The inbox in the frame  ☐
+- "**Inbox (n)**" in the frame (36a) on the pages of a repository whose inbox the user may write in, n its number of items (D108); the link is the inbox folder's URL. The frame looks at that one folder (D102): no search index needed.
+- Tests: the link with its count where the user may write in the inbox; none where there is no inbox folder; none where the user may only read in it (or not see it).
+
+### 82. Live check  ☐
+- On the phone: upload three photos with a link (step 75), go to their place, "Move here from inbox" into a new folder; on a computer: file a few notes an agent left.
+
 ## Glossary
 
 | Term | Meaning |
@@ -2268,5 +2303,18 @@ Details of T5 in [docs/technology-decisions.md](docs/technology-decisions.md).
 - **D98 — how long:** **Decided 2026-11-30:** 30 days; a changed password, a removed user or Log out end it earlier. Not chosen: 14 or 90 days.
 - **D99 — surviving a restart:** **Decided 2026-11-30:** yes, with the signing key from the setting `mizoine.remember-me-key`; without it a random key per start (remembered until the next restart). Not chosen: a key file made by Mizoine (a secret file on the server); always only until restart.
 - **D100 — remember-me and Connect:** **Decided 2026-11-30 (found while planning step 79):** a remembered login never authorizes an OAuth Connect; the authorization asks for the password in that session, so a phone that remembers the person's own login cannot hand their full access to a chat app (D18, D19).
+
+### Frame (step 36) — postponed
+- **D101 — the Git count in the frame:** **Postponed 2026-11-30 (decide later):** "Git (n)" runs `git status` on every page view; fast in a small repository, every page waits for it in a large one. Options: keep the count a few seconds per repository; or show the link at once and fill in the number after the page from the Git JSON; or leave it.
+
+### Inbox sorting (steps 80–82) — decided 2026-11-30
+- **D102 — what makes a folder an inbox:** **Decided 2026-11-30:** a **fixed name**, `inbox` by default, set by the setting `mizoine.inbox-folder`; the folder **directly below a repository's root** (confirmed 2026-11-30; not at any level: that would need the search index to find it). **The same permissions as any other folder:** no rule of its own (grants, D4, D68); whoever may write in it may sort it, whoever may only read it sees it as a folder. The inbox is an ordinary folder with no layout of its own; its name tells where "Move here from inbox" takes items from (step 80, changed 2026-11-30). Not chosen: a tag `layout:inbox`; a setting per repository file.
+- **D103 — finding the place:** **Not needed (2026-11-30):** sorting goes the other way round, "Move here from inbox" in the folder that is the place (step 80). (Was: a field finding folders as you type, or a typed path.)
+- **D104 — places used before:** **Not needed (2026-11-30):** as D103. (Was: none, per browser, or in a file.)
+- **D105 — several items at once:** **Decided 2026-11-30 as proposed:** yes: select, then one move each; each result shown, the others go on when one is refused.
+- **D106 — a new folder at the place:** **Decided 2026-11-30 as proposed:** yes: a new folder here with a name, the selected items moved into it (a new item of the ticket view: a receipt with its photos).
+- **D107 — renaming while moving:** **Decided 2026-11-30 as proposed:** the new name in the same dialog, prefilled with the current one; no automatic name (automatic naming is a BACKLOG item of its own, §4).
+- **D108 — the inbox in the frame:** **Decided 2026-11-30 as proposed:** "Inbox (n)" for the repository's inbox where the user may write in it. With D102 (a fixed folder below the root) it needs no search index: the frame looks at that one folder.
+- Agents: nothing new: they sort with `list_folder`, `create_folder` and `move` as today.
 
 - **Later, not planned yet:** copy, live Markdown preview in the editor, Obsidian `[[wiki links]]`, links relative to the repository root (`/…`), syntax highlighting of code blocks in the page, per-grant read-only permissions.
