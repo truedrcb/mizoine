@@ -183,6 +183,8 @@ public class SecurityConfig {
 		final TokenBasedRememberMeServices services = new TokenBasedRememberMeServices(key, users,
 				TokenBasedRememberMeServices.RememberMeTokenAlgorithm.SHA256);
 		services.setTokenValiditySeconds((int) REMEMBER_LOGIN.toSeconds());
+		// as the session and the CSRF cookie (Secure follows the request, as theirs)
+		services.setCookieCustomizer(cookie -> cookie.setAttribute("SameSite", "Lax"));
 		return services;
 	}
 

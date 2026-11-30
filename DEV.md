@@ -2058,6 +2058,10 @@ The same link takes `curl -T photo.jpg <link>photo.jpg`, for any program that ha
   - **D100, confirmed as a real hole before the fix:** with remember-me on and the authorization server's chain on `authenticated()`, a session logged in only by the cookie got an authorization code for claude.ai without any password (the test failed with the callback's `code=…`). Now `fullyAuthenticated()` there: such a session goes to the login form.
   - Tests: `RememberMeTest` (6: the checkbox; the cookie only when checked, 30 days, `HttpOnly`; a new session logged in by it alone; Log out clears it; a removed user's cookie is refused; a cookie signed with the configured key is taken, one with another key refused) and `OAuthTest.aRememberedLoginNeverAuthorizesAConnect` (a phone remembering guest's login, after browsing Mizoine, is sent to the login form by Connect).
   - Tools: crapper all below 10; dryer nothing new; mutator on `SecurityConfig` 13 of 13 killed; the `OAuthConfig` change (`fullyAuthenticated`) has no mutant, checked by hand as above.
+- *Review with the tools (2026-11-30, after commit c635160):*
+  - **Fixed:** the remember-me cookie had no `SameSite`, unlike the session and the CSRF cookie (`Lax`, set on purpose). Most browsers then assume `Lax`, Safari does not; the CSRF checks still held, but the 30-day cookie should be no weaker than the session's. Now `SameSite=Lax` too (`setCookieCustomizer`), `Secure` following the request as theirs. Red first: `RememberMeTest.rememberedForThirtyDaysInANewSession`.
+  - Read without findings: `LoginSuccessHandler` (the continue page leads only to the saved, relative, escaped address); remember-me against `/mcp` and the JSON writes (cross-site requests with JSON or custom headers need CORS, which Mizoine does not allow; other `POST`s need the CSRF token).
+  - crapper all below 10; dryer nothing new (the 4 known pairs); mutator on `SecurityConfig` and `LoginSuccessHandler` 27 of 27 killed.
 
 ## Glossary
 

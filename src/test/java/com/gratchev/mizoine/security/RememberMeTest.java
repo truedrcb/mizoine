@@ -105,6 +105,8 @@ class RememberMeTest {
 		assertThat(remembered).isNotNull();
 		assertThat(remembered.getMaxAge()).isEqualTo((int) Duration.ofDays(30).toSeconds());
 		assertThat(remembered.isHttpOnly()).isTrue();
+		// as the session and the CSRF cookie: not sent with requests other sites start (Safari defaults to None)
+		assertThat(remembered.getAttribute("SameSite")).isEqualTo("Lax");
 		// no session: only the cookie
 		mockMvc.perform(get("/").cookie(remembered)).andExpect(status().isOk())
 				.andExpect(content().string(containsString("Hello, guest")));
