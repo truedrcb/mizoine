@@ -17,6 +17,7 @@ import org.springframework.web.util.UriUtils;
 
 import com.gratchev.mizoine.git.GitCommands;
 import com.gratchev.mizoine.git.GitStatus;
+import com.gratchev.mizoine.repositories.Inbox;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 
 import jakarta.servlet.RequestDispatcher;
@@ -37,10 +38,12 @@ class FrameInterceptor implements HandlerInterceptor {
 
 	private final RepositoryFiles files;
 	private final GitCommands git;
+	private final Inbox inbox;
 
-	FrameInterceptor(final RepositoryFiles files, final GitCommands git) {
+	FrameInterceptor(final RepositoryFiles files, final GitCommands git, final Inbox inbox) {
 		this.files = files;
 		this.git = git;
+		this.inbox = inbox;
 	}
 
 	@Override
@@ -68,7 +71,7 @@ class FrameInterceptor implements HandlerInterceptor {
 		final Optional<RepositoryFiles.Visible> repository = user == null || segments.isEmpty() ? Optional.empty()
 				: files.visible(user, segments.getFirst());
 		if (repository.isEmpty()) {
-			return new Frame(user, error ? List.of() : global(segments), "/.search", null);
+			return new Frame(user, error ? List.of() : global(segments), "/.search", null, null);
 		}
 		final String root = "/" + encode(repository.get().name()) + "/";
 		final List<Frame.Crumb> crumbs = new ArrayList<>(List.of(new Frame.Crumb(repository.get().name(), root)));
@@ -78,7 +81,8 @@ class FrameInterceptor implements HandlerInterceptor {
 		return new Frame(user, crumbs, root + ".search", repository.get().gitRoot()
 				.map(gitRoot -> new Frame.GitLink(root + ".git/", git.status(gitRoot).map(GitStatus::changes)
 						.map(List::size).orElse(null)))
-				.orElse(null));
+				.orElse(null), inbox.find(user, repository.get().name())
+				.map(found -> new Frame.InboxLink(found.url(), found.items())).orElse(null));
 	}
 
 	/** {@code /.search} and {@code /.search/index}: the search of all repositories. */

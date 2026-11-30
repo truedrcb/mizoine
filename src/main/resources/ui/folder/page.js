@@ -1,7 +1,7 @@
 // The folder page (DEV.md steps 71–73): connects folder.js to the server's folder page. All decisions are in
 // folder.js (tested); this file only shows them. Without JavaScript the page still lists and links everything.
 import { csrfToken } from '../editor/editor.js';
-import { checkNewFileName, editorUrl, FolderActions, renameBy, checkFolderName, reloads, uploadOne, withTag, withoutTag, qrPath } from './folder.js';
+import { checkNewFileName, editorUrl, FolderActions, renameBy, checkFolderName, reloads, uploadOne, withTag, withoutTag, qrPath, moveFromInbox, describe } from './folder.js';
 
 const MESSAGES = {
 	uploaded: 'uploaded.',
@@ -15,6 +15,7 @@ const MESSAGES = {
 	changed: 'The tags were changed meanwhile: reload the page.',
 	'too-many': 'Too many open upload links: wait until some expire.',
 	'no-public-url': 'This Mizoine has no public address set: no upload links.',
+	renamed: 'moved here.',
 	error: 'Error, nothing changed.',
 };
 
@@ -220,16 +221,89 @@ function newFolder(form, actions) {
 	form.hidden = false;
 }
 
+/**
+ * Step 80 (D105–D107): "Move here from inbox": the inbox's items with checkboxes; the selected ones move here, or
+ * into a new folder here; one alone may get a new name. Each result is said; then this folder (or the new one) opens.
+ */
+function fromInbox(section, here, folderUrl, fetchCsrf) {
+	const inbox = new FolderActions(section.dataset.inbox, ...fetchCsrf);
+	const dialog = section.querySelector('.dialog');
+	const status = section.querySelector('.status');
+	const items = dialog.querySelector('.items');
+	const rename = dialog.querySelector('.rename');
+	let listed = [];
+	const selected = () => listed.filter((item, index) => items.children[index].querySelector('input').checked);
+	const onChange = () => {
+		const chosen = selected();
+		rename.hidden = chosen.length !== 1;
+		if (chosen.length === 1) {
+			dialog.elements.rename.value = chosen[0].name;
+		}
+	};
+	section.querySelector('.open').addEventListener('click', async () => {
+		const loaded = await inbox.list();
+		if (loaded.state !== 'loaded') {
+			status.textContent = message(loaded);
+			return;
+		}
+		if (loaded.items.length === 0) {
+			status.textContent = 'The inbox is empty.';
+			return;
+		}
+		listed = loaded.items;
+		items.replaceChildren(...listed.map(item => {
+			const line = document.createElement('li');
+			const label = line.appendChild(document.createElement('label'));
+			const box = label.appendChild(document.createElement('input'));
+			box.type = 'checkbox';
+			box.addEventListener('change', onChange);
+			const details = document.createElement('small');
+			details.className = 'details';
+			details.textContent = describe(item);
+			label.append(' ', item.name + (item.folder ? '/' : ''), ' ', details);
+			return line;
+		}));
+		status.textContent = '';
+		onChange();
+		dialog.hidden = false;
+	});
+	dialog.addEventListener('submit', async event => {
+		event.preventDefault();
+		const results = dialog.querySelector('.results');
+		const moved = await moveFromInbox(inbox, here, folderUrl, selected(), dialog.elements.folder.value,
+			rename.hidden ? null : dialog.elements.rename.value);
+		if (moved.state !== 'moved') {
+			results.replaceChildren(Object.assign(document.createElement('li'), { textContent: message(moved) }));
+			return;
+		}
+		results.replaceChildren(...moved.results.map(({ name, result }) =>
+			Object.assign(document.createElement('li'), { textContent: `${name}: ${message(result)}` })));
+		// all moved: the place opens as it is now; else the results stay to be read, with a way there
+		if (moved.results.every(({ result }) => result.state === 'renamed')) {
+			window.location.assign(moved.url);
+		} else {
+			const open = results.appendChild(document.createElement('li')).appendChild(document.createElement('a'));
+			open.href = moved.url;
+			open.textContent = 'Show the folder';
+		}
+	});
+	section.hidden = false;
+}
+
 const form = document.getElementById('new-file');
 if (form) {
-	const actions = new FolderActions(form.dataset.folder, (url, options) => fetch(url, options),
-		() => csrfToken(document.cookie));
+	const fetchCsrf = [(url, options) => fetch(url, options), () => csrfToken(document.cookie)];
+	const actions = new FolderActions(form.dataset.folder, ...fetchCsrf);
 	upload(document.getElementById('upload'), actions);
 	document.querySelectorAll('li[data-file]').forEach(item => renameAndDelete(item, actions, form.dataset.folder, false));
 	document.querySelectorAll('li[data-folder]').forEach(item => renameAndDelete(item, actions, form.dataset.folder, true));
 	newFolder(document.getElementById('new-folder'), actions);
 	tags(document.getElementById('tags'), actions);
 	phoneUpload(document.getElementById('phone-upload'), actions);
+	const inbox = document.getElementById('from-inbox');
+	if (inbox) {
+		fromInbox(inbox, actions, form.dataset.folder, fetchCsrf);
+	}
 	const formats = await textFormats();
 	if (formats) {
 		newFile(form, actions, formats);

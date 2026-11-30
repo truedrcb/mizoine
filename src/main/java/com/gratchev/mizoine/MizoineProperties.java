@@ -37,6 +37,8 @@ import jakarta.validation.constraints.Positive;
  * @param oauth the OAuth clients for chat apps ({@code mizoine.oauth.clients}, step 34); OAuth is off without any
  * @param git Git in the browser ({@code mizoine.git.*}, steps 43–48)
  * @param search search ({@code mizoine.search.*}, steps 55–60)
+ * @param inboxFolder the name of each repository's inbox, the folder directly below its root where new things arrive
+ *            ({@code mizoine.inbox-folder}, steps 80–81, D102)
  */
 @Validated
 @ConfigurationProperties("mizoine")
@@ -49,7 +51,8 @@ public record MizoineProperties(
 		String rememberMeKey,
 		@Valid @DefaultValue OAuth oauth,
 		@Valid @DefaultValue Git git,
-		@Valid @DefaultValue Search search) {
+		@Valid @DefaultValue Search search,
+		@NotBlank @DefaultValue("inbox") String inboxFolder) {
 
 	/** {@code mizoine.users-file}, relative to the working directory. */
 	public Path usersFilePath() {

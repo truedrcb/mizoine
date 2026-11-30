@@ -167,6 +167,85 @@ export function qrPath(code) {
 	return { size: count + 8, path };
 }
 
+/**
+ * Step 80 (D105–D107): the selected inbox items into this folder, one move each (step 41), never overwriting (D30);
+ * an item refused there stays in the inbox and the others go on. Optionally into a new folder here, created first
+ * (only if nothing has that name). One item alone may get a new name on the way. Names are checked before anything
+ * is sent.
+ * @param inbox the inbox's {@link FolderActions}; here: this folder's
+ * @param hereUrl this folder's URL, encoded, ending with '/'
+ * @param items the selected items, from {@link FolderActions#list}
+ * @param newFolder a name for a new folder here, or '' for none
+ * @param rename the new name for a single item, or null / '' to keep its name
+ * @returns {Promise<{state: 'moved', url: string, results: {name: string, result: {state: string}}[]}
+ *     | {state: string, error?: string}>} url: where the items went
+ */
+export async function moveFromInbox(inbox, here, hereUrl, items, newFolder, rename) {
+	const checked = checkMove(items, newFolder, rename);
+	if ('error' in checked) {
+		return { state: 'refused', error: checked.error };
+	}
+	const place = await placeFor(here, hereUrl, checked.folder);
+	if (place.state !== 'created') {
+		return place;
+	}
+	const results = [];
+	for (const [index, item] of items.entries()) {
+		const name = checked.names[index];
+		const destination = place.url + encodeURIComponent(name) + (item.folder ? '/' : '');
+		results.push({ name, result: await inbox.rename(item.name, destination, item.folder) });
+	}
+	return { state: 'moved', url: place.url, results };
+}
+
+/** Everything typed, checked before anything is sent: the items' names where they go, and the new folder's. */
+function checkMove(items, newFolder, rename) {
+	if (items.length === 0) {
+		return { error: 'Select what to move here.' };
+	}
+	const folderName = newFolder.trim();
+	const checked = [folderName === '' ? { name: null } : checkFolderName(folderName), ...newNames(items, rename?.trim())];
+	const refused = checked.find(one => 'error' in one);
+	return refused ?? { folder: checked[0].name, names: checked.slice(1).map(one => one.name) };
+}
+
+/** Where the items go: here, or a new folder here, created first and never over an existing name. */
+async function placeFor(here, hereUrl, folder) {
+	if (folder === null) {
+		return { state: 'created', url: hereUrl };
+	}
+	const created = await here.createFolder(folder);
+	return created.state === 'exists'
+		? { state: 'refused', error: `A folder or file named ${folder} exists here already: nothing moved.` } : created;
+}
+
+/** Each item's name where it goes: its own, or for a single item the new one typed, checked as a file or folder. */
+function newNames(items, rename) {
+	if (items.length === 1 && rename) {
+		return [items[0].folder ? checkFolderName(rename) : checkName(rename)];
+	}
+	return items.map(item => ({ name: item.name }));
+}
+
+const pad = number => String(number).padStart(2, '0');
+
+/** Step 80: an inbox item's details as the folder page shows them (36e): kind, size in KB, last change. */
+export function describe(item) {
+	const parts = [];
+	if (item.kind) {
+		parts.push(item.kind);
+	}
+	if (item.size !== undefined) {
+		parts.push(`${Math.max(1, Math.round(item.size / 1024))} KB`);
+	}
+	if (item.modified) {
+		const date = new Date(item.modified);
+		parts.push(`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} `
+			+ `${pad(date.getHours())}:${pad(date.getMinutes())}`);
+	}
+	return parts.join(' · ');
+}
+
 /** The editor of a file (D28): the file's URL path as the one parameter. */
 export function editorUrl(fileUrl) {
 	return '/ui/editor.html?file=' + encodeURIComponent(fileUrl);
@@ -233,6 +312,23 @@ export class FolderActions {
 			body,
 		});
 		return result(response, UPLOAD_RESULTS);
+	}
+
+	/**
+	 * Step 80: this folder's subfolders and files with their details (36e), as items to move; its own tags file is
+	 * none (it holds the folder's tags).
+	 * @returns {Promise<{state: 'loaded', items: {name: string, folder: boolean, size?: number, modified?: string,
+	 *     kind?: string}[]} | {state: string}>}
+	 */
+	async list() {
+		const response = await send(this.#fetch, this.#folderUrl, { headers: { ...SCRIPT, Accept: 'application/json' } });
+		if (!response.ok) {
+			return result(response, ANSWERS);
+		}
+		const listing = await response.json();
+		const item = (name, folder) => ({ name, folder, ...listing.details[name] });
+		return { state: 'loaded', items: [...listing.folders.map(name => item(name, true)),
+			...listing.files.filter(name => name !== TAGS_FILE).map(name => item(name, false))] };
 	}
 
 	/** Step 36f: this folder's own tags and their version, for a change with If-Match (D13). */

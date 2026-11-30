@@ -35,6 +35,18 @@
 			</div>
 			<span class="status" role="status"></span>
 		</section>
+		<!-- step 80 (D105–D107): take items from the repository's inbox into this folder; shown by the script -->
+		<section id="from-inbox" hidden th:if="${inbox}" th:data-inbox="${inbox}">
+			<button type="button" class="open">Move here from inbox</button>
+			<form class="dialog" hidden>
+				<ul class="items"></ul>
+				<p class="rename" hidden><label>New name <input name="rename" aria-label="New name of the item"></label></p>
+				<p><label>Into a new folder here <input name="folder" aria-label="Name of a new folder for the items" placeholder="optional"></label></p>
+				<button type="submit">Move here</button>
+				<ul class="results" role="status"></ul>
+			</form>
+			<span class="status" role="status"></span>
+		</section>
 		<!-- step 36c: a new folder, then it opens -->
 		<form id="new-folder" hidden>
 			<input name="name" aria-label="Name of the new folder" placeholder="folder name" required>

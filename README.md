@@ -81,6 +81,7 @@ effect without a restart.
 | `mizoine.public-url` | — | The address users and chat apps reach Mizoine at; needed for OAuth ([Connect an AI agent](#connect-an-ai-agent-mcp)) |
 | `mizoine.remember-me-key` | random per start | Secret that signs "Remember me" logins; set it (a long random value, e.g. from an environment variable) so they survive a restart ([Users](#users)) |
 | `mizoine.oauth.clients` | none (OAuth off) | One OAuth client per chat app ([Connect an AI agent](#connect-an-ai-agent-mcp)) |
+| `mizoine.inbox-folder` | `inbox` | The name of each repository's inbox, the folder directly below its root where new things arrive; every folder page offers "Move here from inbox" ([Inbox](#inbox)) |
 | `mizoine.git.timeout` | `60s` | How long one Git command may take ([Git in the browser](#git-in-the-browser)) |
 | `mizoine.search.enabled` | `true` | `false`: no search, no index ([Search](#search)) |
 | `mizoine.search.index-dir` | `search-index` | Where the search indexes are kept, one folder per repository; never inside a repository |
@@ -370,6 +371,20 @@ curl -T photo.jpg https://mizoine.example.org/.upload/<token>/photo.jpg   # no l
 - **As the user who made it**, with that user's access checked again when the file comes; only where that user may
   write. The person who opens it needs no login: treat the link like a key while it is valid.
 - Needs `mizoine.public-url` (the address in the link).
+
+### Inbox
+
+A folder named `inbox` directly below a repository's root (the name is set by `mizoine.inbox-folder`) is where new
+things land unsorted: photos from the phone, notes an agent stores. It is an ordinary folder with the same access as
+any other. Where a user may write in it:
+
+- The top bar shows **Inbox (n)**, n its subfolders and files, as a link to it.
+- Every other folder page the user may write in has **Move here from inbox**: tick items of the inbox, optionally
+  name a new folder here for them (the photos of one receipt), or with one item ticked give it a new name; each is
+  moved here, never over an existing name (such an item stays in the inbox, said so).
+
+It uses the file API like any client (the inbox's listing, a new folder, one move each); agents sort the same way with
+`list_folder`, `create_folder` and `move`.
 
 ### Search
 

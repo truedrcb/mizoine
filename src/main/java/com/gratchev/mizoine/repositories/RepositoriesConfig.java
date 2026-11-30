@@ -37,6 +37,12 @@ public class RepositoriesConfig {
 		return new RepositoryFiles(registry, writer, events::publishEvent);
 	}
 
+	/** Steps 80–81 (D102): a name that is no plain folder name stops the start, with the setting named. */
+	@Bean
+	Inbox inbox(final RepositoryFiles files, final MizoineProperties properties) {
+		return new Inbox(files, properties.inboxFolder());
+	}
+
 	/** One instance: it allows one writer at a time (version check and move). */
 	@Bean
 	RepositoryWriter repositoryWriter() {

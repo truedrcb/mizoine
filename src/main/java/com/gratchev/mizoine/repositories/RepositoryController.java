@@ -100,9 +100,11 @@ class RepositoryController {
 	}
 
 	private final RepositoryRegistry registry;
+	private final Inbox inbox;
 
-	RepositoryController(final RepositoryRegistry registry) {
+	RepositoryController(final RepositoryRegistry registry, final Inbox inbox) {
 		this.registry = registry;
+		this.inbox = inbox;
 	}
 
 	@GetMapping("/{repository}")
@@ -163,6 +165,7 @@ class RepositoryController {
 				model.addAttribute("links", links(listing.folders(), "/"));
 				model.addAttribute("fileLinks", fileLinks(listing, folder.segments()));
 				model.addAttribute("folderUrl", RepositoryUrls.url(listing.repository(), folder.segments(), true));
+				fromInbox(listing, folder.segments(), principal.getName()).ifPresent(url -> model.addAttribute("inbox", url));
 				yield "folder";
 			}
 		};
@@ -189,6 +192,15 @@ class RepositoryController {
 			return download(file);
 		}
 		throw new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE);
+	}
+
+	/**
+	 * Step 80 (D102): where "Move here from inbox" takes items from: the repository's inbox, if the user may write
+	 * both here and there, and this folder is not the inbox itself.
+	 */
+	private Optional<String> fromInbox(final FolderListing listing, final List<String> segments, final String user) {
+		return listing.writable() && !inbox.isInbox(segments)
+				? inbox.find(user, listing.repository()).map(Inbox.Found::url) : Optional.empty();
 	}
 
 	/**

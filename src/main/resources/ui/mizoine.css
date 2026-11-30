@@ -57,7 +57,7 @@ button {
 	background: var(--surface);
 	cursor: pointer;
 }
-input[type="search"], input[name="name"], input[name="tag"] {
+input[type="search"], input[name="name"], input[name="tag"], input[name="rename"], input[name="folder"] {
 	min-height: 2.2em;
 	padding: 0.2em 0.5em;
 	border: 1px solid var(--line);
@@ -107,7 +107,11 @@ details.actions[open] { display: block; margin: 0.3em 0 0.3em 1em; }
 .tag button { min-height: auto; padding: 0 0.3em; border: none; background: none; }
 
 /* the folder page's forms (new folder, new file, upload, tags, phone upload) */
-#new-folder, #new-file, #upload, #tags, #phone-upload { margin: 0.8em 0; }
+#new-folder, #new-file, #upload, #tags, #phone-upload, #from-inbox { margin: 0.8em 0; }
+
+/* step 80: "Move here from inbox": one item per line, the whole line a tap target */
+#from-inbox .items { list-style: none; padding-left: 0; }
+#from-inbox .items label { display: block; padding: 0.2em 0; }
 
 /* 36g: the upload link's QR code, large enough to scan */
 #phone-upload svg.qr { width: 14em; max-width: 100%; height: auto; background: #ffffff; fill: #000000; }

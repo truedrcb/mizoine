@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { checkName, checkNewFileName, checkFolderName, editorUrl, FolderActions, moveTarget, renameBy, uploadOne, reloads, withTag, withoutTag, qrPath }
+import { checkName, checkNewFileName, checkFolderName, editorUrl, FolderActions, moveTarget, renameBy, uploadOne, reloads, withTag, withoutTag, qrPath, moveFromInbox, describe }
 	from '../../main/resources/ui/folder/folder.js';
 
 const FORMATS = JSON.parse(readFileSync(new URL('../../main/resources/ui/editor/text-formats.json', import.meta.url), 'utf8'));
@@ -381,4 +381,124 @@ test('the QR code of a link: one SVG path of its dark modules, with a quiet zone
 	assert.equal(path.split('M').length - 1,
 		[...Array(code.getModuleCount()).keys()].flatMap(r => [...Array(code.getModuleCount()).keys()]
 			.filter(c => code.isDark(r, c))).length);
+});
+
+// step 80 (D105–D107): "Move here from inbox": the inbox's items, then one move each into this folder
+
+const inbox = fetch => new FolderActions('/notes/inbox/', fetch, () => 'token');
+
+test('the inbox lists its subfolders and files with their details, never its own tags file', async () => {
+	const fetch = fakeFetch({ status: 200 });
+	fetch.bodies = [{ folders: ['letter'], files: ['.tags', 'IMG 1.jpg'], details: {
+		letter: { modified: '2026-11-30T10:00:00Z', kind: 'folder' },
+		'IMG 1.jpg': { size: 2048, modified: '2026-11-30T10:05:00Z', kind: 'picture' },
+	} }];
+
+	assert.deepEqual(await inbox(jsonFetch(fetch)).list(), { state: 'loaded', items: [
+		{ name: 'letter', folder: true, modified: '2026-11-30T10:00:00Z', kind: 'folder' },
+		{ name: 'IMG 1.jpg', folder: false, size: 2048, modified: '2026-11-30T10:05:00Z', kind: 'picture' },
+	] });
+	assert.equal(fetch.calls[0].url, '/notes/inbox/');
+	assert.equal(fetch.calls[0].headers.Accept, 'application/json');
+});
+
+test('an inbox that is gone or not allowed is said so', async () => {
+	assert.deepEqual(await inbox(fakeFetch({ status: 404 })).list(), { state: 'not-found' });
+});
+
+test('an item is described by its kind, size and last change', () => {
+	assert.match(describe({ kind: 'picture', size: 2048, modified: '2026-11-30T10:05:00Z' }),
+		/^picture · 2 KB · 2026-11-30 \d\d:\d\d$/);
+	assert.match(describe({ kind: 'folder', modified: '2026-11-30T10:05:00Z' }), /^folder · 2026-11-30 \d\d:\d\d$/);
+	assert.equal(describe({ kind: 'other', size: 100 }), 'other · 1 KB');
+	assert.equal(describe({}), '');
+});
+
+test('the selected items: one move each from the inbox into this folder, never overwriting', async () => {
+	const fetch = fakeFetch({ status: 201 }, { status: 412 }, { status: 201 });
+	const items = [{ name: 'IMG 1.jpg', folder: false }, { name: 'plan.md', folder: false }, { name: 'letter', folder: true }];
+
+	assert.deepEqual(await moveFromInbox(inbox(fetch), actions(fetch), '/notes/projects/', items, '', null), {
+		state: 'moved', url: '/notes/projects/', results: [
+			{ name: 'IMG 1.jpg', result: { state: 'renamed' } },
+			{ name: 'plan.md', result: { state: 'exists' } },
+			{ name: 'letter', result: { state: 'renamed' } },
+		] });
+	assert.deepEqual(fetch.calls.map(call => [call.method, call.url, call.headers.Destination]), [
+		['POST', '/notes/inbox/IMG%201.jpg', '/notes/projects/IMG%201.jpg'],
+		['POST', '/notes/inbox/plan.md', '/notes/projects/plan.md'],
+		['POST', '/notes/inbox/letter/', '/notes/projects/letter/'],
+	]);
+});
+
+test('into a new folder here: it is created first, then the items go into it', async () => {
+	const fetch = fakeFetch({ status: 201 }, { status: 201 }, { status: 201 });
+	const items = [{ name: 'IMG 1.jpg', folder: false }, { name: 'IMG 2.jpg', folder: false }];
+
+	const moved = await moveFromInbox(inbox(fetch), actions(fetch), '/notes/projects/', items, ' Receipt ü ', null);
+
+	assert.equal(moved.state, 'moved');
+	assert.equal(moved.url, '/notes/projects/Receipt%20%C3%BC/');
+	assert.deepEqual(fetch.calls.map(call => [call.method, call.url, call.headers.Destination]), [
+		['PUT', '/notes/projects/Receipt%20%C3%BC/', undefined],
+		['POST', '/notes/inbox/IMG%201.jpg', '/notes/projects/Receipt%20%C3%BC/IMG%201.jpg'],
+		['POST', '/notes/inbox/IMG%202.jpg', '/notes/projects/Receipt%20%C3%BC/IMG%202.jpg'],
+	]);
+	assert.equal(fetch.calls[0].headers['If-None-Match'], '*');
+});
+
+test('a new folder whose name exists, or a refused name, moves nothing', async () => {
+	const items = [{ name: 'IMG 1.jpg', folder: false }];
+	const exists = fakeFetch({ status: 412 });
+	assert.deepEqual(await moveFromInbox(inbox(exists), actions(exists), '/notes/projects/', items, 'receipt', null),
+		{ state: 'refused', error: 'A folder or file named receipt exists here already: nothing moved.' });
+	assert.equal(exists.calls.length, 1);
+
+	const refused = fakeFetch();
+	assert.deepEqual(await moveFromInbox(inbox(refused), actions(refused), '/notes/projects/', items, '.tags', null),
+		{ state: 'refused', error: 'A folder cannot be named .tags.' });
+	const gone = fakeFetch({ status: 404 });
+	assert.deepEqual(await moveFromInbox(inbox(gone), actions(gone), '/notes/projects/', items, 'receipt', null),
+		{ state: 'not-found' });
+	assert.equal(refused.calls.length, 0);
+});
+
+test('nothing selected is said, and nothing is sent', async () => {
+	const fetch = fakeFetch();
+	assert.deepEqual(await moveFromInbox(inbox(fetch), actions(fetch), '/notes/projects/', [], '', null),
+		{ state: 'refused', error: 'Select what to move here.' });
+	assert.equal(fetch.calls.length, 0);
+});
+
+test('one item can get a new name on the way (D107); the name is checked first', async () => {
+	const fetch = fakeFetch({ status: 201 }, { status: 201 });
+	const photo = [{ name: 'IMG 1.jpg', folder: false }];
+	const moved = await moveFromInbox(inbox(fetch), actions(fetch), '/notes/projects/', photo, '', 'Rechnung ü.jpg');
+	assert.deepEqual(moved.results, [{ name: 'Rechnung ü.jpg', result: { state: 'renamed' } }]);
+	assert.equal(fetch.calls[0].headers.Destination, '/notes/projects/Rechnung%20%C3%BC.jpg');
+
+	const letter = [{ name: 'letter', folder: true }];
+	await moveFromInbox(inbox(fetch), actions(fetch), '/notes/projects/', letter, '', 'Brief');
+	assert.equal(fetch.calls[1].headers.Destination, '/notes/projects/Brief/');
+
+	const refused = fakeFetch();
+	assert.deepEqual(await moveFromInbox(inbox(refused), actions(refused), '/notes/projects/', photo, '', 'a/b.jpg'),
+		{ state: 'refused', error: 'A name cannot contain / or \\.' });
+	assert.deepEqual(await moveFromInbox(inbox(refused), actions(refused), '/notes/projects/', letter, '', '.tags'),
+		{ state: 'refused', error: 'A folder cannot be named .tags.' });
+	assert.equal(refused.calls.length, 0);
+});
+
+test('a new name is only for one item; with several, each keeps its name', async () => {
+	const fetch = fakeFetch({ status: 201 }, { status: 201 });
+	const items = [{ name: 'a.jpg', folder: false }, { name: 'b.jpg', folder: false }];
+	const moved = await moveFromInbox(inbox(fetch), actions(fetch), '/notes/projects/', items, '', 'ignored.jpg');
+	assert.deepEqual(moved.results.map(moved => moved.name), ['a.jpg', 'b.jpg']);
+});
+
+test('an empty new name keeps the item\'s name', async () => {
+	const fetch = fakeFetch({ status: 201 });
+	const moved = await moveFromInbox(inbox(fetch), actions(fetch), '/notes/projects/',
+		[{ name: 'a.jpg', folder: false }], '', '  ');
+	assert.deepEqual(moved.results, [{ name: 'a.jpg', result: { state: 'renamed' } }]);
 });

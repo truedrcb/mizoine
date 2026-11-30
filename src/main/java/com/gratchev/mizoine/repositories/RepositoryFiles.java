@@ -98,6 +98,17 @@ public class RepositoryFiles {
 	}
 
 	/**
+	 * Step 80 (D102): the listing of an existing folder the user may write in; else empty, never an exception, so a
+	 * page can ask about a folder it does not show.
+	 */
+	public Optional<FolderListing> writableFolder(final String user, final String repository, final List<String> segments) {
+		return GrantedRepository.find(registry, repository, user)
+				.filter(granted -> mayEnter(granted.config(), granted.access(), segments))
+				.map(granted -> listing(granted.config(), granted.access(), segments))
+				.filter(FolderListing::writable);
+	}
+
+	/**
 	 * Step 36a: a repository the user may see (at least one grant), for the pages' frame.
 	 *
 	 * @param gitRoot its folder, where the user may use its Git page (D33)
