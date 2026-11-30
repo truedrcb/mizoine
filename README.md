@@ -79,6 +79,7 @@ effect without a restart.
 | `mizoine.login-limit.max-failures` | `5` | Failed logins per client address before it is blocked |
 | `mizoine.login-limit.window` | `5m` | How long failures count and the block lasts |
 | `mizoine.public-url` | — | The address users and chat apps reach Mizoine at; needed for OAuth ([Connect an AI agent](#connect-an-ai-agent-mcp)) |
+| `mizoine.remember-me-key` | random per start | Secret that signs "Remember me" logins; set it (a long random value, e.g. from an environment variable) so they survive a restart ([Users](#users)) |
 | `mizoine.oauth.clients` | none (OAuth off) | One OAuth client per chat app ([Connect an AI agent](#connect-an-ai-agent-mcp)) |
 | `mizoine.git.timeout` | `60s` | How long one Git command may take ([Git in the browser](#git-in-the-browser)) |
 | `mizoine.search.enabled` | `true` | `false`: no search, no index ([Search](#search)) |
@@ -123,6 +124,11 @@ users:
   and the error is logged; at startup an invalid or missing file stops the application with a clear message.
 - An empty list is allowed, but then nobody can log in (warning in the log).
 - To give a user access to repositories, add the username to the repository files (see below).
+- **Remember me** on the login page keeps the browser logged in for 30 days, also after closing it. It ends earlier
+  on Log out, when the user's password changes in the users file, or when the user is removed. With
+  `mizoine.remember-me-key` set (e.g. `MIZOINE_REMEMBER_ME_KEY=$(openssl rand -hex 32)`, kept secret) it survives a
+  restart; without it, until the next restart. A remembered login is never enough to connect a chat app: Connect
+  always asks for the password.
 
 ## Repositories
 

@@ -66,7 +66,7 @@ class OAuthConfig {
 	@Order(Ordered.HIGHEST_PRECEDENCE)
 	SecurityFilterChain authorizationServerChain(final HttpSecurity http) {
 		http.oauth2AuthorizationServer(server -> http.securityMatcher(server.getEndpointsMatcher()))
-				.authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
+				.authorizeHttpRequests(requests -> requests.anyRequest().fullyAuthenticated())
 				// not logged in at the authorization endpoint: Mizoine's login page, then back (D19)
 				.exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/login")));
 		return http.build();

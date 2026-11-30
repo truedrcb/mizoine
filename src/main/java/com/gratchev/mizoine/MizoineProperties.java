@@ -32,6 +32,8 @@ import jakarta.validation.constraints.Positive;
  * @param maxFileSize the largest file that can be written over HTTP ({@code mizoine.max-file-size}, D12)
  * @param publicUrl the address users and chat apps reach Mizoine at, e.g. {@code https://mizoine.example.org}
  *            ({@code mizoine.public-url}); needed for OAuth, because behind a proxy the request's host may be wrong
+ * @param rememberMeKey the secret that signs "Remember me" cookies ({@code mizoine.remember-me-key}, step 79, D99);
+ *            without it a random one per start, so remembered logins last until the next restart
  * @param oauth the OAuth clients for chat apps ({@code mizoine.oauth.clients}, step 34); OAuth is off without any
  * @param git Git in the browser ({@code mizoine.git.*}, steps 43–48)
  * @param search search ({@code mizoine.search.*}, steps 55–60)
@@ -44,6 +46,7 @@ public record MizoineProperties(
 		@NotBlank @DefaultValue(".") String repositoriesDir,
 		@NotNull @DefaultValue("100MB") DataSize maxFileSize,
 		String publicUrl,
+		String rememberMeKey,
 		@Valid @DefaultValue OAuth oauth,
 		@Valid @DefaultValue Git git,
 		@Valid @DefaultValue Search search) {

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.net.CookieManager;
+import java.net.HttpCookie;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -157,6 +158,36 @@ class OAuthTest {
 	 * {@code 'self'} whatever a chat app's callback redirects to (found live twice, step 35). The test's HTTP client
 	 * does not enforce CSP, so the policy itself is checked.
 	 */
+	/**
+	 * Step 79 (D100): a phone that remembers the person's login (here guest's) must not hand it to a chat app: after
+	 * browsing Mizoine with only the remember-me cookie, a Connect still asks for the password.
+	 */
+	@Test
+	void aRememberedLoginNeverAuthorizesAConnect() throws Exception {
+		final CookieManager cookies = new CookieManager();
+		final HttpClient phone = HttpClient.newBuilder().cookieHandler(cookies).followRedirects(HttpClient.Redirect.NEVER).build();
+		final Matcher hidden = Pattern.compile("name=\"_csrf\" type=\"hidden\" value=\"([^\"]+)\"")
+				.matcher(get(phone, "/login").body());
+		assertThat(hidden.find()).isTrue();
+		phone.send(HttpRequest.newBuilder(URI.create(url("/login")))
+				.header("Content-Type", "application/x-www-form-urlencoded")
+				.POST(HttpRequest.BodyPublishers.ofString(form(Map.of("username", GUEST, "password", TestUsers.password(GUEST),
+						"remember-me", "on", "_csrf", hidden.group(1))))).build(), HttpResponse.BodyHandlers.ofString());
+		final HttpCookie remembered = cookies.getCookieStore().getCookies().stream()
+				.filter(cookie -> cookie.getName().equals("remember-me")).findFirst().orElseThrow();
+
+		// days later: a new session with only the remember-me cookie, logged in by it on the first page
+		final CookieManager later = new CookieManager();
+		later.getCookieStore().add(URI.create(url("/")), remembered);
+		final HttpClient phoneLater = HttpClient.newBuilder().cookieHandler(later)
+				.followRedirects(HttpClient.Redirect.NEVER).build();
+		assertThat(get(phoneLater, "/").statusCode()).isEqualTo(200);
+
+		final HttpResponse<String> connect = get(phoneLater, authorize(CLAUDE, "x".repeat(43)));
+		assertThat(connect.statusCode()).isEqualTo(302);
+		assertThat(connect.headers().firstValue("Location").orElseThrow()).endsWith("/login");
+	}
+
 	@Test
 	void formsPostOnlyToMizoineItself() throws Exception {
 		final String policy = get(browser, "/login").headers().firstValue("Content-Security-Policy").orElseThrow();
@@ -185,9 +216,7 @@ class OAuthTest {
 		final String verifier = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
 		final String challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(
 				MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
-		final String authorize = "/oauth2/authorize?" + form(Map.of("response_type", "code", "client_id", app.id(),
-				"redirect_uri", app.callback(), "state", "s1", "code_challenge", challenge, "code_challenge_method", "S256",
-				"resource", PUBLIC_URL + "/mcp"));
+		final String authorize = authorize(app, challenge);
 
 		// the phone's browser: authorize → login page → log in as the agent user → back → code for the app
 		final HttpResponse<String> toLogin = get(browser, authorize);
@@ -218,6 +247,12 @@ class OAuthTest {
 				"code", query(callback, "code"), "redirect_uri", app.callback(), "code_verifier", verifier));
 		assertThat(token.statusCode()).as(token.body()).isEqualTo(200);
 		return token.body();
+	}
+
+	private static String authorize(final App app, final String challenge) {
+		return "/oauth2/authorize?" + form(Map.of("response_type", "code", "client_id", app.id(),
+				"redirect_uri", app.callback(), "state", "s1", "code_challenge", challenge, "code_challenge_method", "S256",
+				"resource", PUBLIC_URL + "/mcp"));
 	}
 
 	private HttpResponse<String> exchange(final String client, final String secret, final Map<String, String> fields)

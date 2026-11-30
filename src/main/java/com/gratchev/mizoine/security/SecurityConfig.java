@@ -2,8 +2,14 @@ package com.gratchev.mizoine.security;
 
 import static org.springframework.security.config.Customizer.withDefaults;
 
+import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
+import java.util.HexFormat;
+import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,9 +18,11 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
@@ -37,6 +45,10 @@ import jakarta.servlet.http.HttpServletRequest;
 @Configuration
 public class SecurityConfig {
 
+	private static final Logger LOG = LoggerFactory.getLogger(SecurityConfig.class);
+	/** D98: how long "Remember me" keeps a login. */
+	static final Duration REMEMBER_LOGIN = Duration.ofDays(30);
+
 	/** Step 76: the upload links' addresses (D86, D88). */
 	private static final String UPLOAD_LINKS = "/.upload/**";
 
@@ -52,7 +64,8 @@ public class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(final HttpSecurity http, final LoginAttemptLimiter limiter,
-			final MizoineProperties properties, final ObjectProvider<JwtDecoder> oauthTokens) {
+			final MizoineProperties properties, final ObjectProvider<JwtDecoder> oauthTokens,
+			final UserDetailsService users) {
 		// step 34: with OAuth, /mcp also takes Mizoine's own Bearer tokens, and a 401 there leads chat apps to OAuth.
 		// Decided by the configuration, not by whether some JwtDecoder bean exists.
 		if (properties.oauthEnabled()) {
@@ -94,6 +107,8 @@ public class SecurityConfig {
 						.ignoringRequestMatchers(SecurityConfig::isApiClientWrite,
 								PathPatternRequestMatcher.withDefaults().matcher(UPLOAD_LINKS)))
 				.formLogin(form -> form.permitAll().successHandler(new LoginSuccessHandler(requestCache())))
+				// step 79: "Remember me" on the login page (D98, D99); never enough for an OAuth Connect (D100, OAuthConfig)
+				.rememberMe(remember -> remember.rememberMeServices(rememberMe(properties, users)))
 				.httpBasic(withDefaults())
 				.logout(logout -> logout.permitAll())
 				.headers(headers -> headers
@@ -153,6 +168,24 @@ public class SecurityConfig {
 	 * adds by default (to look into the session only then): clean URLs after login. Every page needs a login,
 	 * so the session is loaded anyway.
 	 */
+	/**
+	 * Step 79: signed cookies, no token store (BACKLOG principle 1). The signature covers the user's password hash, so
+	 * a changed password or a removed user ends a remembered login; Log out clears the cookie.
+	 */
+	static TokenBasedRememberMeServices rememberMe(final MizoineProperties properties, final UserDetailsService users) {
+		final String key = Optional.ofNullable(properties.rememberMeKey()).filter(given -> !given.isBlank())
+				.orElseGet(() -> {
+					LOG.info("No mizoine.remember-me-key set: \"Remember me\" lasts until the next restart");
+					final byte[] random = new byte[32];
+					new SecureRandom().nextBytes(random);
+					return HexFormat.of().formatHex(random);
+				});
+		final TokenBasedRememberMeServices services = new TokenBasedRememberMeServices(key, users,
+				TokenBasedRememberMeServices.RememberMeTokenAlgorithm.SHA256);
+		services.setTokenValiditySeconds((int) REMEMBER_LOGIN.toSeconds());
+		return services;
+	}
+
 	private static HttpSessionRequestCache requestCache() {
 		final HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
 		requestCache.setMatchingRequestParameterName(null);

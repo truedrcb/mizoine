@@ -1,6 +1,6 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-11-27): steps 0–34, 37–48, 55–78 done (1169 Java and 118 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 36 (browser UI: one frame for all pages, 36a–36i; D94 decided, D90–D93 and D95–D97 to decide), 49–54 (stable URLs, postponed). Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
+**Status** (updated: 2026-11-30): steps 0–34, 37–48, 55–79 done (1176 Java and 118 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 36 (browser UI: one frame for all pages, 36a–36i; D94 decided, D90–D93 and D95–D97 to decide), 49–54 (stable URLs, postponed). Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -2043,6 +2043,22 @@ The same link takes `curl -T photo.jpg <link>photo.jpg`, for any program that ha
   - dryer: nothing new.
   - mutator: no survivors (`UploadLinks`/`UploadLink` 26, the service and controller 16, `RepositoryFiles` 19, `McpTools` 124, `SecurityConfig` 17). Uncovered: annotation texts; `McpTools`' "too many" answer got a test, and so did the HTTP answer without a public address (409, no mutant there).
 
+## Remember login (planned 2026-11-30)
+*Requested 2026-11-30:* on the login page, a possibility to remember the login.
+
+### 79. "Remember me" on the login page  ☑
+- A checkbox **Remember me** on the login form. Checked, the browser gets a remember-me cookie (`HttpOnly`, `Secure` behind HTTPS) for **30 days** (D98); a new session then starts logged in without the form.
+- Spring Security's remember-me with signed cookies (no token store: no database, BACKLOG principle 1). The signature covers the user's password hash: **a changed password or a removed user ends it**; **Log out** ends it too.
+- **The signing key** comes from the setting `mizoine.remember-me-key` (a long random secret, e.g. from an environment variable), so remembered logins survive a restart (D99). Without it, a random key per start: remembered until the next restart, said so in the log.
+- **Never for a Connect (D100):** a remembered login does not count for the OAuth authorization: the authorization server's endpoints need a login with the password in this session (`fullyAuthenticated`), so a Connect always shows the login form and is evidence of access (D18, D19) — also when the phone's browser remembers the person's own user.
+- Tests (red first): the checkbox on the login page; the cookie only when checked, 30 days, `HttpOnly`; a new session with only the cookie is logged in; Log out clears it; a removed user's cookie no longer works; with a remembered login a Connect goes to the login form, not to the app; the key from the setting.
+- README (Users / login): the checkbox, the setting, what ends it.
+- *Done 2026-11-30 (ub-mode):*
+  - `SecurityConfig.rememberMe`: Spring Security's `TokenBasedRememberMeServices` with SHA-256, 30 days, the key from `mizoine.remember-me-key` (`MizoineProperties.rememberMeKey`), else a random one per start (logged). Spring's login page shows the checkbox ("Remember me on this computer") by itself; Log out clears the cookie.
+  - **D100, confirmed as a real hole before the fix:** with remember-me on and the authorization server's chain on `authenticated()`, a session logged in only by the cookie got an authorization code for claude.ai without any password (the test failed with the callback's `code=…`). Now `fullyAuthenticated()` there: such a session goes to the login form.
+  - Tests: `RememberMeTest` (6: the checkbox; the cookie only when checked, 30 days, `HttpOnly`; a new session logged in by it alone; Log out clears it; a removed user's cookie is refused; a cookie signed with the configured key is taken, one with another key refused) and `OAuthTest.aRememberedLoginNeverAuthorizesAConnect` (a phone remembering guest's login, after browsing Mizoine, is sent to the login form by Connect).
+  - Tools: crapper all below 10; dryer nothing new; mutator on `SecurityConfig` 13 of 13 killed; the `OAuthConfig` change (`fullyAuthenticated`) has no mutant, checked by hand as above.
+
 ## Glossary
 
 | Term | Meaning |
@@ -2223,5 +2239,10 @@ Details of T5 in [docs/technology-decisions.md](docs/technology-decisions.md).
 - **D95 — QR code for upload links:** *Proposal:* yes, drawn in the browser by a small vendored library (MIT, no build, e.g. `qrcode-generator`, about 20 kB, in `ui/vendor/` with its license and version, as CodeMirror). Alternative: drawn on the server (a Java library, e.g. ZXing); no QR, only the link to copy.
 - **D96 — editor shortcuts:** *Proposal:* Ctrl+S / ⌘S only, nothing else (CodeMirror's own keys stay). Alternative: none.
 - **D97 — look:** *Proposal:* system fonts, light/dark by the system setting, no theme switch. Alternative: a switch kept per browser (would need `localStorage`; allowed only because the look is no content and no navigation).
+
+### Remember login (step 79) — decided 2026-11-30
+- **D98 — how long:** **Decided 2026-11-30:** 30 days; a changed password, a removed user or Log out end it earlier. Not chosen: 14 or 90 days.
+- **D99 — surviving a restart:** **Decided 2026-11-30:** yes, with the signing key from the setting `mizoine.remember-me-key`; without it a random key per start (remembered until the next restart). Not chosen: a key file made by Mizoine (a secret file on the server); always only until restart.
+- **D100 — remember-me and Connect:** **Decided 2026-11-30 (found while planning step 79):** a remembered login never authorizes an OAuth Connect; the authorization asks for the password in that session, so a phone that remembers the person's own login cannot hand their full access to a chat app (D18, D19).
 
 - **Later, not planned yet:** copy, live Markdown preview in the editor, Obsidian `[[wiki links]]`, links relative to the repository root (`/…`), syntax highlighting of code blocks in the page, per-grant read-only permissions.

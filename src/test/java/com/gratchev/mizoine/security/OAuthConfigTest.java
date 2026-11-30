@@ -16,7 +16,7 @@ class OAuthConfigTest {
 
 	private static MizoineProperties withPublicUrl(final String publicUrl) {
 		return new MizoineProperties("users.yaml", new MizoineProperties.LoginLimit(5, Duration.ofMinutes(5)), ".",
-				DataSize.ofMegabytes(100), publicUrl, new MizoineProperties.OAuth(
+				DataSize.ofMegabytes(100), publicUrl, null, new MizoineProperties.OAuth(
 						List.of(new MizoineProperties.Client("claude", "{bcrypt}x", List.of("https://claude.ai/cb")))),
 				new MizoineProperties.Git(Duration.ofMinutes(1)), new MizoineProperties.Search(true, "search-index", "en"));
 	}
