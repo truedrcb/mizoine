@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -51,5 +52,46 @@ class TextFileTest {
 		assertThat(TextFile.read(limit)).isPresent();
 		assertThat(TextFile.read(larger)).isEmpty();
 		assertThat(TextFile.MAX_BYTES).isEqualTo(2 * 1024 * 1024);
+	}
+
+	// steps 84–85 (D110): previews read only the start of a file
+
+	@Test
+	void theStartOfASmallFileIsAllOfIt() throws IOException {
+		final Path file = Files.writeString(dir.resolve("small.md"), "# Plan\n\nÜber");
+
+		assertThat(TextFile.start(file)).contains(new TextFile.Start("# Plan\n\nÜber", false));
+	}
+
+	@Test
+	void theStartOfALargeFileIsItsFirst16KbCutBeforeAnIncompleteLetter() throws IOException {
+		final String head = "x".repeat(TextFile.START_BYTES - 1);
+		// "ü" is two bytes: the first is the last byte read, the second is not
+		final Path file = Files.writeString(dir.resolve("large.md"), head + "ü" + "y".repeat(100));
+
+		assertThat(TextFile.start(file)).contains(new TextFile.Start(head, true));
+		assertThat(TextFile.START_BYTES).isEqualTo(16 * 1024);
+	}
+
+	@Test
+	void theStartIsTextOnlyAsAWholeFileIs() throws IOException {
+		final Path latin1 = Files.write(dir.resolve("latin1.md"), "Über".getBytes(StandardCharsets.ISO_8859_1));
+		final Path nul = Files.write(dir.resolve("nul.md"), new byte[] {'a', 0, 'b'});
+		final Path nulFirst = Files.write(dir.resolve("nul-first.md"), new byte[] {0, 'b'});
+
+		assertThat(TextFile.start(latin1)).isEmpty();
+		assertThat(TextFile.start(nul)).isEmpty();
+		assertThat(TextFile.start(nulFirst)).isEmpty();
+		assertThat(TextFile.start(dir.resolve("gone.md"))).isEmpty();
+	}
+
+	@Test
+	void anyByteAfterTheStartMeansCut() throws IOException {
+		final byte[] bytes = new byte[TextFile.START_BYTES + 1];
+		Arrays.fill(bytes, 0, TextFile.START_BYTES, (byte) 'x');
+		// the one byte after the start is a NUL: not read as text, but the file goes on
+		final Path file = Files.write(dir.resolve("one-more.md"), bytes);
+
+		assertThat(TextFile.start(file)).hasValueSatisfying(start -> assertThat(start.cut()).isTrue());
 	}
 }

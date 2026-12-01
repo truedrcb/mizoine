@@ -6,16 +6,33 @@
 	<h1><span th:text="${listing.repository}">repository</span> <span th:text="${listing.path}">/</span></h1>
 	<p th:unless="${listing.tags.isEmpty()}" class="tags">Tags:
 		<th:block th:each="tag : ${listing.tags}"><span class="tag" th:text="${tag}">project</span> </th:block></p>
-	<ul th:unless="${links.isEmpty()}">
-		<li th:each="link : ${links}" th:data-folder="${listing.writable} ? ${link.name}"><a th:href="${link.href}" th:text="${link.name}">folder</a><th:block
-			th:each="tag : ${listing.folderTags.getOrDefault(link.name, {})}"> <span class="tag" th:text="${tag}">project</span></th:block></li>
+	<!-- steps 83–86 (BACKLOG §4, the default layout): description, previews of the notes and subfolders, the other files -->
+	<section class="description" th:if="${page.description}">
+		<p class="title" th:data-file="${listing.writable} ? ${page.description.link.name}"><a th:href="${page.description.link.href}" th:text="${page.description.link.name}">README.md</a><th:block
+			th:if="${page.description.link.edit}"> <a class="edit" th:href="${page.description.link.edit}">Edit</a></th:block></p>
+		<!-- rendered by MarkdownRenderer: HTML from the file is escaped, unsafe links dropped (D24) -->
+		<div class="markdown" th:utext="${page.description.html}">description</div>
+	</section>
+	<p th:if="${page.addDescription}"><button type="button" id="add-description" hidden>Add description</button> <span class="status" role="status"></span></p>
+	<ul class="notes" th:unless="${page.notes.isEmpty()}">
+		<li th:each="note : ${page.notes}" th:data-file="${listing.writable} ? ${note.link.name}" class="kind-text"><span class="title"><a th:href="${note.link.href}" th:text="${note.link.name}">note.md</a><th:block
+			th:if="${note.link.details}"> <small class="details" th:text="${note.link.details}">12 KB · 2026-11-30 14:05</small></th:block><th:block
+			th:if="${note.link.edit}"> <a class="edit" th:href="${note.link.edit}">Edit</a></th:block></span>
+			<div class="excerpt" th:utext="${note.html}">first lines</div><a class="more" th:if="${note.more}" th:href="${note.link.href}">…</a></li>
 	</ul>
-	<ul th:unless="${fileLinks.isEmpty()}">
-		<li th:each="link : ${fileLinks}" th:data-file="${listing.writable} ? ${link.name}" th:class="${link.kind} ? |kind-${link.kind}|"><a th:href="${link.href}" th:text="${link.name}">file</a><th:block
+	<ul class="folders" th:unless="${page.folders.isEmpty()}">
+		<li th:each="part : ${page.folders}" th:data-folder="${listing.writable} ? ${part.link.name}"><span class="title"><a th:href="${part.link.href}" th:text="${part.link.name}">folder</a><th:block
+			th:if="${part.title}"> <strong th:text="${part.title}">title</strong></th:block><th:block
+			th:each="tag : ${listing.folderTags.getOrDefault(part.link.name, {})}"> <span class="tag" th:text="${tag}">project</span></th:block></span><th:block
+			th:if="${part.html}">
+			<div class="excerpt" th:utext="${part.html}">first lines</div></th:block><a class="more" th:if="${part.more}" th:href="${part.link.href}">…</a></li>
+	</ul>
+	<ul class="files" th:unless="${page.files.isEmpty()}">
+		<li th:each="link : ${page.files}" th:data-file="${listing.writable} ? ${link.name}" th:class="${link.kind} ? |kind-${link.kind}|"><a th:href="${link.href}" th:text="${link.name}">file</a><th:block
 			th:if="${link.details}"> <small class="details" th:text="${link.details}">12 KB · 2026-11-30 14:05</small></th:block><th:block
 			th:if="${link.edit}"> <a class="edit" th:href="${link.edit}">Edit</a></th:block></li>
 	</ul>
-	<p th:if="${links.isEmpty() and listing.files.isEmpty()}">Empty folder.</p>
+	<p th:if="${listing.folders.isEmpty() and listing.files.isEmpty()}">Empty folder.</p>
 	<th:block th:if="${listing.writable}">
 		<!-- step 36f (D94): the folder's own tags, changed through ?tags; suggestions from the tags in use -->
 		<form id="tags" hidden>

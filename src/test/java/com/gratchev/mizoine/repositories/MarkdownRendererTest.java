@@ -112,4 +112,43 @@ class MarkdownRendererTest {
 	void textStaysAsWritten() {
 		assertThat(html("мой дом - Über")).contains("<p>мой дом - Über</p>");
 	}
+
+	// steps 84–85 (D111): a preview on another page: relative references lead where they do on the file's own page
+
+	@Test
+	void aPreviewsRelativeReferencesGoToTheFilesFolder() {
+		final String html = MarkdownRenderer.preview("![Photo](<a b.png>) [Part](other.md#part) [Up](../x.md) [Topic](#topic)",
+				"README.md", "comment%201/");
+
+		assertThat(html)
+				.contains("<img src=\"comment%201/a b.png\" alt=\"Photo\" />")
+				.contains("href=\"comment%201/other.md#part\">Part</a>")
+				.contains("href=\"comment%201/../x.md\">Up</a>")
+				.contains("href=\"comment%201/README.md#topic\">Topic</a>");
+	}
+
+	@Test
+	void aPreviewKeepsAbsoluteReferences() {
+		final String html = MarkdownRenderer.preview("[Web](https://example.org/a) [Root](/notes/x.md) [Mail](mailto:a@b.c) "
+				+ "![Pic](//cdn.example/p.png)", "README.md", "comment/");
+
+		assertThat(html)
+				.contains("href=\"https://example.org/a\"")
+				.contains("href=\"/notes/x.md\"")
+				.contains("href=\"mailto:a@b.c\"")
+				.contains("src=\"//cdn.example/p.png\"");
+	}
+
+	@Test
+	void aPreviewInTheSameFolderLeadsAnchorsToItsFile() {
+		final String html = MarkdownRenderer.preview("[Topic](#topic) [Other](b.md)", "plan ü.md", "");
+
+		assertThat(html).contains("href=\"plan%20%C3%BC.md#topic\"").contains("href=\"b.md\"");
+	}
+
+	@Test
+	void aPreviewIsAsSafeAsThePage() {
+		assertThat(MarkdownRenderer.preview("<script>x</script>\n\n[x](javascript:alert(1))", "a.md", "sub/"))
+				.doesNotContain("<script").doesNotContain("javascript:");
+	}
 }

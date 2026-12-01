@@ -1,0 +1,109 @@
+package com.gratchev.mizoine.repositories;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.http.MediaType;
+
+import com.gratchev.mizoine.repositories.RepositoryController.Link;
+
+/**
+ * Steps 83–86 (BACKLOG §4, the default layout): what a folder page shows, top to bottom: its description (its README
+ * rendered), a preview of each other Markdown file, a preview of each subfolder, then the other files as lines. Each
+ * entry once; a Markdown file that cannot be shown as text stays a line.
+ *
+ * @param description the README rendered, or null
+ * @param addDescription whether to offer "Add description": the user may write here and there is no README (D115)
+ * @param notes the other Markdown files, by name, each with its first lines (step 84)
+ * @param folders the subfolders, by name, each with its README's title and first lines where it has one (step 85)
+ * @param files the other files (step 86)
+ */
+record FolderPage(Part description, boolean addDescription, List<Part> notes, List<Part> folders, List<Link> files) {
+
+	/** D109: the description's name, in any case. */
+	static final String README = "README.md";
+
+	/**
+	 * One entry with what is rendered of it.
+	 *
+	 * @param link its name, URL, Edit and details, as in the list
+	 * @param title for a subfolder: its README's leading heading; else null
+	 * @param html the rendered description or first lines, safe to insert (D24); null for nothing to show
+	 * @param more whether there is more than the first lines
+	 */
+	record Part(Link link, String title, String html, boolean more) {
+	}
+
+	/**
+	 * @param folders the subfolders' links, as the listing has them
+	 * @param files the files' links, as the listing has them
+	 */
+	static FolderPage of(final RepositoryConfig config, final RepositoryAccess access, final List<String> folder,
+			final FolderListing listing, final List<Link> folders, final List<Link> files) {
+		final Optional<String> readme = readme(listing.files());
+		final Part description = readme.flatMap(name -> readable(config, access, folder, name))
+				.flatMap(TextFile::read)
+				.map(text -> new Part(link(files, readme.get()), null, MarkdownRenderer.render(text, readme.get()).html(), false))
+				.orElse(null);
+		final List<Part> notes = new ArrayList<>();
+		final List<Link> rest = new ArrayList<>();
+		for (final Link file : files) {
+			// the README is the description, or a line when it cannot be one (too large, no text): never a note
+			if (readme.filter(file.name()::equals).isPresent()) {
+				if (description == null) {
+					rest.add(file);
+				}
+			} else {
+				note(config, access, folder, file).ifPresentOrElse(notes::add, () -> rest.add(file));
+			}
+		}
+		return new FolderPage(description, listing.writable() && readme.isEmpty(), notes,
+				folders.stream().map(subfolder -> subfolder(config, access, folder, subfolder)).toList(), rest);
+	}
+
+	/** Step 84: a Markdown file's first lines, if its start is text. */
+	private static Optional<Part> note(final RepositoryConfig config, final RepositoryAccess access,
+			final List<String> folder, final Link file) {
+		if (!isMarkdown(file.name())) {
+			return Optional.empty();
+		}
+		return readable(config, access, folder, file.name()).flatMap(TextFile::start).map(start -> {
+			final Preview.Lines lines = Preview.lines(start.text(), start.cut());
+			return new Part(file, null, MarkdownRenderer.preview(lines.markdown(), file.name(), ""), lines.more());
+		});
+	}
+
+	/** Step 85: a subfolder with its README's title and first lines, where it has one the user may read. */
+	private static Part subfolder(final RepositoryConfig config, final RepositoryAccess access, final List<String> folder,
+			final Link subfolder) {
+		final List<String> segments = RepositoryFiles.child(folder, subfolder.name());
+		final Optional<String> readme = readme(RepositoryPaths.childFiles(config.root(), segments));
+		return readme.flatMap(name -> readable(config, access, segments, name)).flatMap(TextFile::start)
+				.map(start -> {
+					final Preview.Lines lines = Preview.titled(start.text(), start.cut());
+					return new Part(subfolder, lines.title(), lines.markdown().isEmpty() ? null
+							: MarkdownRenderer.preview(lines.markdown(), readme.get(), subfolder.href()), lines.more());
+				})
+				.orElse(new Part(subfolder, null, null, false));
+	}
+
+	/** D109: the first file named README.md in any case, by name. */
+	private static Optional<String> readme(final List<String> names) {
+		return names.stream().filter(README::equalsIgnoreCase).findFirst();
+	}
+
+	private static Optional<Path> readable(final RepositoryConfig config, final RepositoryAccess access,
+			final List<String> folder, final String name) {
+		return RepositoryFiles.readable(config, access, RepositoryFiles.child(folder, name));
+	}
+
+	private static boolean isMarkdown(final String name) {
+		return MediaType.TEXT_MARKDOWN.equalsTypeAndSubtype(FileDownload.type(name));
+	}
+
+	private static Link link(final List<Link> files, final String name) {
+		return files.stream().filter(file -> file.name().equals(name)).findFirst().orElseThrow();
+	}
+}

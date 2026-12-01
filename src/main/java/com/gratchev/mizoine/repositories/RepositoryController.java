@@ -60,7 +60,9 @@ class RepositoryController {
 	// HTML and JSON on one URL: documented once, see ApiTexts
 	private static final String SUMMARY = "Folder or file of a repository";
 	private static final String DESCRIPTION = "A folder (URL ending with '/') lists the subfolders and files the user "
-			+ "may see, sorted by name: an HTML page (default; folders and files as links), or JSON when asked for. "
+			+ "may see, sorted by name: an HTML page (default), or JSON when asked for. The HTML page shows the folder's "
+			+ "README.md (in any case) rendered as its description, the first lines of each other Markdown file and of "
+			+ "each subfolder's README.md, then the other files as links. "
 			+ "Hidden folders and files (starting with '.' or containing '%') are not listed; above a granted folder "
 			+ "only the way down is shown, no files. A folder URL without '/' redirects. "
 			+ "A file (URL without '/') gives its content, whatever the Accept header asks for: type from the name, "
@@ -162,8 +164,9 @@ class RepositoryController {
 			case Target.Folder folder -> {
 				final FolderListing listing = listing(folder);
 				model.addAttribute("listing", listing);
-				model.addAttribute("links", links(listing.folders(), "/"));
-				model.addAttribute("fileLinks", fileLinks(listing, folder.segments()));
+				// steps 83–86: the default layout
+				model.addAttribute("page", FolderPage.of(folder.config(), folder.access(), folder.segments(), listing,
+						links(listing.folders(), "/"), fileLinks(listing, folder.segments())));
 				model.addAttribute("folderUrl", RepositoryUrls.url(listing.repository(), folder.segments(), true));
 				fromInbox(listing, folder.segments(), principal.getName()).ifPresent(url -> model.addAttribute("inbox", url));
 				yield "folder";

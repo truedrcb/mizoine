@@ -122,7 +122,22 @@ function renameAndDelete(item, actions, folderUrl, folder) {
 			done(await actions.remove(name, folder));
 		}
 	}));
-	item.append(' ', menu, ' ', status);
+	// a preview (steps 84–85): in its title line, not after its text
+	(item.querySelector(':scope > .title') ?? item).append(' ', menu, ' ', status);
+}
+
+/** Step 83 (D115): a folder without description gets its README.md, created only if none exists, in the editor. */
+function addDescription(button, actions) {
+	const status = button.parentElement.querySelector('.status');
+	button.addEventListener('click', async () => {
+		const result = await actions.createFile('README.md');
+		if (result.state === 'created') {
+			window.location.assign(editorUrl(result.url));
+		} else {
+			status.textContent = message(result);
+		}
+	});
+	button.hidden = false;
 }
 
 /**
@@ -302,11 +317,16 @@ if (form) {
 	const fetchCsrf = [(url, options) => fetch(url, options), () => csrfToken(document.cookie)];
 	const actions = new FolderActions(form.dataset.folder, ...fetchCsrf);
 	upload(document.getElementById('upload'), actions);
-	document.querySelectorAll('li[data-file]').forEach(item => renameAndDelete(item, actions, form.dataset.folder, false));
+	document.querySelectorAll('li[data-file], p.title[data-file]')
+		.forEach(item => renameAndDelete(item, actions, form.dataset.folder, false));
 	document.querySelectorAll('li[data-folder]').forEach(item => renameAndDelete(item, actions, form.dataset.folder, true));
 	newFolder(document.getElementById('new-folder'), actions);
 	tags(document.getElementById('tags'), actions);
 	phoneUpload(document.getElementById('phone-upload'), actions);
+	const description = document.getElementById('add-description');
+	if (description) {
+		addDescription(description, actions);
+	}
 	const inbox = document.getElementById('from-inbox');
 	if (inbox) {
 		fromInbox(inbox, actions, form.dataset.folder, fetchCsrf);

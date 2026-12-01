@@ -1,6 +1,6 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-01): steps 0–48, 55–81 done except 35 (1205 Java and 154 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 83–87 (folder page: the default layout, README and previews), 82 (live check of the inbox sorting), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
+**Status** (updated: 2026-12-01): steps 0–48, 55–81, 83–86 done except 35 (1230 Java and 154 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting, folder page with description and previews). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 82 and 87 (live checks: inbox sorting, folder page), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -2158,7 +2158,7 @@ pictures, documents, other files: one line each (36e) — step 86; thumbnails la
 
 **Principles kept:** rendered on the server in the page itself (works without JavaScript, nothing new in the API: the page is the view, the files stay plain); the same renderer as the Markdown page (step 38: HTML in the files escaped, unsafe links dropped, D24); every entry still has its URL, its Edit link and its "⋯" (Rename, Delete) where the user may write; order by name everywhere.
 
-### 83. The description: README.md on the folder page  ☐
+### 83. The description: README.md on the folder page  ☑
 - A folder's `README.md` (D109) is rendered below the tags, as the Markdown page renders it (step 38), with a title line: its name, Edit (where the user may write), "⋯".
 - Relative links and pictures in it work as on its own page: the folder URL ends with '/', the same base.
 - It is not repeated in the file list.
@@ -2166,22 +2166,34 @@ pictures, documents, other files: one line each (36e) — step 86; thumbnails la
 - A `README.md` too large (over the editor's 2 MB, D73) or not UTF-8: a line with its name and size instead, as now.
 - Tests: rendered on the page (heading, escaped HTML, a relative picture link); not in the list; "Add description" only where the user may write and there is none; none above a grant (D4); a large one is a line.
 
-### 84. Previews of the Markdown files  ☐
+### 84. Previews of the Markdown files  ☑
 - Each other `.md` file (by name) as a **preview, not a bare link** (BACKLOG §4): a title line (name as link to its page, date, Edit, "⋯"), then its **first lines rendered** (D110), then "…" when there is more.
 - Only the start of each file is read (D110), so a folder of many large notes stays fast.
 - Tests: the first lines rendered, the rest not; "…" only when there is more; a fenced code block or list cut in the middle still gives valid HTML; HTML in the file escaped; a file that is not UTF-8 is a line, not a preview.
 
-### 85. Previews of the subfolders  ☐
+### 85. Previews of the subfolders  ☑
 - Each subfolder (by name) as a preview (BACKLOG §4: "a folder of comments reads like a thread"): its name as link, the title of its `README.md` (first heading) when there is one, its first lines rendered (as 84), its tags (as now).
 - Relative links in a subfolder's lines are resolved against that subfolder (D111), so they point where they would on its own page.
 - A subfolder without `README.md`: its name and tags, as now; above a grant (D4): the way down only, as now.
 - Tests: the title and lines from the subfolder's `README.md`; a relative link resolved to the subfolder; without `README.md` as now; nothing below a subfolder the user may not read.
 
-### 86. The other files  ☐
+### 86. The other files  ☑
 - Pictures, PDFs and other files stay one compact line each, as now (36e: name, size, date, kind, Edit, "⋯"), after the previews.
 - Pictures get no preview yet (D112): thumbnails are the next feature (BACKLOG §4, "Thumbnails").
 - With 83–85 the list holds only these files; a folder with nothing but subfolders and Markdown has no list.
 - Tests: the order of the parts; Markdown files and `README.md` only once on the page.
+
+- *Done 2026-12-01 (steps 83–86, ub-mode):*
+  - **Data first:** `FolderPage` (record, built in one place for the template): `description`, `addDescription`, `notes`, `folders`, `files`; each shown entry a `Part(link, title, html, more)` around the list's `Link`, so name, URL, Edit and details come from where they came before (36e, step 71). The controller puts `page` into the model instead of `links` and `fileLinks`.
+  - **Reading:** `TextFile.start` reads at most 16 KB (`START_BYTES`) as strict UTF-8, leaving out a letter cut at the end, never the whole file (D110); the description is read whole as on its own page (`TextFile.read`, 2 MB). `Preview` (pure): the first five lines with text and the empty lines between them, and whether there is more; for a subfolder a leading heading is the title (`MarkdownRenderer.heading`), not one of its lines.
+  - **Links (D111):** `MarkdownRenderer.preview` renders as the page does (escaped HTML, unsafe links dropped, D24) and moves every relative `href` and `src` into the file's folder (`sub/p.png`); `#topic` and `?…` lead to the file itself (`sub/README.md#topic`); absolute, root and scheme URLs stay.
+  - **The README (D109):** the first file named `README.md` in any case. It is never a note: when it cannot be the description (over 2 MB, not text) it stays a line, and no "Add description" is offered (there is one).
+  - **Template:** `<section class="description">` with its title line (`data-file` where the user may write, so `page.js` adds "⋯"), `<ul class="notes">`, `<ul class="folders">`, `<ul class="files">`; the forms stay at the end as before (the plan's sketch had the actions above the description; unchanged for now). `page.js`: the "⋯" of a preview goes into its title line; "Add description" (D115) is New file with `README.md` (create-only, D76), then the editor. CSS for the parts.
+  - **API description:** the folder endpoint's text says what the HTML page shows; `docs/openapi.yaml` changed by that text only. README: "Folder pages" under "Markdown in the browser".
+  - Tests (red first: compile errors for the missing `start`, `Preview`, `preview`; then 7 of 11 page tests failing): `PreviewTest` (6), `TextFileTest` (+4: a small file whole, a large one cut before an incomplete letter, no text, any byte after the start means cut), `MarkdownRendererTest` (+4: relative references into the folder, absolute ones kept, anchors to the file, as safe as the page), `FolderPageTest` (11: description rendered with title line and Edit, only once; any case; "Add description" only where writable and none; a README too large is a line; nothing above a grant; note previews with their first lines and "…"; a note that is no text is a line; a subfolder with title, tags, its links leading into it; one without README; the way down shows only what guest may read; the order and each file once). `RepositoryListingTest`, `InboxTest` unchanged and green.
+  - Not tested automatically: `page.js` (the "⋯" in the title lines, Add description): step 87 checks it live; the request itself (`createFile`) is tested in `folder.test.mjs`.
+  - Tools: crapper all below 10 (highest `Preview.take` 7, `MarkdownRenderer.relocate` 6; `page.js` at most 8); dryer nothing new (the 4 known pairs); the same strict UTF-8 decoder of `TextFile.read` and `start` moved into one `strictUtf8()` first. mutator on `FolderPage`, `Preview`, `TextFile`, `MarkdownRenderer`: 7 of 43 survived at first; 4 killed by new tests (a NUL as the first byte; a NUL as the one byte after the start, still cut; an empty or blank README; no "…" for a subfolder without README), so 28 of 29 on the second run. The survivor is the description's `more = false`, which the template never shows (equivalent).
+  - Known and accepted: heading ids of previews can repeat those of the description (`id="topic"` twice); a jump to `#topic` goes to the first, the description's.
 
 ### 87. Live check  ☐
 - A real folder with a `README.md`, notes and subfolders like comments, on the computer and the phone: readable, fast, the actions on each entry.

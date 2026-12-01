@@ -116,3 +116,15 @@ details.actions[open] { display: block; margin: 0.3em 0 0.3em 1em; }
 /* 36g: the upload link's QR code, large enough to scan */
 #phone-upload svg.qr { width: 14em; max-width: 100%; height: auto; background: #ffffff; fill: #000000; }
 #phone-upload .url { overflow-wrap: anywhere; }
+
+/* steps 83–86: the default layout: the description, then previews of notes and subfolders, then the other files */
+.description { margin: 1em 0; padding-bottom: 0.5em; border-bottom: 1px solid var(--line); }
+.description > .title, ul.notes .title, ul.folders .title { margin: 0; color: var(--muted); }
+ul.notes, ul.folders { list-style: none; padding-left: 0; }
+ul.notes > li, ul.folders > li { margin: 0.8em 0; padding: 0.4em 0.6em; border-left: 3px solid var(--line); }
+ul.folders .title strong { color: var(--text); }
+.excerpt > :first-child { margin-top: 0.3em; }
+.excerpt > :last-child { margin-bottom: 0; }
+.excerpt h1, .excerpt h2, .excerpt h3 { font-size: 1.1em; }
+.excerpt img { max-width: 100%; max-height: 12em; }
+a.more { text-decoration: none; }

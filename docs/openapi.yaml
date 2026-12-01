@@ -31,21 +31,23 @@ paths:
       - Repositories
       summary: Folder or file of a repository
       description: "A folder (URL ending with '/') lists the subfolders and files\
-        \ the user may see, sorted by name: an HTML page (default; folders and files\
-        \ as links), or JSON when asked for. Hidden folders and files (starting with\
-        \ '.' or containing '%') are not listed; above a granted folder only the way\
-        \ down is shown, no files. A folder URL without '/' redirects. A file (URL\
-        \ without '/') gives its content, whatever the Accept header asks for: type\
-        \ from the name, ETag and Last-Modified (304 for If-None-Match), Range (206),\
-        \ HEAD. For safety it is sent with 'Content-Security-Policy: sandbox', and\
-        \ as download (attachment) unless its type cannot run in a browser. Exception:\
-        \ a Markdown file (valid UTF-8, up to 2 MB) is a rendered HTML page when the\
-        \ request asks explicitly for text/html (a browser), and neither '?raw' nor\
-        \ an OAuth token (Bearer) is given; relative links and pictures work, headings\
-        \ have GitHub-style ids for '#topic'. A folder's JSON also has its own tags\
-        \ (tags) and its subfolders' (folderTags); none above a granted folder. '?tags'\
-        \ on a folder gives only its own tags, always as JSON {\"tags\": [...]}, with\
-        \ an ETag for changing them; on a file it is 400."
+        \ the user may see, sorted by name: an HTML page (default), or JSON when asked\
+        \ for. The HTML page shows the folder's README.md (in any case) rendered as\
+        \ its description, the first lines of each other Markdown file and of each\
+        \ subfolder's README.md, then the other files as links. Hidden folders and\
+        \ files (starting with '.' or containing '%') are not listed; above a granted\
+        \ folder only the way down is shown, no files. A folder URL without '/' redirects.\
+        \ A file (URL without '/') gives its content, whatever the Accept header asks\
+        \ for: type from the name, ETag and Last-Modified (304 for If-None-Match),\
+        \ Range (206), HEAD. For safety it is sent with 'Content-Security-Policy:\
+        \ sandbox', and as download (attachment) unless its type cannot run in a browser.\
+        \ Exception: a Markdown file (valid UTF-8, up to 2 MB) is a rendered HTML\
+        \ page when the request asks explicitly for text/html (a browser), and neither\
+        \ '?raw' nor an OAuth token (Bearer) is given; relative links and pictures\
+        \ work, headings have GitHub-style ids for '#topic'. A folder's JSON also\
+        \ has its own tags (tags) and its subfolders' (folderTags); none above a granted\
+        \ folder. '?tags' on a folder gives only its own tags, always as JSON {\"\
+        tags\": [...]}, with an ETag for changing them; on a file it is 400."
       operationId: folder
       parameters:
       - name: repository

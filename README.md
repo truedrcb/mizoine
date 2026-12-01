@@ -244,6 +244,19 @@ agents with an OAuth token always get the file itself.
 - **Not rendered:** files over 2 MB or not in UTF-8 are given as they are.
 - The page links to its folder, to the raw file and to the editor.
 
+**Folder pages** read like a page too, top to bottom:
+
+- the folder's `README.md` (any case: `readme.md` too) rendered as its **description**; where there is none and you
+  may write, **Add description** creates it and opens the editor;
+- a **preview of each other Markdown file**: its name, date and Edit, then its first five lines rendered, and "…"
+  when there is more;
+- a **preview of each subfolder**: its name, the first heading of its `README.md` as title, its tags and the first
+  lines; so a folder of comments reads like a thread. Links and pictures in it lead into the subfolder;
+- the **other files** (pictures, PDFs, …), one line each.
+
+Previews read only the start of a file (16 KB), so a folder of many large notes stays fast. Everything stays in the
+order of the names.
+
 ### Editor
 
 `/ui/editor.html?file=/notes/projects/plan.md` (the **Edit** link of a folder or a document page): a text editor in
