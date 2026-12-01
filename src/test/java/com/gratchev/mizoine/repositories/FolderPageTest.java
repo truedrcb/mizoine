@@ -94,7 +94,7 @@ class FolderPageTest {
 				.contains("<h2 id=\"topic\">Topic</h2>");
 		// its title line with Edit, and nowhere else on the page
 		assertThat(page).contains("<p class=\"title\" data-file=\"README.md\"><a href=\"README.md\">README.md</a> "
-				+ "<a class=\"edit\" href=\"/ui/editor.html?file=/site/README.md\">Edit</a></p>");
+				+ "<a class=\"edit\" href=\"/ui/editor.html?file=/site/README.md\" aria-label=\"Edit\" title=\"Edit\"><i class=\"fa-solid fa-pen-to-square\" aria-hidden=\"true\"></i></a></p>");
 		assertThat(count(page, "href=\"README.md\"")).isEqualTo(1);
 	}
 
@@ -106,7 +106,7 @@ class FolderPageTest {
 
 	@Test
 	void aFolderWithoutReadmeOffersToAddADescriptionWhereTheUserMayWrite() throws Exception {
-		assertThat(page(ARTEM, "/site/empty/")).contains("<button type=\"button\" id=\"add-description\" hidden>")
+		assertThat(page(ARTEM, "/site/empty/")).contains("<button type=\"button\" id=\"add-description\" hidden aria-label=\"Add description\"")
 				.doesNotContain("class=\"description\"");
 		assertThat(page(ARTEM, "/site/")).doesNotContain("id=\"add-description\"");
 	}
@@ -133,7 +133,7 @@ class FolderPageTest {
 
 		assertThat(a)
 				.contains("<span class=\"title\"><a href=\"a.md\">a.md</a> <small class=\"details\">")
-				.contains("<a class=\"edit\" href=\"/ui/editor.html?file=/site/a.md\">Edit</a>")
+				.contains("<a class=\"edit\" href=\"/ui/editor.html?file=/site/a.md\" aria-label=\"Edit\" title=\"Edit\"><i class=\"fa-solid fa-pen-to-square\" aria-hidden=\"true\"></i></a>")
 				.contains("<h1 id=\"a\">A</h1>").contains("line 5").doesNotContain("line 6")
 				.contains("<a class=\"more\" href=\"a.md\">…</a>");
 		assertThat(item(page(ARTEM, "/site/"), "<li data-file=\"b.md\"")).contains("only line").doesNotContain("class=\"more\"");

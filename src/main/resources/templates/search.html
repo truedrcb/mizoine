@@ -8,7 +8,7 @@
 	<p th:unless="${repository}"><a href="/.search/index">Search indexes</a></p>
 	<form method="get" th:action="@{${searchUrl}}" role="search">
 		<input type="search" name="q" th:value="${query}" maxlength="200" aria-label="Search for">
-		<button type="submit">Search</button>
+		<button type="submit" aria-label="Search" title="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
 	</form>
 	<p th:if="${message}" class="refused" role="status" th:text="${message}">Write what to search for.</p>
 	<ul th:if="${indexes}" class="indexes">

@@ -3,13 +3,20 @@
 const button = document.querySelector('header.frame .copy-link');
 if (button && navigator.clipboard) {
 	button.addEventListener('click', async () => {
+		// the button is its icon (fa-link); for two seconds it says how it went: fa-check or fa-xmark
+		const shown = button.querySelector('i');
+		const show = (name, label) => {
+			shown.className = `fa-solid ${name}`;
+			button.title = label;
+			button.setAttribute('aria-label', label);
+		};
 		try {
 			await navigator.clipboard.writeText(window.location.href);
-			button.textContent = 'Copied';
+			show('fa-check', 'Copied');
 		} catch {
-			button.textContent = 'Not copied';
+			show('fa-xmark', 'Not copied');
 		}
-		setTimeout(() => { button.textContent = 'Copy link'; }, 2000);
+		setTimeout(() => show('fa-link', 'Copy link'), 2000);
 	});
 	button.hidden = false;
 }

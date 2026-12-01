@@ -144,7 +144,7 @@ class RepositoryListingTest {
 	void htmlHasAnEditLinkForTextFilesOnly() throws Exception {
 		mockMvc.perform(folder("/tree/projects/shared/", "guest"))
 				.andExpect(content().string(containsString(
-						"<a class=\"edit\" href=\"/ui/editor.html?file=/tree/projects/shared/notes.md\">Edit</a>")))
+						"<a class=\"edit\" href=\"/ui/editor.html?file=/tree/projects/shared/notes.md\" aria-label=\"Edit\" title=\"Edit\"><i class=\"fa-solid fa-pen-to-square\" aria-hidden=\"true\"></i></a>")))
 				// the file's URL is encoded once as a path, then as the parameter (as the document page's Edit)
 				.andExpect(content().string(containsString(
 						"href=\"/ui/editor.html?file=/tree/projects/shared/a%2520%253Cb%253E.md\"")));
@@ -171,7 +171,7 @@ class RepositoryListingTest {
 	void htmlHasUploadAndTheFilesForRenameAndDelete() throws Exception {
 		mockMvc.perform(folder("/tree/projects/shared/", "guest"))
 				.andExpect(content().string(containsString("<form id=\"upload\" hidden>")))
-				.andExpect(content().string(containsString("<input type=\"file\" name=\"files\" multiple>")))
+				.andExpect(content().string(containsString("<input type=\"file\" name=\"files\" multiple aria-label=\"Upload\">")))
 				.andExpect(content().string(containsString("<li data-file=\"notes.md\" class=\"kind-text\">")))
 				.andExpect(content().string(containsString("<li data-file=\"a &lt;b&gt;.md\" class=\"kind-text\">")));
 	}

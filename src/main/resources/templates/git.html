@@ -10,8 +10,8 @@
 	<th:block th:if="${git != null}">
 		<p>Branch <strong th:text="${git.branch}">main</strong>, <span th:text="${git.upstream}">no upstream</span>.</p>
 		<div class="actions">
-			<form method="post" th:action="@{/{r}/.git/pull(r=${repository})}"><button type="submit">Pull</button></form>
-			<form method="post" th:action="@{/{r}/.git/push(r=${repository})}"><button type="submit">Push</button></form>
+			<form method="post" th:action="@{/{r}/.git/pull(r=${repository})}"><button type="submit" aria-label="Pull" title="Pull"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i></button></form>
+			<form method="post" th:action="@{/{r}/.git/push(r=${repository})}"><button type="submit" aria-label="Push" title="Push"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i></button></form>
 		</div>
 		<p th:unless="${git.hasCommits}">No commits yet.</p>
 		<p th:if="${git.clean}">Nothing to commit: the working tree is clean.</p>
@@ -24,19 +24,19 @@
 			<h2>Staged</h2>
 			<ul><li th:each="line : ${git.staged}"><label><input type="checkbox" name="path" th:value="${line.path}">
 				<th:block th:insert="~{:: line(${line})}"></th:block></label></li></ul>
-			<p><button type="submit">Unstage selected</button> <button type="submit" name="all" value="true">Unstage all</button></p>
+			<p><button type="submit" aria-label="Unstage selected" title="Unstage selected"><i class="fa-solid fa-minus" aria-hidden="true"></i></button> <button type="submit" name="all" value="true" aria-label="Unstage all" title="Unstage all"><i class="fa-solid fa-square-minus" aria-hidden="true"></i></button></p>
 		</form>
 		<form th:unless="${git.staged.isEmpty()}" method="post" th:action="@{/{r}/.git/commit(r=${repository})}">
 			<h2>Commit</h2>
 			<p><label for="message">Message</label><br>
 				<textarea id="message" name="message" rows="3" cols="60" required></textarea></p>
-			<p><button type="submit">Commit the staged changes</button></p>
+			<p><button type="submit" aria-label="Commit the staged changes" title="Commit the staged changes"><i class="fa-solid fa-check" aria-hidden="true"></i></button></p>
 		</form>
 		<form th:unless="${git.unstaged.isEmpty()}" method="post" th:action="@{/{r}/.git/stage(r=${repository})}">
 			<h2>Not staged</h2>
 			<ul><li th:each="line : ${git.unstaged}"><label><input type="checkbox" name="path" th:value="${line.path}">
 				<th:block th:insert="~{:: line(${line})}"></th:block></label></li></ul>
-			<p><button type="submit">Stage selected</button> <button type="submit" name="all" value="true">Stage all</button></p>
+			<p><button type="submit" aria-label="Stage selected" title="Stage selected"><i class="fa-solid fa-plus" aria-hidden="true"></i></button> <button type="submit" name="all" value="true" aria-label="Stage all" title="Stage all"><i class="fa-solid fa-square-plus" aria-hidden="true"></i></button></p>
 		</form>
 	</th:block>
 	<!-- one file: its kind, its name (a link where the user may read it), the old name of a rename or copy -->

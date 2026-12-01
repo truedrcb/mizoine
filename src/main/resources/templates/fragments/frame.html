@@ -5,12 +5,12 @@
 <header class="frame" th:fragment="frame" th:if="${frame}">
 	<a class="home" href="/">Mizoine</a>
 	<nav class="crumbs"><th:block th:each="crumb, step : ${frame.crumbs}"><a th:href="${crumb.href}" th:text="${crumb.name}">notes</a><th:block th:unless="${step.last}"> / </th:block></th:block></nav>
-	<form class="search" method="get" th:action="${frame.searchUrl}" role="search"><input type="search" name="q" maxlength="200" aria-label="Search"><button type="submit">Search</button></form>
-	<a class="inbox" th:if="${frame.inbox}" th:href="${frame.inbox.href}" th:text="${frame.inbox.label()}">Inbox</a>
-	<a class="git" th:if="${frame.git}" th:href="${frame.git.href}" th:text="${frame.git.label()}">Git</a>
-	<button type="button" class="copy-link" hidden>Copy link</button>
+	<form class="search" method="get" th:action="${frame.searchUrl}" role="search"><input type="search" name="q" maxlength="200" aria-label="Search"><button type="submit" aria-label="Search" title="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></form>
+	<a class="inbox" th:if="${frame.inbox}" th:href="${frame.inbox.href}"><i class="fa-solid fa-inbox" aria-hidden="true"></i> <th:block th:text="${frame.inbox.label()}">Inbox</th:block></a>
+	<a class="git" th:if="${frame.git}" th:href="${frame.git.href}"><i class="fa-solid fa-code-branch" aria-hidden="true"></i> <th:block th:text="${frame.git.label()}">Git</th:block></a>
+	<button type="button" class="copy-link" hidden aria-label="Copy link" title="Copy link"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
 	<th:block th:if="${frame.user}"><span class="user" th:text="${frame.user}">user</span>
-		<form class="logout" method="post" th:action="@{/logout}"><button type="submit">Log out</button></form></th:block>
+		<form class="logout" method="post" th:action="@{/logout}"><button type="submit" aria-label="Log out" title="Log out"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></button></form></th:block>
 	<script type="module" src="/ui/frame.js"></script>
 </header>
 </html>

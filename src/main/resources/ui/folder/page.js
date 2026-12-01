@@ -82,10 +82,21 @@ function upload(form, actions) {
 	form.hidden = false;
 }
 
-function button(label, onClick) {
+/** An icon (Font Awesome, solid) for a button or menu; hidden from screen readers, which read the label. */
+function icon(name) {
+	const element = document.createElement('i');
+	element.className = `fa-solid ${name}`;
+	element.setAttribute('aria-hidden', 'true');
+	return element;
+}
+
+/** A button showing only its icon; its label is its name for screen readers and its tooltip. */
+function button(iconName, label, onClick) {
 	const element = document.createElement('button');
 	element.type = 'button';
-	element.textContent = label;
+	element.setAttribute('aria-label', label);
+	element.title = label;
+	element.append(icon(iconName));
 	element.addEventListener('click', onClick);
 	return element;
 }
@@ -109,15 +120,16 @@ function renameAndDelete(item, actions, folderUrl, folder) {
 	const menu = document.createElement('details');
 	menu.className = 'actions';
 	const summary = menu.appendChild(document.createElement('summary'));
-	summary.textContent = '⋯';
+	summary.append(icon('fa-ellipsis'));
 	summary.setAttribute('aria-label', `Actions for ${name}`);
-	menu.append(button('Rename', async () => {
+	summary.title = 'Actions';
+	menu.append(button('fa-pen', 'Rename', async () => {
 		const result = await renameBy(actions, folderUrl, name,
 			window.prompt(`New name for ${name}, or a path to move it:`, name), folder, label => window.confirm(`Move to ${label}?`));
 		if (result) {
 			done(result);
 		}
-	}), ' ', button('Delete', async () => {
+	}), ' ', button('fa-trash-can', 'Delete', async () => {
 		if (window.confirm(`Delete ${name}${folder ? '/' : ''}?`)) {
 			done(await actions.remove(name, folder));
 		}
@@ -169,8 +181,7 @@ async function tags(form, actions) {
 	const show = () => list.replaceChildren(...current.tags.map(tag => {
 		const chip = document.createElement('span');
 		chip.className = 'tag';
-		chip.append(tag, ' ', button('×', () => save(withoutTag(current.tags, tag))));
-		chip.lastChild.setAttribute('aria-label', `Remove tag ${tag}`);
+		chip.append(tag, ' ', button('fa-xmark', `Remove tag ${tag}`, () => save(withoutTag(current.tags, tag))));
 		return chip;
 	}));
 	form.addEventListener('submit', async event => {

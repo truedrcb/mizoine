@@ -110,7 +110,7 @@ class InboxTest {
 	@Test
 	void theFrameLinksTheInboxWithItsNumberOfItems() throws Exception {
 		// a subfolder and a file; the inbox's own tags file is no item
-		final String link = "<a class=\"inbox\" href=\"/box/Eingang/\">Inbox (2)</a>";
+		final String link = "<a class=\"inbox\" href=\"/box/Eingang/\"><i class=\"fa-solid fa-inbox\" aria-hidden=\"true\"></i> Inbox (2)</a>";
 		assertThat(page(ARTEM, "/box/projects/")).contains(link);
 		assertThat(page(ARTEM, "/box/Eingang/")).contains(link);
 		assertThat(page(GUEST, "/box/")).contains(link);

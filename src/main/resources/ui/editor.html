@@ -4,6 +4,8 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Mizoine – editor</title>
+	<link rel="stylesheet" href="/ui/vendor/fontawesome/css/fontawesome.min.css">
+	<link rel="stylesheet" href="/ui/vendor/fontawesome/css/solid.min.css">
 	<link rel="stylesheet" href="/ui/mizoine.css">
 	<link rel="stylesheet" href="editor/editor.css">
 	<script type="module" src="editor/page.js"></script>
@@ -14,11 +16,11 @@
 	<header class="frame">
 		<a class="home" href="/">Mizoine</a>
 		<nav class="crumbs" id="crumbs"></nav>
-		<button type="button" class="copy-link" hidden>Copy link</button>
+		<button type="button" class="copy-link" hidden aria-label="Copy link" title="Copy link"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
 	</header>
 	<nav>
-		<button id="save" type="button" disabled>Save</button>
-		<button id="reload" type="button" hidden>Reload</button>
+		<button id="save" type="button" disabled aria-label="Save" title="Save"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i></button>
+		<button id="reload" type="button" hidden aria-label="Reload" title="Reload"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
 		<span id="status" role="status"></span>
 		<a id="login-link" href="/login" target="_blank" rel="noopener" hidden>Log in</a>
 	</nav>

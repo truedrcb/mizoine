@@ -85,7 +85,7 @@ class FrameTest {
 					.contains("<header class=\"frame\">", "<a class=\"home\" href=\"/\">Mizoine</a>")
 					.contains("<span class=\"user\">artem</span>")
 					.contains("<form class=\"logout\" method=\"post\" action=\"/logout\">", "name=\"_csrf\"")
-					.contains("<button type=\"button\" class=\"copy-link\" hidden>Copy link</button>")
+					.contains("<button type=\"button\" class=\"copy-link\" hidden aria-label=\"Copy link\" title=\"Copy link\">")
 					.contains("<script type=\"module\" src=\"/ui/frame.js\"></script>");
 		}
 	}
@@ -115,7 +115,7 @@ class FrameTest {
 
 	@Test
 	void theGitLinkWithTheNumberOfChangesOnlyWithGitAccess() throws Exception {
-		assertThat(page(ARTEM, "/notes/public/")).contains("<a class=\"git\" href=\"/notes/.git/\">Git (2)</a>");
+		assertThat(page(ARTEM, "/notes/public/")).contains("<a class=\"git\" href=\"/notes/.git/\"><i class=\"fa-solid fa-code-branch\" aria-hidden=\"true\"></i> Git (2)</a>");
 		assertThat(page(GUEST, "/notes/public/")).doesNotContain("class=\"git\"");
 		assertThat(page(ARTEM, "/")).doesNotContain("class=\"git\"");
 	}

@@ -23,9 +23,9 @@
 				<td th:text="${report.files.orElse(null)}">–</td>
 				<td th:if="${report.mayReindex}" class="actions">
 					<form method="post" th:action="@{/{r}/.search/update(r=${report.repository})}"><input th:unless="${repository}"
-						type="hidden" name="back" value="all"><button type="submit" title="Index only new, changed and deleted files">Update</button></form>
+						type="hidden" name="back" value="all"><button type="submit" aria-label="Update: index only new, changed and deleted files" title="Update: index only new, changed and deleted files"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i></button></form>
 					<form method="post" th:action="@{/{r}/.search/reindex(r=${report.repository})}"><input th:unless="${repository}"
-						type="hidden" name="back" value="all"><button type="submit" title="Build the index anew from all files">Reindex</button></form>
+						type="hidden" name="back" value="all"><button type="submit" aria-label="Reindex: build the index anew from all files" title="Reindex: build the index anew from all files"><i class="fa-solid fa-hammer" aria-hidden="true"></i></button></form>
 				</td>
 				<td th:unless="${report.mayReindex}"></td>
 			</tr>

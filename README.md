@@ -279,6 +279,9 @@ the browser that loads and saves through the same file API.
   above) or MCP `write_file`.
 - Highlighting is CodeMirror 6. The bundle in `src/main/resources/ui/vendor/` is built by
   [tools/codemirror/](tools/codemirror/README.md), which also describes how to upgrade its libraries with npm.
+- Icons are Font Awesome Free (solid), served by Mizoine itself from `src/main/resources/ui/vendor/fontawesome/`
+  (`SOURCE.md` there: version and where it comes from). Buttons show only their icon; hover or a screen reader
+  gives the name.
 - Line endings and non-ASCII text are kept exactly.
 - Not logged in: "Log in" opens a new tab; your text stays, then press Save again (or Reload, if the file was not
   loaded yet).

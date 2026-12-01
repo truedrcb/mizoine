@@ -47,7 +47,7 @@ table { border-collapse: collapse; }
 th, td { border: 1px solid var(--line); padding: 0.2em 0.5em; }
 nav { display: flex; gap: 1em; flex-wrap: wrap; }
 
-/* buttons and fields large enough to tap */
+/* buttons and fields large enough to tap; a button shows its icon (Font Awesome), its name is its tooltip */
 button, input, select, textarea { font: inherit; color: inherit; }
 button {
 	min-height: 2.2em;
@@ -57,6 +57,8 @@ button {
 	background: var(--surface);
 	cursor: pointer;
 }
+button:has(> i:only-child) { min-width: 2.4em; }
+a.edit { text-decoration: none; padding: 0 0.3em; }
 input[type="search"], input[name="name"], input[name="tag"], input[name="rename"], input[name="folder"] {
 	min-height: 2.2em;
 	padding: 0.2em 0.5em;

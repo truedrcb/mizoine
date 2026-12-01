@@ -14,7 +14,7 @@ console.log(`login ${await session.login(user, password)}`);
 // the folder page names the inbox, as the browser's script finds it
 const page = await (await session.fetch(folder, { headers: { Accept: 'text/html' } })).text();
 const inboxUrl = /<section id="from-inbox" hidden data-inbox="([^"]+)">/.exec(page)[1];
-console.log(`inbox ${inboxUrl} ${/class="inbox"[^>]*>([^<]+)</.exec(page)[1]}`);
+console.log(`inbox ${inboxUrl} ${/class="inbox"[^>]*>(?:<i [^>]*><\/i>)? ?([^<]+)</.exec(page)[1]}`);
 const csrf = () => csrfToken(session.cookies());
 const here = new FolderActions(folder, session.fetch, csrf);
 const inbox = new FolderActions(inboxUrl, session.fetch, csrf);
