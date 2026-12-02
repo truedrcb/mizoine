@@ -1,6 +1,6 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-01): steps 0–48, 55–81, 83–86, 88, 89 done except 35 (1234 Java and 154 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting, folder page with description and previews, icons, logo). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 90–95 (responsive layout: text on the buttons where there is room), 82 and 87 (live checks: inbox sorting, folder page), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
+**Status** (updated: 2026-12-01): steps 0–48, 55–81, 83–86, 88, 89 done except 35 (1234 Java and 154 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting, folder page with description and previews, icons, logo). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 90–98 (UI review: building blocks, text on buttons by room, toolbars, dialogs, frame, lists, words and dates), 82 and 87 (live checks: inbox sorting, folder page), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -2221,47 +2221,100 @@ pictures, documents, other files: one line each (36e) — step 86; thumbnails la
 - Tests (red first): `FrameTest.theLogoIsServedWithoutLoginAndTheEditorShowsItToo` (`/ui/mizoine.svg` public, `image/svg+xml`, its colour; the editor's header) and the home link with the logo on every page of `everyPageHasTheFrame`; `RepositoryListingTest` checks the new home link.
 - No Java or JavaScript changed: no tool findings to make.
 
-## Responsive layout (planned 2026-12-02)
-*Requested 2026-12-02:* plan the UI improvement: a responsive layout, e.g. text on the buttons when there is enough space.
+## UI review and responsive layout (planned 2026-12-02, reviewed the same day)
+*Requested 2026-12-02:* plan a responsive layout (e.g. text on the buttons when there is room); then: review the UI's consistency and usability as a UX expert, improve that plan, and suggest more.
 
-**Now:** one layout for every width (36i: phone first, `max-width: 60em`, the frame wraps); since step 88 every button is only its icon, its name in `aria-label` and `title`. On a computer that hides what a button does until hovered; on the phone the icons fit.
+### Review of the current UI (2026-12-02)
+Read from the templates, `mizoine.css` and the page scripts (not yet seen at several widths: step 98 does that).
 
-**Goal:** the same pages, laid out by the room there is, by CSS alone (no JavaScript for the layout, nothing new in the API): narrow (phone) compact with icons; wider with icon and text; wide with more side by side. Readable on the phone first stays (D97).
+**Consistency**
+1. **Actions sit in a different place on every page:** the folder page's forms at the very end; the Markdown page's Folder / Raw / Edit as text links at the top; the editor's Save in a bar at the top; Git's Pull / Push mid-page; the search index's in a table cell. A user has to look for them anew on each page.
+2. **Links that act and buttons that act look different:** Edit is an icon link in lists, a text link on the Markdown page, a button-like link nowhere; "reload" on the search index page is a text link inside a sentence.
+3. **Tags look and behave in three ways:** plain labels on the folder page (not links), links to their search on the Markdown page and in search results; the folder's tag editor at the end of the page repeats the tags shown at the top (the script removes the top ones).
+4. **Headings follow no pattern:** "Hello, artem" (start), "notes /projects/shared/" (folder: the path again, the breadcrumbs above already show it), none of its own on the Markdown page, "notes Git", "Tags in notes", "Search in notes", "404" (error page: a number as heading).
+5. **Dates in three forms:** "2026-11-30 14:05" in the server's time zone (folder lists), the same form in the browser's time zone (inbox dialog), raw `2026-11-30T13:05:00Z` (search index page).
+6. **Internal codes shown to people:** index states `not-indexed`, `reindexing` (search, tags and search index pages); `kind-…` only in classes (fine).
+7. **Feedback in many places and kinds:** a `.status` span beside each form, `refused`/`done` colours, the browser's `confirm()` for Delete and Replace, `prompt()` for Rename; results of the inbox dialog in a list.
+8. **Words:** "Search index", "Search indexes", "Index", "Update", "Reindex" for related things; "Add description" creates `README.md` without saying so; "Upload from phone" and "upload link" for one feature.
 
-**Widths (D118):** *narrow* below 40em (phones, about 640 px); *medium* from 40em (tablets, narrow windows): buttons with text; *wide* from 64em (about 1024 px): previews side by side.
+**Usability**
+9. **Icon-only buttons (step 88) hide meaning on touch screens:** a phone has no hover, so `title` never shows; a new user must guess or try. Text where there is room (the request) fixes the computer; on the phone at least the main action of each bar needs its word.
+10. **The folder page's main actions are at its end:** below a long description and many previews they are out of sight.
+11. **Rename with `prompt()`:** a small browser box, no checking while typing, on the phone awkward; it also moves when a path is typed (powerful, but nobody will find it). Delete's `confirm()` looks like a browser warning, not part of Mizoine.
+12. **No "busy" state:** a click on New folder or Move sends a request, nothing changes until the answer; a second click sends it again ("exists").
+13. **After a change the page reloads** at the top: the user loses the place and does not see what changed.
+14. **The Tags page is not linked from anywhere** (only reachable by URL); Search index only from the search and tags pages; a repository's technical pages have no common place.
+15. **Lists without signs of kind:** folders, notes, pictures and PDFs look alike apart from the details text; the icon font is there now.
+16. **"…" to read on** is a tiny target; a preview card cannot be opened as a whole.
+17. **No visible keyboard focus** defined (`:focus-visible`): the browser's default is lost on the styled buttons in some browsers; the "⋯" summary has none.
+18. **Empty states say nothing to do:** "Empty folder." without "upload or create here"; the start page leads with "Search indexes", a technical link.
+19. **The upload link page** (a person with a phone, often not the user) shows no logo and a plain file field; it is the one page where a big clear button matters most.
+20. **"Upload from phone" on the phone** offers a QR code to scan with the same phone: useless there; the plain Upload already opens the camera.
 
-### 90. Buttons: icon and text  ☐
-- Every button (the pages' and those `page.js` makes) holds its icon and its name as text: `<i class="fa-solid …" aria-hidden="true"></i><span class="label">Save</span>`. Narrow: the text is hidden visually, still read by screen readers (D117); medium and wide: shown beside the icon. `title` stays (the tooltip where only the icon shows); `aria-label` goes (the text is the name).
-- Short texts where the old ones are long, e.g. "Commit" (Git), "Update" / "Reindex" (search index), "From inbox"; the long meaning in `title`.
-- Always only the icon (D119): the actions inside a line (Edit, "⋯", the tag's ×) and Copy link in the frame. Always with text: Rename and Delete inside the "⋯" menu, which has the room.
-- Tests: `IconButtonsTest` changes its rule: every button one icon and one label with its name (or, for the always-icon ones, `aria-label`), `title` as before; the icon names still checked against the stylesheet.
+**Good and to keep:** works without JavaScript for reading; one frame on every page; breadcrumbs as the place; every view its own URL; light and dark by the system; readable Markdown; few colours; no external resources.
 
-### 91. The frame by width  ☐
-- Wide and medium: one line: logo and name, breadcrumbs, the search field (growing with the room), Inbox (n), Git (n), Copy link, the user, Log out with text.
-- Narrow (D122): two lines: logo and breadcrumbs; then the search field across, then Inbox, Git, Copy link, Log out as icons with their numbers (the inbox icon and "3"); the user's name only in Log out's `title` ("Log out artem").
-- Long breadcrumbs: the middle steps shorten with "…" on narrow widths, the last one (the place) stays whole.
-- Tests: the markup (the parts in order, the user in the title); the layout in the live check (D123).
+### The improved plan (replaces the first plan's steps 90–95)
+Building blocks first (they help every later step), then each page; the layout by the room there is, by CSS alone (no JavaScript for the layout, nothing new in the API). Widths (D118): *narrow* below 40em (phones), *medium* from 40em, *wide* from 64em.
 
-### 92. The folder page's actions at the top  ☐
-- The actions (tags, New file, New folder, Upload, Upload from phone, From inbox, Add description) move from the end of the page to **one toolbar under the title** (D120; the plan's sketch of step 83 had them there): buttons with icon and text where there is room, icons on narrow widths, wrapping.
-- Each action with a field opens its small form below the toolbar on demand (New file → the name field; tags; the inbox dialog), one at a time; Upload opens the file picker at once. Without JavaScript the forms stay hidden as now (the page still lists and links everything).
-- Tests: the toolbar before the description; each action's form present and hidden; `page.js`'s toggling in the live check.
+### 90. Building blocks  ☐
+- In `mizoine.css`, named once and used everywhere: a spacing and type scale (CSS variables); **buttons** in three kinds: default, primary (the main action of a bar, filled with the accent), danger (Delete, in `--refused`); **toolbar** (a row of buttons that wraps); **card** (a preview); **badge** (a count, a state); **notice** (one message area per page, `role="status"`, success / refused); a visible **focus ring** (`:focus-visible`, also on the "⋯" summary); a **busy** state (D131).
+- A **gallery page** `/ui/gallery.html` (static, in the jar like the editor page, no data): every building block once, for the live checks at three widths and in both colour schemes (D123).
+- Tests: the gallery is served and uses only the building blocks' classes; `IconButtonsTest` as before.
 
-### 93. Lists and previews by width  ☐
-- Narrow: one column; a file's details (size · date) on a second line under its name, its "⋯" at the end of the first.
-- Medium: details on the same line, aligned right.
-- Wide (D121): the previews of notes and subfolders as cards side by side (a grid, each at least 18em wide, as many columns as fit); the description stays one column of reading width (at most about 60em); the page may grow to about 80em.
-- Tests: the markup (each preview one card element, details in their own element); the layout in the live check.
+### 91. Buttons: icon and text by room  ☐
+- Every button holds icon and name: `<i class="fa-solid …" aria-hidden="true"></i><span class="label">Save</span>`; `title` stays; `aria-label` goes (the label is the name).
+- **Which shows the text** (D117, D118): a toolbar shows the labels when the toolbar itself has room (container query on `.toolbar`, so a bar in a table cell or card decides by its own width); in a narrow bar only the **primary** action keeps its word, the others hide it visually (still read by screen readers).
+- Always icon only (D119): actions inside a line of a list (Edit, "⋯", the tag's ×). Inside the "⋯" menu always with text (Rename, Delete).
+- Short labels: Commit, Update, Reindex, From inbox, Add description; the longer meaning in `title`.
+- Busy (D131): `page.js` disables a button while its request runs and shows `fa-spinner` in place of its icon; a second click does nothing.
+- Tests: `IconButtonsTest`'s rule: one icon and one label (or `aria-label` for the icon-only ones), `title` present; the icon names still checked; the busy state's logic in `folder.js` (a pure helper), tested in Node.
 
-### 94. The other pages  ☐
-- Editor: the toolbar (Save, Reload) with text from medium width; the text area fills the screen's height on the phone.
-- Git: the actions with text (short labels, step 90); the file lists as on the folder page.
-- Search, search index, error, upload link pages: the same rules; the upload link page (for a person on the phone) large buttons with text at every width (one action only).
-- Touch: on coarse pointers (`pointer: coarse`) buttons and links in lists at least 44 px high (D124).
-- Tests: the markup per page (`IconButtonsTest` covers the buttons); the layout in the live check.
+### 92. One page toolbar under the heading  ☐
+- Every page has its actions in one toolbar right under its heading (D120), primary action first:
+  - folder: New file (primary), Upload, New folder, From inbox, Tags, Add description, Upload from phone (only with a fine pointer and medium width, D130); each action with a field opens its small form under the bar, one at a time; Upload opens the file picker at once;
+  - Markdown page: Edit (primary), Raw (Folder goes: the breadcrumbs lead there);
+  - editor: Save (primary), Reload; Git: Pull, Push, and Commit (primary) in its form; search index: Update, Reindex per row as a small toolbar.
+- **The tags at one place:** the folder's tags under the heading, each a link to its search (as on the Markdown page); where the user may write, each with its × and an "add" field there (no second list at the end).
+- Tests: per page, the toolbar directly after the heading with its buttons in order; the forms present and hidden; tags as links on the folder page.
 
-### 95. Live check  ☐
-- At 360 px (phone), 768 px (tablet), 1280 px (computer), light and dark: the start page, a folder with description, notes, subfolders and files, the inbox dialog, the editor, Git, search; and on the phone itself.
+### 93. Dialogs instead of the browser's boxes  ☐
+- Rename, Move, Delete and Replace (upload) in an HTML `<dialog>` (D126, built into browsers, no library): the item's name, a field checked while typing (the rules of `folder.js`), the result in the dialog; Delete in danger style naming what goes ("Delete plan.md?"); focus back where it was.
+- **Rename and Move apart:** Rename takes a name only; **Move** (rarer) its own item in "⋯" with a path field that shows the resolved place while typing (step 36d's rules).
+- After a change the page reloads **at the changed item** (its id as `#fragment`), briefly highlighted (point 13).
+- Tests: Node tests for the checking and the messages (as now, `folder.js`); the markup of the dialog in the page; the rest in the live check.
+
+### 94. The frame by width and the repository menu  ☐
+- Wide and medium: one line: logo and name, breadcrumbs, search field (growing), Inbox (n), Git (n), the repository menu, the user and Log out with text.
+- Narrow (D122): two lines: logo and breadcrumbs; then search across, Inbox, Git, menu, Log out as icons with badges; the user's name in Log out's `title`.
+- **The repository menu** (D125): one "⋯"-like menu on a repository's pages with its pages: Search, Tags, Git, Search index (point 14).
+- Copy link: on phones **Share** (`navigator.share`, the phone's share sheet), else Copy.
+- Long breadcrumbs: middle steps shortened with "…" on narrow widths, the last one whole.
+- Tests: the frame's markup (parts in order, the menu's links only to pages the user may see, the user in the title).
+
+### 95. Lists and previews  ☐
+- A **kind icon** before each entry (D129): folder, Markdown, text, picture, PDF, other (`fa-folder`, `fa-file-lines`, `fa-file-code`, `fa-file-image`, `fa-file-pdf`, `fa-file`).
+- Narrow: one column, a file's details on a second line, "⋯" at the end of the first; long names wrap. Medium: details on the same line, right-aligned. Wide (D121): previews as **cards** side by side (each at least 18em, as many as fit), the description one column of reading width, the page up to about 80em.
+- A whole preview card opens its note or folder; "…" becomes "Read on" (point 16).
+- The inbox dialog: "Select all".
+- Tests: the markup (kind classes and icons, cards, details in their own element).
+
+### 96. Words, headings, dates and states  ☐
+- **Headings** (D127): the current thing's name: a folder's own name (its README's title shows in the description), the repository's name at its root, "Search", "Tags", "Git", "Search index" on technical pages, "Not found" (not "404") on the error page; the path only in the breadcrumbs.
+- **Dates** (D128): one form "2026-11-30 14:05" in the reader's time zone everywhere, as `<time datetime="…">` (the server writes the exact instant; a small script turns it into local time; without script the UTC form stays readable).
+- **States in words:** "Not indexed yet", "Being rebuilt", "Up to date", "Out of date" with a badge colour, instead of the codes (point 6).
+- **Empty states with the next step:** "Nothing here yet: upload files or create a note." with those actions; start page without "Search indexes" in front.
+- **One word per thing**, kept in the glossary: upload link (and "Upload from phone" as its button), search index, description (README.md), inbox.
+- Tests: headings per page; no internal code shown (`not-indexed`, `reindexing`) on the pages; `<time datetime>` on dated entries; the empty folder's actions.
+
+### 97. Start page, upload link page and the rest  ☐
+- **Start page:** a search field first; the repositories as cards: name, its description's title, Inbox (n), Git (n) where the user may see them.
+- **Upload link page:** the logo (no link into Mizoine), one large primary button "Choose files" (the file field styled behind it), each file's progress; the same at every width (one action only).
+- **Editor:** the text area fills the screen's height on the phone; the toolbar stays at the top while scrolling (sticky).
+- **Touch** (D124): buttons and list rows at least 44 px high with a coarse pointer.
+- Tests: the start page's search field and cards; the upload page's button and logo; the rest in the live check.
+
+### 98. Live check  ☐
+- The gallery and the pages at 360 px, 768 px and 1280 px, light and dark; and on the phone itself: the start page, a folder with description, notes, subfolders and files, its toolbar and forms, the dialogs, the inbox dialog, the editor, Git, search, the upload link page. Keyboard only once through a folder page (focus visible, dialogs closable with Esc).
 
 ## Glossary
 
@@ -2373,15 +2426,22 @@ Proposals; T4 in [docs/technology-decisions.md](docs/technology-decisions.md).
 - **D115 — a folder without description:** **Decided 2026-12-01 as proposed:** "Add description" where the user may write: creates `README.md` and opens the editor. Alternative: nothing (New file with the name `README.md` does the same).
 - **D116 — the order of the next features:** **Decided 2026-12-01 as proposed:** default layout (83–87), then thumbnails and document previews, then the root's tree, then special layouts. Alternative: the root's tree before the thumbnails (managing folders before seeing pictures).
 
-### Responsive layout (steps 90–95) — to decide
-- **D117 — hiding a button's text:** *Proposed:* visually hidden on narrow widths (clipped, still in the page), so screen readers read it as the button's name at every width; `title` for the tooltip. Alternative: `display: none` plus an `aria-label` repeating the text (two places for one name).
-- **D118 — what decides the layout:** *Proposed:* the window's width (CSS media queries), two widths: 40em (text on buttons) and 64em (previews side by side). Alternatives: the room of each toolbar itself (container queries: a toolbar in a narrow column shows icons even on a wide screen; more precise, more CSS); one width only.
-- **D119 — buttons always as icon only:** *Proposed:* those inside a line of a list (Edit, "⋯", the tag's ×) and Copy link in the frame; the menu's Rename and Delete always with text. Alternative: every button follows the width.
-- **D120 — the folder page's actions:** *Proposed:* one toolbar under the title, each form opening on demand. Alternative: the forms stay at the end of the page, only their buttons get text.
-- **D121 — wide screens:** *Proposed:* the previews as cards side by side (as many columns as fit, each at least 18em), the description one column of reading width, the page up to about 80em wide. Alternative: one column at every width (60em, as now).
-- **D122 — the frame on the phone:** *Proposed:* two lines, the search field across; Inbox, Git and Log out as icons with their numbers; the user's name only in Log out's tooltip. Alternative: all of the frame's actions in one menu (fewer icons, one more tap).
-- **D123 — testing the layout:** *Proposed:* the markup in Java tests as now (labels, order, hidden forms); the layout itself (what shows at which width) in the live check at three widths (step 95), since a browser for tests needs npm packages, which this project does not use for tests (AGENTS.md). Alternative: a headless browser in the build (e.g. Playwright), screenshots compared per width.
-- **D124 — touch targets:** *Proposed:* at least 44 px high on touch screens (`pointer: coarse`), as Apple and Google advise; 2.2em as now with a mouse. Alternative: the same size for both.
+### UI review and responsive layout (steps 90–98) — to decide
+- **D117 — button text on narrow widths:** *Proposed (revised after the review):* the primary action of each toolbar keeps its word at every width; the others show only the icon there, their text visually hidden (still read by screen readers) and in `title`. Alternatives: all icons only on narrow widths (the first proposal; on a phone nobody sees a tooltip); text everywhere (bars wrap to several lines on the phone).
+- **D118 — what decides the layout:** *Proposed (revised):* the window's width for the page (media queries, 40em and 64em) and each toolbar's own width for its labels (container queries, supported by every current browser), so a bar in a narrow place shows icons even on a wide screen. Alternative: the window's width only (the first proposal; simpler, but a bar in a table cell would overflow).
+- **D119 — always icon only:** *Proposed:* the actions inside a line of a list (Edit, "⋯", the tag's ×); inside the "⋯" menu always with text. Alternative: every button follows D117.
+- **D120 — where actions are:** *Proposed (widened):* one toolbar under the heading on every page, primary action first; the folder page's forms open under it on demand, one at a time. Alternative: only the folder page changes, the other pages keep their links.
+- **D121 — wide screens:** *Proposed:* previews as cards side by side (at least 18em each), the description one reading column, the page up to about 80em. Alternative: one column at every width.
+- **D122 — the frame on the phone:** *Proposed:* two lines, search across; Inbox, Git, the repository menu and Log out as icons with badges; the user's name in Log out's tooltip. Alternative: everything in one menu (fewer icons, one more tap).
+- **D123 — testing the layout:** *Proposed:* the markup in Java tests as now; the logic of the scripts in Node; a static gallery page of the building blocks; what shows at which width in the live check (step 98). Alternative: a headless browser in the build comparing screenshots per width (needs npm packages, which this project does not use for tests, AGENTS.md).
+- **D124 — touch targets:** *Proposed:* at least 44 px high with a coarse pointer (`pointer: coarse`), as Apple and Google advise; 2.2em with a mouse. Alternative: one size for both.
+- **D125 — the repository's pages:** *Proposed:* one menu in the frame on a repository's pages: Search, Tags, Git, Search index (only those the user may use). Alternatives: links on the repository's root page only; each page linking the others (as now, partly).
+- **D126 — dialogs:** *Proposed:* the browser's built-in `<dialog>` element for Rename, Move, Delete and Replace, styled as the pages, with checking while typing. Alternative: keep `prompt()` and `confirm()` (no work; unchecked input, a foreign look, awkward on the phone).
+- **D127 — the folder page's heading:** *Proposed:* the folder's own name (the repository's name at its root); the path only in the breadcrumbs. Alternatives: the README's title when there is one (then the folder's name is missing on the page); the path (as now, twice on the page).
+- **D128 — dates:** *Proposed:* one form "YYYY-MM-DD HH:MM" in the reader's time zone everywhere, as `<time datetime>` turned local by a small script (UTC readable without it). Alternatives: the server's time zone (as now in lists; wrong for a reader elsewhere); relative ("2 hours ago": friendly, but changes while the page is open and is harder to compare).
+- **D129 — kind icons in lists:** *Proposed:* yes, one per kind (folder, Markdown, text, picture, PDF, other). Alternative: none (as now).
+- **D130 — "Upload from phone" on the phone:** *Proposed:* offered only with a fine pointer (mouse) and medium width; on a phone the plain Upload opens the camera. Alternative: everywhere (as now).
+- **D131 — busy state:** *Proposed:* a button is disabled and shows a spinner while its request runs. Alternative: none (as now; double clicks send twice).
 
 - **Later, not planned yet:** a diff of a file (only for users who may read it), discard changes, branches, history.
 
