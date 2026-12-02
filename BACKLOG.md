@@ -199,7 +199,9 @@ expandable tree of folders and files, with create, move, delete and rename
   cache, not storage), in a folder of its own set like the search index (`mizoine.search.index-dir`); never drawn
   while a page is shown.
 - **Generating is a separate action that starts a background process**, as reindexing on request: nothing at
-  startup or on a timer. A preview without thumbnails yet says so, with a button to generate them; the folder page
+  startup or on a timer (*amended 2026-12-02, DEV.md D141:* Mizoine's own uploads are made at once in the
+  background, as the search index takes Mizoine's own writes). A preview without thumbnails yet says so, with a
+  button to generate them; the folder page
   has a control to **update all previews in the folder**: its own and those of the subfolders shown on its page,
   nothing deeper.
 - **Changed files are not tracked exactly:** when in doubt, the user clicks "regenerate".
@@ -209,7 +211,7 @@ expandable tree of folders and files, with create, move, delete and rename
 - **Progress** is shown from the status request (how detailed: nice to have). Nice to have too: **cleanup** of
   thumbnails of files that are gone, as an action of the repository's UI.
 
-API *(proposal, to decide)*:
+API *(decided 2026-12-02, DEV.md D139)*:
 
 - **One kind of thumbnail:** the image of **one page of one file**: a document has one per page, a picture one
   (page 1). A subfolder of pictures has none of its own: its preview is a list of its pictures' thumbnails. So
@@ -246,10 +248,10 @@ API *(proposal, to decide)*:
   a file; the same through the API and MCP, so agents can comment too.
 - Moving in the root's tree: dragging, or the Rename-with-a-path of step 36d (on the phone dragging is awkward).
 - Whether the root may have a `layout:…` tag of its own, or always shows the root layout.
-- Thumbnails: who may start a generation (read access, as it only fills a cache; or write access, as it is
-  costly); one job at a time per repository, queued; the image height; JPEG (built into Java) or WebP; the library
-  for PDF (e.g. PDFBox) and a converter for office documents; how the cache is laid out (by real path: a moved
-  file needs regenerating, which "regenerate when in doubt" covers).
+- ~~Thumbnails: who may start a generation, jobs at a time, size and format, the PDF library, the cache's
+  layout~~ *Decided 2026-12-02:* DEV.md D132–D141 (read access; one job at a time, queued; JPEG 320 px high;
+  Apache PDFBox; by real path). A subfolder of only pictures (no `README.md`) is a picture document (D140). Office
+  documents: still open (a converter, later).
 - How all this relates to search and to the listing of step 36e.
 
 ---
