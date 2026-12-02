@@ -1,0 +1,98 @@
+# Changelog
+
+What changed in each release of Mizoine, newest first. Details of each feature are in the [README](README.md).
+
+## 1.0.0.charlie (2026-12-02)
+
+Mizoine now does in the browser what needed `curl` or an agent before. It also searches, keeps tags on folders,
+and takes photos from the phone. The pages work on any width, from phone to wide screen.
+
+### New
+
+- **Search**, over one repository or all of them, with a search box on every page.
+  - It finds files and folders by name, and text files by their content. A Markdown file's first heading counts
+    as its title.
+  - Queries take words, `"a phrase"`, `-leftout` and `prefix*`. When nothing has all the words, the results fall
+    back to any of them, then to similar spellings.
+  - It matches regardless of accents and of spellings like `ß`/`ss`, and finds word forms in the languages you
+    choose.
+  - Everyone finds only what they may read. Agents search with the MCP tool `search`.
+- **The search index** is kept outside the repositories. Mizoine's own changes are added at once. After changes
+  made by hand or by `git pull`, press **Update** on the search index page, which shows each index's state.
+- **Tags on folders**, including statuses such as `status:open`. They are kept in a plain `.tags` file inside the
+  folder, so they move with it and Git versions them.
+  - Edit them on the folder page, in the `.tags` file, over HTTP (`?tags`) or by an agent (`set_tags`).
+  - Search finds folders by tag (`#status:open`). The Tags page lists the tags in use.
+- **Files in the browser:**
+  - Upload any file, text or binary. An existing file is replaced only after you confirm.
+  - New file, New folder, Rename, Move (a path, shown resolved while you type) and Delete. Folders are deleted
+    only when empty.
+  - Every question opens in a dialog that checks what you type. Nothing is ever overwritten.
+- **Upload from the phone.**
+  - **Upload from phone** on a folder page shows a temporary link with a QR code: scan it and take or choose
+    photos.
+  - An agent in a chat can make the same link (`create_upload_link`), for a photo the chat cannot pass on itself.
+  - A link is valid for 15 minutes and at most 10 files. It only uploads, never reads or overwrites.
+- **Inbox.** A folder named `inbox` directly below a repository's root collects new things.
+  - The top bar shows how many items are waiting.
+  - **From inbox** on any other folder page moves the items you tick into that folder, optionally into a new
+    folder or under a new name.
+- **Folder pages.** The folder's `README.md` shows as its description. Markdown notes and subfolders show as preview
+  cards. Each file shows its size, when it last changed, and an icon of its kind.
+- **Agents can read and write binary files** (pictures, PDFs) over MCP.
+- **Remember me** on the login page keeps a browser logged in for 30 days.
+
+### Changed
+
+- **One frame on every page:** the logo, where you are, a menu of the repository's pages (Search, Tags, Git,
+  Search index), and **Git** and **Inbox** with their counts.
+- **The pages fit the screen.**
+  - Toolbar buttons show their names where there is room, and only their icons where there is not.
+  - Preview cards sit side by side: 1 column on the phone, then 2, 3 or 4 as the window widens.
+  - On a touch screen, buttons are large enough to tap.
+- **Each page has one toolbar** under its heading, with its main action first and highlighted. Messages appear in
+  one place on the page.
+- **Plainer words:** headings say what the page is. States read as words ("Up to date", "Git: 2 changes"). Times
+  show in your own time zone.
+- **The start page** lists the repositories as cards, with their Git and Inbox state, and a search over all of them.
+- **Error pages** appear in the frame with a way back. They say "Not found, or no access" without naming anything
+  you may not see.
+
+### Security
+
+- **The editor never creates a file:** it saves only over a file that exists.
+- **The editor opens only text formats.** For any other file it offers the download instead. A file with a text
+  name that does not hold text opens without Save, so a misnamed picture can never be overwritten.
+- **Upload links act with the access of the user who made them.** That access is checked again when each file
+  arrives. Treat a link like a key while it is valid.
+- **A remembered login is never enough to connect a chat app** over OAuth. That still needs the password.
+
+### Upgrading from 1.0.0.bravo
+
+- Nothing to migrate: your files and settings stay as they are.
+- **Build the search index once:** open **Search index** in the repository menu and press **Update**. By default
+  the index goes to `search-index/` next to where Mizoine starts. You can delete it at any time and build it again.
+- **New settings, all optional:**
+  - `mizoine.remember-me-key`: set it so remembered logins survive a restart.
+  - `mizoine.inbox-folder`: the inbox folder's name. Default `inbox`.
+  - `mizoine.search.enabled`, `mizoine.search.index-dir`, `mizoine.search.languages`: search on or off, where its
+    index is kept, and which languages' word forms it knows.
+- **Upload links need `mizoine.public-url`**, the same setting OAuth uses.
+
+### Known limitations
+
+- **Some things are kept in memory and end at a restart:** upload links, chat apps' OAuth logins, and "Remember
+  me" without `mizoine.remember-me-key`.
+- **The search index follows only Mizoine's own changes.** After a `git pull` or edits by hand, press **Update**.
+- **Links are not updated after a move or rename.**
+- **Git in the browser covers the everyday steps only.** Merges, conflicts and branches are handled on the
+  server.
+
+## 1.0.0.bravo (2026-11-25)
+
+Browsing and reading, the editor, Git in the browser, the file API, and MCP for AI agents with password or OAuth
+login. See [docs/release-notes-1.0.0.md](docs/release-notes-1.0.0.md).
+
+## 1.0.0.alpha (2026-11-18)
+
+The first tagged version: the start page, folders and safe paths.

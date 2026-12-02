@@ -61,6 +61,17 @@ class GalleryPageTest {
 		assertThat(gallery()).contains("<link rel=\"stylesheet\" href=\"/ui/mizoine.css\">");
 	}
 
+	/** Step 98 (D121): the cards as a folder page lists them, enough to see the columns change with the width. */
+	@Test
+	void theGalleryShowsCardsSideBySideAsAFolderPageDoes() throws Exception {
+		final String gallery = gallery();
+		final int list = gallery.indexOf("<ul class=\"notes\">");
+
+		assertThat(list).isNotNegative();
+		assertThat(Pattern.compile("<li class=\"card\">").matcher(gallery.substring(list, gallery.indexOf("</ul>", list)))
+				.results().count()).isEqualTo(5);
+	}
+
 	@Test
 	void theGalleryUsesOnlyClassesThatTheStylesheetDefines() throws Exception {
 		final String css = css();

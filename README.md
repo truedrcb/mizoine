@@ -14,7 +14,7 @@ browser (folders, Markdown pages, an editor, Git status), over plain HTTP, and f
 
 ## Run
 
-Needs Java 25. Download the jar from [GitHub releases](https://github.com/truedrcb/mizoine/releases)
+Needs Java 25. Download the jar from [GitHub releases](https://github.com/truedrcb/mizoine/releases) (what changed: [CHANGELOG.md](CHANGELOG.md))
 (no Maven needed then), or build it with Maven 3.9+:
 
 ```sh

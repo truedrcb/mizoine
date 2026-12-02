@@ -282,11 +282,14 @@ ul.files > li > .details { margin-left: auto; }
 @media (max-width: 40em) {
 	ul.files > li > .details { order: 1; flex-basis: 100%; margin-left: 1.7em; }
 }
-/* step 95 (D121): wide screens: the previews side by side, the description one reading column */
-@media (min-width: 64em) {
-	body { max-width: 80em; }
+/* step 95 (D121): from medium width the previews side by side, as many as fit (2, 3, 4 columns); on wide screens
+   the page up to 80em and the description one reading column */
+@media (min-width: 40em) {
 	ul.notes, ul.folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(18em, 1fr)); gap: var(--space-3); }
 	ul.notes > li, ul.folders > li { margin: 0; }
+}
+@media (min-width: 64em) {
+	body { max-width: 80em; }
 	.description, main { max-width: 45em; }
 }
 

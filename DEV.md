@@ -1,6 +1,6 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-02): steps 0–48, 55–81, 83–86, 88–97 done except 35 (1263 Java and 166 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting, folder page with description and previews, icons, logo, responsive UI: toolbars, labels by room, dialogs, frame by width, cards, local dates). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 98, 82 and 87 (live checks: the responsive UI, inbox sorting, folder page), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
+**Status** (updated: 2026-12-02): steps 0–48, 55–81, 83–86, 88–97 done except 35 (1264 Java and 166 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting, folder page with description and previews, icons, logo, responsive UI: toolbars, labels by room, dialogs, frame by width, cards, local dates). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 98, 82 and 87 (live checks: the responsive UI, inbox sorting, folder page), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -2394,6 +2394,20 @@ Building blocks first (they help every later step), then each page; the layout b
 
 ### 98. Live check  ☐
 - The gallery and the pages at 360 px, 768 px and 1280 px, light and dark; and on the phone itself: the start page, a folder with description, notes, subfolders and files, its toolbar and forms, the dialogs, the inbox dialog, the editor, Git, search, the upload link page. Keyboard only once through a folder page (focus visible, dialogs closable with Esc).
+- *Checked 2026-12-02 by the user:*
+  - The toolbar buttons show and hide their labels by the room they have: ok.
+  - The gallery's cards go 4 → 3 → 1 columns as the window narrows: works. Two questions came up:
+    - **Why is there no 2-column step?** The cards become a grid only from 64em (D121). At that width the page
+      already has room for three 18em cards, and below it the previews are one list. So two columns never show.
+    - **Why do the cards get wider as the window narrows?** The grid fills each row with as many 18em columns as fit
+      (`auto-fill`), whether or not there are cards for them. With 3 cards, at 4 columns the fourth column stays
+      empty and each card is a quarter of the row. At 3 columns each card is a third of the row, so wider. The user
+      found this acceptable.
+  - **Changed on the user's request (D121 amended):** the card grid starts at 40em (medium) instead of 64em, so the
+    previews go 1 → 2 → 3 → 4 columns as the window widens. The 80em page and the 45em reading column stay at 64em.
+    The gallery now lists five cards as a folder page does, to check the columns there (`GalleryPageTest`). The
+    widths themselves are for the live check (D123).
+  - Still open: the other pages, both colour schemes, the phone, and the keyboard.
 
 ## Glossary
 
@@ -2518,7 +2532,7 @@ Proposals; T4 in [docs/technology-decisions.md](docs/technology-decisions.md).
 - **D118 — what decides the layout:** **Decided 2026-12-02 as proposed:** the window's width for the page (media queries, 40em and 64em) and each toolbar's own width for its labels (container queries, supported by every current browser), so a bar in a narrow place shows icons even on a wide screen. Alternative: the window's width only (the first proposal; simpler, but a bar in a table cell would overflow).
 - **D119 — always icon only:** **Decided 2026-12-02 as proposed:** the actions inside a line of a list (Edit, "⋯", the tag's ×); inside the "⋯" menu always with text. Alternative: every button follows D117.
 - **D120 — where actions are:** **Decided 2026-12-02 as proposed:** one toolbar under the heading on every page, primary action first; the folder page's forms open under it on demand, one at a time. Alternative: only the folder page changes, the other pages keep their links.
-- **D121 — wide screens:** **Decided 2026-12-02 as proposed:** previews as cards side by side (at least 18em each), the description one reading column, the page up to about 80em. Alternative: one column at every width.
+- **D121 — wide screens:** **Decided 2026-12-02 as proposed:** previews as cards side by side (at least 18em each), the description one reading column, the page up to about 80em. Alternative: one column at every width. *Amended 2026-12-02 (step 98, the user):* the cards side by side already from 40em (medium width), so there is a two-column step; the rest stays at 64em.
 - **D122 — the frame on the phone:** **Decided 2026-12-02 as proposed:** two lines, search across; Inbox, Git, the repository menu and Log out as icons with badges; the user's name in Log out's tooltip. Alternative: everything in one menu (fewer icons, one more tap).
 - **D123 — testing the layout:** **Decided 2026-12-02 as proposed:** the markup in Java tests as now; the logic of the scripts in Node; a static gallery page of the building blocks; what shows at which width in the live check (step 98). Alternative: a headless browser in the build comparing screenshots per width (needs npm packages, which this project does not use for tests, AGENTS.md).
 - **D124 — touch targets:** **Decided 2026-12-02 as proposed:** at least 44 px high with a coarse pointer (`pointer: coarse`), as Apple and Google advise; 2.2em with a mouse. Alternative: one size for both.

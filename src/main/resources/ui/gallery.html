@@ -33,10 +33,19 @@
 	<p class="notice refused" role="status">A folder or file of that name exists already.</p>
 
 	<h2>Cards</h2>
-	<div class="card">
-		<p><a href="#">plan.md</a> <small class="details">2 KB · 2026-11-30 14:05</small></p>
-		<p>The first lines of a note, as a preview.</p>
-	</div>
+	<!-- as a folder page lists its notes: one column when narrow, from 40em as many side by side as fit -->
+	<ul class="notes">
+		<li class="card"><span class="title"><a href="#">plan.md</a> <small class="details">2 KB · 2026-11-30 14:05</small></span>
+			<div class="excerpt"><p>The first lines of a note, as a preview.</p></div></li>
+		<li class="card"><span class="title"><a href="#">garden.md</a> <small class="details">2 KB · 2026-11-30 14:05</small></span>
+			<div class="excerpt"><p>Beds, seeds and what grows where.</p></div></li>
+		<li class="card"><span class="title"><a href="#">trip.md</a> <small class="details">2 KB · 2026-11-30 14:05</small></span>
+			<div class="excerpt"><p>Dates, tickets and the route.</p></div></li>
+		<li class="card"><span class="title"><a href="#">books.md</a> <small class="details">2 KB · 2026-11-30 14:05</small></span>
+			<div class="excerpt"><p>Read, reading, to read.</p></div></li>
+		<li class="card"><span class="title"><a href="#">ideas.md</a> <small class="details">2 KB · 2026-11-30 14:05</small></span>
+			<div class="excerpt"><p>Whatever comes up.</p></div></li>
+	</ul>
 
 	<h2>Field</h2>
 	<p><input type="text" name="name" aria-label="Name" placeholder="name.md"></p>

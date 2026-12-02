@@ -1,5 +1,7 @@
 # Mizoine 1.0.0
 
+*These notes describe 1.0.0.bravo. What changed since then is in the [changelog](../CHANGELOG.md).*
+
 Mizoine is a personal knowledge base on plain files and Git. It is a small web server that lets the people you
 list, and their AI agents, see and change the folders you give them, nothing else. Your files stay plain Markdown
 and other files in ordinary folders. Edit them with any tool, and keep their history with Git.
