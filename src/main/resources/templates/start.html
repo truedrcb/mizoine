@@ -14,7 +14,7 @@
 			th:if="${card.title}"> <strong th:text="${card.title}">Our notes</strong></th:block></span>
 			<p class="badges" th:if="${card.inbox != null or card.git != null}"><a class="inbox" th:if="${card.inbox}" th:href="${card.inbox.href}" th:title="${card.inbox.title()}"><i class="fa-solid fa-inbox" aria-hidden="true"></i> Inbox <span class="badge" th:text="${card.inbox.items}">2</span></a>
 				<a class="git" th:if="${card.git}" th:href="${card.git.href}" th:title="${card.git.title()}"><i class="fa-solid fa-code-branch" aria-hidden="true"></i> Git<th:block th:if="${card.git.changes != null}"> <span class="badge" th:text="${card.git.changes}">2</span></th:block></a></p>
-			<th:block th:unless="${card.repository.available}"><p class="refused">Not available.</p>
+			<th:block th:unless="${card.repository.available}"><p class="notice refused">Not available.</p>
 				<ul th:if="${card.repository.problems}">
 					<li th:each="problem : ${card.repository.problems}" th:text="${problem}">problem</li>
 				</ul>

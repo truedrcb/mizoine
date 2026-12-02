@@ -156,7 +156,7 @@ class SearchPageTest {
 		json(GUEST, "/notes/.search?q=apples&limit=101").andExpect(status().isBadRequest());
 		page(GUEST, "/notes/.search?q=-pears")
 				.andExpect(status().isBadRequest())
-				.andExpect(content().string(containsString("Write what to search for, not only what to leave out.")));
+				.andExpect(content().string(containsString("<p class=\"notice refused\" role=\"status\">Write what to search for, not only what to leave out.</p>")));
 	}
 
 	@Test

@@ -545,6 +545,16 @@ Test-driven, step by step: plan and status in [DEV.md](DEV.md), way of working a
   pages under `/ui/` (`node --test src/test/js/`, no npm packages), and the Git tests run the real `git` on
   temporary repositories.
 - Quality tools (optional, see [AGENTS.md](AGENTS.md)): crapper, dryer and mutator from github.com/unclebob.
+- How the pages are built:
+  - Server pages are Thymeleaf templates in `src/main/resources/templates/`, all in one frame
+    (`fragments/frame.html`, `fragments/head.html`). Times are written in UTC (`fragments/time.html`) and shown in
+    the browser's time zone by `/ui/times.js`.
+  - The look is one stylesheet, `/ui/mizoine.css`, of a few named building blocks: buttons (default, `primary`,
+    `danger`), `toolbar`, `card`, `badge`, `notice` (the one message area of a page, `done` or `refused`), with
+    spacing and sizes as CSS variables. Widths: narrow below 40em, wide from 64em; a toolbar shows its button labels
+    when it has room (container queries). `/ui/gallery.html` shows each block once: new markup uses these classes.
+  - The scripts keep their decisions in pure, Node-tested modules (`folder/folder.js`, `editor/editor.js`, `dates.js`);
+    `page.js` files only connect them to the page.
 - `mvn verify` runs all tests and Checkstyle (`final` wherever possible), and writes the API description
   [docs/openapi.yaml](docs/openapi.yaml) (the application itself does not serve it).
 - Known vulnerabilities in dependencies: `NVD_API_KEY=<key> mvn verify -Psecurity-check -DskipTests`

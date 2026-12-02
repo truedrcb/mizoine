@@ -8,12 +8,10 @@
 	<!-- step 96 (D127): in words, not the number -->
 	<h1 th:switch="${status}"><th:block th:case="404">Not found</th:block><th:block th:case="403">Refused</th:block><th:block
 		th:case="500">Server error</th:block><th:block th:case="*">Not possible</th:block></h1>
-	<p th:switch="${status}" class="refused" role="status">
-		<th:block th:case="404">Not found, or no access.</th:block>
-		<th:block th:case="403">This page was open too long, or the form came from elsewhere: reload the page and try again.</th:block>
-		<th:block th:case="500">Something went wrong on the server; it is logged.</th:block>
-		<th:block th:case="*">The request could not be answered.</th:block>
-	</p>
+	<p th:switch="${status}" class="notice refused" role="status"><th:block th:case="404">Not found, or no access.</th:block><th:block
+		th:case="403">This page was open too long, or the form came from elsewhere: reload the page and try again.</th:block><th:block
+		th:case="500">Something went wrong on the server; it is logged.</th:block><th:block
+		th:case="*">The request could not be answered.</th:block></p>
 	<p><a href="/">To the start</a></p>
 </body>
 </html>

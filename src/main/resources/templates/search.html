@@ -10,7 +10,7 @@
 		<input type="search" name="q" th:value="${query}" maxlength="200" aria-label="Search for">
 		<button type="submit" title="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="label">Search</span></button>
 	</form>
-	<p th:if="${message}" class="refused" role="status" th:text="${message}">Write what to search for.</p>
+	<p th:if="${message}" class="notice refused" role="status" th:text="${message}">Write what to search for.</p>
 	<ul th:if="${indexes}" class="indexes">
 		<li th:each="index : ${indexes}" th:if="${index.status.code() != 'indexed'}"
 			th:text="|${index.repository}: ${index.status.words()}${index.reason.isPresent() ? ' (' + index.reason.get() + ')' : ''}${index.searchable ? ', results from an older index' : ', not searched'}|">notes: Not indexed yet</li>

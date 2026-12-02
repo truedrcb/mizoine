@@ -208,7 +208,8 @@ class GitActionsPageTest {
 		mockMvc.perform(browser.form("/real/.git/stage", page).param("path", "new ü.md"))
 				.andExpect(status().isSeeOther())
 				.andExpect(header().string(HttpHeaders.LOCATION, "/real/.git/"));
-		assertThat(browser.page("/real/.git/")).contains("Staged 1 file.");
+		// the page's one message area (step 90)
+		assertThat(browser.page("/real/.git/")).contains("<p class=\"notice done\" role=\"status\">Staged 1 file.</p>");
 		assertThat(GIT.git(real, "-c", "core.quotepath=false", "diff", "--cached", "--name-only")).isEqualTo("new ü.md\n");
 
 		mockMvc.perform(browser.form("/real/.git/unstage", browser.page("/real/.git/")).param("all", "true"))

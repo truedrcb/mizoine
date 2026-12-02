@@ -5,7 +5,7 @@
 	<header th:replace="~{fragments/frame :: frame}"></header>
 	<!-- step 96 (D127): the page's name; the repository is in the breadcrumbs, its other pages in the frame's menu -->
 	<h1>Tags</h1>
-	<p th:if="${message}" class="refused" role="status" th:text="${message}">No index.</p>
+	<p th:if="${message}" class="notice refused" role="status" th:text="${message}">No index.</p>
 	<ul th:if="${indexes}" class="indexes">
 		<li th:each="index : ${indexes}" th:text="|${index.repository}: ${index.status.words()}|">notes: Not indexed yet</li>
 	</ul>

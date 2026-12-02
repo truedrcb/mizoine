@@ -135,14 +135,14 @@ td .toolbar { container-type: normal; }
 	font-size: var(--text-small);
 	text-align: center;
 }
-.badge.done { background: none; border: 1px solid var(--done); }
-.badge.refused { background: none; border: 1px solid var(--refused); }
+.badge.done { background: none; border: 1px solid var(--done); color: var(--done); }
+.badge.refused { background: none; border: 1px solid var(--refused); color: var(--refused); }
 
 /* step 90: a notice: the one message area of a page (role="status"), success or refused */
 .notice { margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--line); background: var(--surface); }
 .notice:empty { display: none; }
-.notice.done { border-left-color: var(--done); }
-.notice.refused { border-left-color: var(--refused); }
+.notice.done { border-left-color: var(--done); color: var(--done); }
+.notice.refused, .hint.refused { border-left-color: var(--refused); color: var(--refused); }
 
 /* 36a: the frame of every page; step 94 (D122): one line where there is room, on a phone two */
 header.frame {
@@ -212,10 +212,6 @@ details.menu > ul a:hover { background: var(--surface); }
 	header.frame .search { max-width: none; }
 	header.frame .user { display: none; }
 }
-
-.refused { color: var(--refused); }
-.done { color: var(--done); }
-.status { color: var(--muted); }
 
 /* 36e: the listing: the actions behind "⋯" */
 ul { padding-left: 1.2em; }

@@ -82,7 +82,7 @@ class ErrorPagesTest {
 
 		assertThat(missing.statusCode()).isEqualTo(404);
 		// step 96 (D127): the heading in words, not the number
-		assertThat(missing.body()).contains("<header class=\"frame\">", "<h1>Not found</h1>", "Not found, or no access.")
+		assertThat(missing.body()).contains("<header class=\"frame\">", "<h1>Not found</h1>", "<p class=\"notice refused\" role=\"status\">Not found, or no access.</p>")
 				.contains("<nav class=\"crumbs\" aria-label=\"Where you are\"><a href=\"/notes/\">notes</a></nav>")
 				.contains("<span class=\"user\">guest</span>")
 				// only the repository: the rest of the requested path is not confirmed

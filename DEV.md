@@ -2375,6 +2375,22 @@ Building blocks first (they help every later step), then each page; the layout b
   Java: no survivor in the changed lines; the survivors listed lie in older code of the same files
   (`RepositoryFiles`, `RepositoryController.size`, `MarkdownPage.isWanted`, `FrameInterceptor.postHandle`/`user`,
   `StartPageController.summary`), outside these test groups' reach, as before.
+- *Review 2026-12-02 (consistency after steps 90–97):*
+  - Every page message is now a **notice** (`<p class="notice …" role="status">`). Before, Git, search, the search
+    index, tags, upload, start and error pages each had their own `<p class="refused">` / `done` / `status`. Git
+    gives `notice done` or `notice refused`. The search index gives a plain `notice`, because its outcome is only
+    "started" or a refusal. The other pages give `notice refused`. Tests first: `GitActionsPageTest`,
+    `SearchIndexPageTest`, `SearchPageTest`, `ErrorPagesTest` (and the existing ones on tags, upload and start).
+  - `mizoine.css`: the loose `.refused`, `.done` and `.status` rules are gone (`.status` was unused). Their colours
+    now belong to the blocks: `.badge.done/.refused`, `.notice.done/.refused` and the dialog's `.hint.refused`.
+  - `folder/page.js`: `button` and `iconButton` share one `titledButton`.
+  - Left as it is: the editor's `#status` line and the upload page's list of lines. They report on each file and
+    are not page messages. Button labels were checked across pages: verbs, one name per action.
+  - README, Development: how the pages are built (templates and frame, building blocks in `mizoine.css`, the
+    gallery, widths, tested decision modules versus `page.js`).
+  - Tools: crapper `page.js` all 1–8. dryer: only the four known pairs. mutator: no Java or tested JavaScript
+    module changed, so there was nothing new to mutate. `mvn clean verify` green, with 1263 Java and 166 JavaScript
+    tests.
 
 ### 98. Live check  ☐
 - The gallery and the pages at 360 px, 768 px and 1280 px, light and dark; and on the phone itself: the start page, a folder with description, notes, subfolders and files, its toolbar and forms, the dialogs, the inbox dialog, the editor, Git, search, the upload link page. Keyboard only once through a folder page (focus visible, dialogs closable with Esc).

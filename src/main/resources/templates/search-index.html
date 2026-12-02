@@ -5,7 +5,7 @@
 	<header th:replace="~{fragments/frame :: frame}"></header>
 	<h1 th:text="${repository} ? 'Search index' : 'Search indexes'">Search indexes</h1>
 	<p th:if="${repository}"><a href="/.search/index">All search indexes</a></p>
-	<p th:if="${outcome != null}" class="outcome" role="status" th:text="${outcome}">Reindexing started.</p>
+	<p th:if="${outcome != null}" class="notice" role="status" th:text="${outcome}">Reindexing started.</p>
 	<p th:if="${reports.?[status.code() == 'reindexing' or updating].size() > 0}">Running in the background:
 		<a th:href="${repository} ? @{/{r}/.search/index(r=${repository})} : @{/.search/index}">reload</a> to see how far it is.</p>
 	<table>

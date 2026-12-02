@@ -65,27 +65,28 @@ function icon(name) {
 	return element;
 }
 
-/** Step 91: a button with its icon and its name as label (shown or hidden by the room there is), and tooltip. */
-function button(iconName, label, handler) {
+/** A button with its name as tooltip, showing the given content. */
+function titledButton(label, handler, ...content) {
 	const element = document.createElement('button');
 	element.type = 'button';
 	element.title = label;
-	const text = document.createElement('span');
-	text.className = 'label';
-	text.textContent = label;
-	element.append(icon(iconName), text);
+	element.append(...content);
 	onClick(element, handler);
 	return element;
 }
 
+/** Step 91: a button with its icon and its name as label (shown or hidden by the room there is), and tooltip. */
+function button(iconName, label, handler) {
+	const text = document.createElement('span');
+	text.className = 'label';
+	text.textContent = label;
+	return titledButton(label, handler, icon(iconName), text);
+}
+
 /** Step 91 (D119): a button inside a line of a list: its icon alone, its name for screen readers and as tooltip. */
 function iconButton(iconName, label, handler) {
-	const element = document.createElement('button');
-	element.type = 'button';
+	const element = titledButton(label, handler, icon(iconName));
 	element.setAttribute('aria-label', label);
-	element.title = label;
-	element.append(icon(iconName));
-	onClick(element, handler);
 	return element;
 }
 

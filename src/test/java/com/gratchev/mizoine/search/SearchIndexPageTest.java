@@ -216,7 +216,8 @@ class SearchIndexPageTest {
 		mockMvc.perform(browser.form("/forms/.search/reindex", browser.page("/forms/.search/index")))
 				.andExpect(status().isSeeOther())
 				.andExpect(header().string("Location", "/forms/.search/index"));
-		assertThat(browser.page("/forms/.search/index")).contains("Reindexing started.");
+		// the page's one message area (step 90)
+		assertThat(browser.page("/forms/.search/index")).contains("<p class=\"notice\" role=\"status\">Reindexing started.</p>");
 		indexed("forms");
 
 		// from the page of all repositories, back to it
