@@ -1,7 +1,7 @@
 // The folder page (DEV.md steps 71–73): connects folder.js to the server's folder page. All decisions are in
 // folder.js (tested); this file only shows them. Without JavaScript the page still lists and links everything.
 import { csrfToken } from '../editor/editor.js';
-import { checkNewFileName, editorUrl, FolderActions, renameBy, checkFolderName, reloads, uploadOne, withTag, withoutTag, qrPath, moveFromInbox, describe } from './folder.js';
+import { checkNewFileName, editorUrl, FolderActions, renameCheck, moveCheck, itemHere, dialogState, checkFolderName, reloads, uploadOne, withTag, withoutTag, qrPath, moveFromInbox, describe, whileBusy, opened, tagSearchUrl } from './folder.js';
 
 const MESSAGES = {
 	uploaded: 'uploaded.',
@@ -27,6 +27,27 @@ function message(result) {
 	return (MESSAGES[result.state] ?? MESSAGES.error) + detail;
 }
 
+/** Step 90: the page's one notice: what the last action said; empty, it is not shown. */
+const notice = document.querySelector('p.notice');
+
+function say(text, kind = '') {
+	notice.textContent = text;
+	notice.className = kind ? `notice ${kind}` : 'notice';
+}
+
+/** A form's submit: its button is busy while the handler runs (D131); the page does not leave. */
+function onSubmit(form, handler) {
+	form.addEventListener('submit', event => {
+		event.preventDefault();
+		whileBusy(event.submitter ?? form.querySelector('button[type="submit"]'), handler);
+	});
+}
+
+/** A button's click: the button is busy while the handler runs (D131). */
+function onClick(element, handler) {
+	element.addEventListener('click', () => whileBusy(element, handler));
+}
+
 async function textFormats() {
 	try {
 		const response = await fetch('/ui/editor/text-formats.json');
@@ -34,52 +55,6 @@ async function textFormats() {
 	} catch {
 		return null;
 	}
-}
-
-/** Step 71 (D76): New file, the one way to create a file in the browser; then it opens in the editor. */
-function newFile(form, actions, formats) {
-	const status = form.querySelector('.status');
-	form.addEventListener('submit', async event => {
-		event.preventDefault();
-		const checked = checkNewFileName(form.elements.name.value, formats);
-		if ('error' in checked) {
-			status.textContent = checked.error;
-			return;
-		}
-		const result = await actions.createFile(checked.name);
-		if (result.state === 'created') {
-			window.location.assign(editorUrl(result.url));
-		} else {
-			status.textContent = message(result);
-		}
-	});
-	form.hidden = false;
-}
-
-/**
- * Step 72 (D77): the picked files, one after the other, each with a line saying how it went. A name that exists is
- * replaced only after the user said yes; when all are done, the listing reloads.
- */
-function upload(form, actions) {
-	const input = form.elements.files;
-	const lines = form.querySelector('.uploads');
-	input.addEventListener('change', async () => {
-		lines.replaceChildren();
-		const done = [];
-		for (const file of input.files) {
-			const line = lines.appendChild(document.createElement('li'));
-			line.textContent = `${file.name}: uploading …`;
-			const { name, result } = await uploadOne(actions, file.name, file,
-				checked => window.confirm(`${checked} exists already. Replace it?`));
-			line.textContent = `${name}: ${message(result)}`;
-			done.push(result);
-		}
-		input.value = '';
-		if (done.some(reloads)) {
-			window.location.reload();
-		}
-	});
-	form.hidden = false;
 }
 
 /** An icon (Font Awesome, solid) for a button or menu; hidden from screen readers, which read the label. */
@@ -90,78 +65,279 @@ function icon(name) {
 	return element;
 }
 
-/** A button showing only its icon; its label is its name for screen readers and its tooltip. */
-function button(iconName, label, onClick) {
+/** Step 91: a button with its icon and its name as label (shown or hidden by the room there is), and tooltip. */
+function button(iconName, label, handler) {
+	const element = document.createElement('button');
+	element.type = 'button';
+	element.title = label;
+	const text = document.createElement('span');
+	text.className = 'label';
+	text.textContent = label;
+	element.append(icon(iconName), text);
+	onClick(element, handler);
+	return element;
+}
+
+/** Step 91 (D119): a button inside a line of a list: its icon alone, its name for screen readers and as tooltip. */
+function iconButton(iconName, label, handler) {
 	const element = document.createElement('button');
 	element.type = 'button';
 	element.setAttribute('aria-label', label);
 	element.title = label;
 	element.append(icon(iconName));
-	element.addEventListener('click', onClick);
+	onClick(element, handler);
 	return element;
 }
 
 /**
- * Steps 73, 36c, 36d: Rename (also a path: a move, asked first) and Delete for each file and subfolder, behind one
- * "⋯" (on the phone too); the listing reloads after either.
+ * Step 93 (D126): the page's one dialog: a question about an item, with a field checked while typing where there is
+ * one. OK runs the action (busy); a refusal is said in the dialog, which stays open; Esc or Cancel closes it, and the
+ * focus goes back where it was.
+ * @param check what the field says while typing: {error} (OK disabled), {unchanged} (OK disabled), or {hint}
+ * @param run the action with the field's value; a text it returns is a refusal
  */
-function renameAndDelete(item, actions, folderUrl, folder) {
-	const name = folder ? item.dataset.folder : item.dataset.file;
-	const status = document.createElement('span');
-	status.className = 'status';
-	status.setAttribute('role', 'status');
-	const done = result => {
-		if (reloads(result)) {
-			window.location.reload();
-		} else {
-			status.textContent = message(result);
+function ask(question) {
+	const { value = null, check, run, onClose } = question;
+	const dialog = document.getElementById('ask');
+	const { form, field, hint, go } = fill(dialog, question);
+	const back = document.activeElement;
+	const tell = (said, kind) => {
+		hint.textContent = said;
+		hint.className = `hint ${kind}`;
+	};
+	const show = () => {
+		const state = dialogState(value === null ? {} : check(field.value));
+		tell(state.text, state.refused ? 'refused' : '');
+		go.disabled = !state.ready;
+	};
+	field.oninput = show;
+	form.onsubmit = event => {
+		event.preventDefault();
+		whileBusy(go, async () => {
+			const refused = await run(field.value);
+			if (refused) {
+				tell(refused, 'refused');
+			}
+		}).then(show);
+	};
+	dialog.onclose = () => {
+		onClose?.();
+		back?.focus();
+	};
+	show();
+	dialog.showModal();
+	if (value !== null) {
+		field.focus();
+		field.select();
+	}
+}
+
+/** Step 93: the dialog's words for one question: heading, text, the field (or none), and its OK button. */
+function fill(dialog, { heading, text = '', value = null, ok, okIcon, danger = false }) {
+	const form = dialog.querySelector('form');
+	const field = form.elements.value;
+	const go = form.querySelector('button[type="submit"]');
+	dialog.querySelector('h2').textContent = heading;
+	dialog.querySelector('.text').textContent = text;
+	field.hidden = value === null;
+	field.value = value ?? '';
+	go.querySelector('.label').textContent = ok;
+	go.querySelector('i').className = `fa-solid ${okIcon}`;
+	go.title = ok;
+	go.classList.toggle('danger', danger);
+	dialog.querySelector('.cancel').onclick = () => dialog.close();
+	return { form, field, hint: dialog.querySelector('.hint'), go };
+}
+
+/** Step 93: after a change the page reloads at the changed item (its name as fragment), when it is still here. */
+function reloadAt(name) {
+	window.location.hash = name ? encodeURIComponent(name) : '';
+	window.location.reload();
+}
+
+/** Step 93: the item the page was reloaded at, scrolled to and briefly marked. */
+function showChanged() {
+	const name = decodeURIComponent(window.location.hash.slice(1));
+	const item = [...document.querySelectorAll('[data-file], [data-folder]')]
+		.find(element => (element.dataset.file ?? element.dataset.folder) === name);
+	if (name && item) {
+		item.classList.add('changed');
+		item.scrollIntoView({ block: 'center' });
+	}
+}
+
+/**
+ * Step 92 (D120): the toolbar's actions that have a form: it opens under the bar, one at a time, a second click
+ * closes it. What an opened form needs first (the inbox's items, an upload link) is fetched while its action is busy.
+ * @returns a way to set what happens when a form opens
+ */
+function panels(toolbar) {
+	const openers = [...toolbar.querySelectorAll('[data-opens]')];
+	const onOpen = new Map();
+	let current = null;
+	for (const opener of openers) {
+		opener.setAttribute('aria-controls', opener.dataset.opens);
+		opener.setAttribute('aria-expanded', 'false');
+		onClick(opener, async () => {
+			current = opened(current, opener.dataset.opens);
+			for (const other of openers) {
+				const open = other.dataset.opens === current;
+				other.setAttribute('aria-expanded', String(open));
+				document.getElementById(other.dataset.opens).hidden = !open;
+			}
+			say('');
+			if (current) {
+				const panel = document.getElementById(current);
+				await onOpen.get(current)?.();
+				panel.querySelector('input:not([type="checkbox"])')?.focus();
+			}
+		});
+	}
+	return { onOpen: (id, handler) => onOpen.set(id, handler) };
+}
+
+/** Step 71 (D76): New file, the one way to create a file in the browser; then it opens in the editor. */
+function newFile(form, actions, formats, opener) {
+	onSubmit(form, async () => {
+		const checked = checkNewFileName(form.elements.name.value, formats);
+		if ('error' in checked) {
+			say(checked.error, 'refused');
+			return;
 		}
+		const result = await actions.createFile(checked.name);
+		if (result.state === 'created') {
+			window.location.assign(editorUrl(result.url));
+		} else {
+			say(message(result), 'refused');
+		}
+	});
+	opener.hidden = false;
+}
+
+/** Step 93: whether to replace the file of that name, asked in the dialog (danger: the file there is lost). */
+function replaceAsked(name) {
+	return new Promise(answer => ask({
+		heading: `Replace ${name}?`,
+		text: 'A file of that name is here already; it would be replaced by the one picked.',
+		ok: 'Replace',
+		okIcon: 'fa-file-arrow-up',
+		danger: true,
+		run: async () => {
+			answer(true);
+			document.getElementById('ask').close();
+		},
+		onClose: () => answer(false),
+	}));
+}
+
+/**
+ * Step 72 (D77): Upload opens the file picker at once; the picked files go one after the other, each with a line
+ * saying how it went. A name that exists is replaced only after the user said yes; when all are done, the listing
+ * reloads.
+ */
+function upload(form, actions, opener) {
+	const input = form.elements.files;
+	const lines = form.querySelector('.uploads');
+	opener.addEventListener('click', () => input.click());
+	input.addEventListener('change', async () => {
+		lines.replaceChildren();
+		form.hidden = false;
+		const done = [];
+		for (const file of input.files) {
+			const line = lines.appendChild(document.createElement('li'));
+			line.textContent = `${file.name}: uploading …`;
+			const { name, result } = await uploadOne(actions, file.name, file, replaceAsked);
+			line.textContent = `${name}: ${message(result)}`;
+			done.push({ name, result });
+		}
+		input.value = '';
+		if (done.some(({ result }) => reloads(result))) {
+			reloadAt(done.length === 1 ? done[0].name : '');
+		}
+	});
+}
+
+/**
+ * Steps 73, 36c, 36d, 93: Rename, Move and Delete for each file and subfolder, behind one "⋯" (on the phone too),
+ * each in the page's dialog; the page reloads at the item after a change.
+ */
+function itemActions(item, actions, folderUrl, folder) {
+	const name = folder ? item.dataset.folder : item.dataset.file;
+	const shown = name + (folder ? '/' : '');
+	const moveTo = async destination => {
+		const result = await actions.rename(name, destination, folder);
+		if (reloads(result)) {
+			reloadAt(itemHere(folderUrl, destination));
+			return '';
+		}
+		return message(result);
 	};
 	const menu = document.createElement('details');
 	menu.className = 'actions';
 	const summary = menu.appendChild(document.createElement('summary'));
 	summary.append(icon('fa-ellipsis'));
-	summary.setAttribute('aria-label', `Actions for ${name}`);
+	summary.setAttribute('aria-label', `Actions for ${shown}`);
 	summary.title = 'Actions';
-	menu.append(button('fa-pen', 'Rename', async () => {
-		const result = await renameBy(actions, folderUrl, name,
-			window.prompt(`New name for ${name}, or a path to move it:`, name), folder, label => window.confirm(`Move to ${label}?`));
-		if (result) {
-			done(result);
-		}
-	}), ' ', button('fa-trash-can', 'Delete', async () => {
-		if (window.confirm(`Delete ${name}${folder ? '/' : ''}?`)) {
-			done(await actions.remove(name, folder));
-		}
-	}));
+	const closing = handler => async () => {
+		menu.open = false;
+		handler();
+	};
+	menu.append(button('fa-pen', 'Rename', closing(() => ask({
+		heading: `Rename ${shown}`,
+		value: name,
+		check: typed => renameCheck(folderUrl, name, typed, folder),
+		ok: 'Rename',
+		okIcon: 'fa-pen',
+		run: typed => moveTo(renameCheck(folderUrl, name, typed, folder).destination),
+	}))), button('fa-folder-tree', 'Move', closing(() => ask({
+		heading: `Move ${shown}`,
+		text: 'Where to: a path from this folder (../ goes up), or from the repository\'s top with /.',
+		value: name,
+		check: typed => moveCheck(folderUrl, name, typed, folder),
+		ok: 'Move',
+		okIcon: 'fa-folder-tree',
+		run: typed => moveTo(moveCheck(folderUrl, name, typed, folder).destination),
+	}))), button('fa-trash-can', 'Delete', closing(() => ask({
+		heading: `Delete ${shown}?`,
+		text: folder ? 'Only an empty folder is deleted.' : 'The file is deleted; Git still has it if it was committed.',
+		ok: 'Delete',
+		okIcon: 'fa-trash-can',
+		danger: true,
+		run: async () => {
+			const result = await actions.remove(name, folder);
+			if (reloads(result)) {
+				reloadAt('');
+				return '';
+			}
+			return message(result);
+		},
+	}))));
 	// a preview (steps 84–85): in its title line, not after its text
-	(item.querySelector(':scope > .title') ?? item).append(' ', menu, ' ', status);
+	(item.querySelector(':scope > .title') ?? item).append(' ', menu);
 }
 
 /** Step 83 (D115): a folder without description gets its README.md, created only if none exists, in the editor. */
 function addDescription(button, actions) {
-	const status = button.parentElement.querySelector('.status');
-	button.addEventListener('click', async () => {
+	onClick(button, async () => {
 		const result = await actions.createFile('README.md');
 		if (result.state === 'created') {
 			window.location.assign(editorUrl(result.url));
 		} else {
-			status.textContent = message(result);
+			say(message(result), 'refused');
 		}
 	});
-	button.hidden = false;
 }
 
 /**
- * Step 36f (D94): the folder's tags, each removable, one field to add (suggestions from the tags in use); every
- * change is saved at once with the version read, so a change elsewhere is never overwritten.
+ * Step 36f (D94), step 92: the folder's tags under the heading, each a link to its search with its ×; the form under
+ * the toolbar adds one (suggestions from the tags in use). Every change is saved at once with the version read, so
+ * a change elsewhere is never overwritten.
+ * @returns whether the tags could be loaded (else they cannot be changed here)
  */
-async function tags(form, actions) {
-	const list = form.querySelector('.tag-list');
-	const status = form.querySelector('.status');
+async function tags(shown, form, actions) {
 	const loaded = await actions.loadTags();
 	if (loaded.state !== 'loaded') {
-		return;
+		return false;
 	}
 	let current = { tags: loaded.tags, version: loaded.version };
 	const save = async next => {
@@ -172,37 +348,42 @@ async function tags(form, actions) {
 		const saved = await actions.saveTags(next, current.version);
 		if (saved.state === 'saved') {
 			current = saved;
-			status.textContent = '';
+			say('');
 			show();
 		} else {
-			status.textContent = message(saved);
+			say(message(saved), 'refused');
 		}
 	};
-	const show = () => list.replaceChildren(...current.tags.map(tag => {
-		const chip = document.createElement('span');
-		chip.className = 'tag';
-		chip.append(tag, ' ', button('fa-xmark', `Remove tag ${tag}`, () => save(withoutTag(current.tags, tag))));
-		return chip;
-	}));
-	form.addEventListener('submit', async event => {
-		event.preventDefault();
+	const show = () => {
+		shown.replaceChildren('Tags: ', ...current.tags.flatMap(tag => {
+			const link = document.createElement('a');
+			link.className = 'tag';
+			link.href = tagSearchUrl(shown.dataset.search, tag);
+			link.textContent = tag;
+			return [link, iconButton('fa-xmark', `Remove tag ${tag}`, () => save(withoutTag(current.tags, tag))), ' '];
+		}));
+		shown.hidden = current.tags.length === 0;
+	};
+	onSubmit(form, async () => {
 		await save(withTag(current.tags, form.elements.tag.value));
 		form.elements.tag.value = '';
 	});
 	show();
 	form.querySelector('datalist').replaceChildren(...(await actions.tagsInUse()).map(tag => new Option(tag)));
-	document.querySelector('p.tags')?.remove();
-	form.hidden = false;
+	return true;
 }
 
-/** Step 36g (D95): an upload link for this folder, as a QR code to scan with the phone, and to copy. */
+/** Step 36g (D95): an upload link for this folder, as a QR code to scan with the phone, and to copy; made on opening. */
 function phoneUpload(section, actions) {
-	const status = section.querySelector('.status');
 	const box = section.querySelector('.link');
-	section.querySelector('button').addEventListener('click', async () => {
+	return async () => {
+		// one link per page: opened again, the same one shows
+		if (!box.hidden) {
+			return;
+		}
 		const link = await actions.createUploadLink();
 		if (link.state !== 'created') {
-			status.textContent = message(link);
+			say(message(link), 'refused');
 			return;
 		}
 		const { qrcode } = await import('../vendor/qrcode.mjs');
@@ -221,46 +402,44 @@ function phoneUpload(section, actions) {
 		section.querySelector('.copy').onclick = () => navigator.clipboard?.writeText(link.url);
 		section.querySelector('.expires').textContent = `Valid until ${new Date(link.expires).toLocaleTimeString()}, `
 			+ 'for up to 10 files; no login needed.';
-		status.textContent = '';
 		box.hidden = false;
-	});
-	section.hidden = false;
+	};
 }
 
 /** Step 36c: New folder; then it opens. */
 function newFolder(form, actions) {
-	const status = form.querySelector('.status');
-	form.addEventListener('submit', async event => {
-		event.preventDefault();
+	onSubmit(form, async () => {
 		const checked = checkFolderName(form.elements.name.value);
 		if ('error' in checked) {
-			status.textContent = checked.error;
+			say(checked.error, 'refused');
 			return;
 		}
 		const result = await actions.createFolder(checked.name);
 		if (result.state === 'created') {
 			window.location.assign(result.url);
 		} else {
-			status.textContent = result.state === 'exists' ? 'A folder or file of that name exists already.' : message(result);
+			say(result.state === 'exists' ? 'A folder or file of that name exists already.' : message(result), 'refused');
 		}
 	});
-	form.hidden = false;
 }
 
 /**
- * Step 80 (D105–D107): "Move here from inbox": the inbox's items with checkboxes; the selected ones move here, or
- * into a new folder here; one alone may get a new name. Each result is said; then this folder (or the new one) opens.
+ * Step 80 (D105–D107): "From inbox": the inbox's items with checkboxes; the selected ones move here, or into a new
+ * folder here; one alone may get a new name. Each result is said; then this folder (or the new one) opens.
+ * @returns what opening it does: the inbox as it is now
  */
 function fromInbox(section, here, folderUrl, fetchCsrf) {
 	const inbox = new FolderActions(section.dataset.inbox, ...fetchCsrf);
 	const dialog = section.querySelector('.dialog');
-	const status = section.querySelector('.status');
 	const items = dialog.querySelector('.items');
+	const results = dialog.querySelector('.results');
 	const rename = dialog.querySelector('.rename');
+	const all = dialog.querySelector('.select-all');
 	let listed = [];
 	const selected = () => listed.filter((item, index) => items.children[index].querySelector('input').checked);
 	const onChange = () => {
 		const chosen = selected();
+		all.checked = chosen.length === listed.length;
 		rename.hidden = chosen.length !== 1;
 		if (chosen.length === 1) {
 			dialog.elements.rename.value = chosen[0].name;
@@ -270,11 +449,12 @@ function fromInbox(section, here, folderUrl, fetchCsrf) {
 	const load = async () => {
 		const loaded = await inbox.list();
 		if (loaded.state !== 'loaded') {
-			status.textContent = message(loaded);
+			say(message(loaded), 'refused');
+			dialog.hidden = true;
 			return;
 		}
 		if (loaded.items.length === 0) {
-			status.textContent = 'The inbox is empty.';
+			say('The inbox is empty.');
 			dialog.hidden = true;
 			return;
 		}
@@ -291,17 +471,17 @@ function fromInbox(section, here, folderUrl, fetchCsrf) {
 			label.append(' ', item.name + (item.folder ? '/' : ''), ' ', details);
 			return line;
 		}));
-		status.textContent = '';
 		onChange();
 		dialog.hidden = false;
 	};
-	section.querySelector('.open').addEventListener('click', async () => {
-		dialog.querySelector('.results').replaceChildren();
-		await load();
+	// step 95: all at once, as often everything in the inbox belongs to one place
+	all.addEventListener('change', () => {
+		[...items.querySelectorAll('input')].forEach(box => {
+			box.checked = all.checked;
+		});
+		onChange();
 	});
-	dialog.addEventListener('submit', async event => {
-		event.preventDefault();
-		const results = dialog.querySelector('.results');
+	onSubmit(dialog, async () => {
 		const moved = await moveFromInbox(inbox, here, folderUrl, selected(), dialog.elements.folder.value,
 			rename.hidden ? null : dialog.elements.rename.value);
 		if (moved.state !== 'moved') {
@@ -320,30 +500,38 @@ function fromInbox(section, here, folderUrl, fetchCsrf) {
 			await load();
 		}
 	});
-	section.hidden = false;
+	return async () => {
+		results.replaceChildren();
+		await load();
+	};
 }
 
 const form = document.getElementById('new-file');
 if (form) {
 	const fetchCsrf = [(url, options) => fetch(url, options), () => csrfToken(document.cookie)];
 	const actions = new FolderActions(form.dataset.folder, ...fetchCsrf);
-	upload(document.getElementById('upload'), actions);
+	const toolbar = document.querySelector('.toolbar');
+	const opens = id => toolbar.querySelector(`[data-opens="${id}"]`);
+	const forms = panels(toolbar);
+	upload(document.getElementById('upload'), actions, toolbar.querySelector('.upload'));
 	document.querySelectorAll('li[data-file], p.title[data-file]')
-		.forEach(item => renameAndDelete(item, actions, form.dataset.folder, false));
-	document.querySelectorAll('li[data-folder]').forEach(item => renameAndDelete(item, actions, form.dataset.folder, true));
+		.forEach(item => itemActions(item, actions, form.dataset.folder, false));
+	document.querySelectorAll('li[data-folder]').forEach(item => itemActions(item, actions, form.dataset.folder, true));
+	showChanged();
 	newFolder(document.getElementById('new-folder'), actions);
-	tags(document.getElementById('tags'), actions);
-	phoneUpload(document.getElementById('phone-upload'), actions);
+	forms.onOpen('phone-upload', phoneUpload(document.getElementById('phone-upload'), actions));
 	const description = document.getElementById('add-description');
 	if (description) {
 		addDescription(description, actions);
 	}
 	const inbox = document.getElementById('from-inbox');
 	if (inbox) {
-		fromInbox(inbox, actions, form.dataset.folder, fetchCsrf);
+		forms.onOpen('from-inbox', fromInbox(inbox, actions, form.dataset.folder, fetchCsrf));
 	}
+	toolbar.hidden = false;
+	opens('tags').hidden = !await tags(document.querySelector('p.tags'), document.getElementById('tags'), actions);
 	const formats = await textFormats();
 	if (formats) {
-		newFile(form, actions, formats);
+		newFile(form, actions, formats, opens('new-file'));
 	}
 }

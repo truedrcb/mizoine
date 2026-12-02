@@ -12,6 +12,8 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -76,6 +78,9 @@ class FrameTest {
 				.andReturn().getResponse().getContentAsString();
 	}
 
+	private static final String CRUMBS = "<nav class=\"crumbs\" aria-label=\"Where you are\">";
+	private static final Pattern MENU_LINK = Pattern.compile("<a href=\"([^\"]+)\"><i [^>]+></i> ([^<]+)</a>");
+
 	/** The logo (an SVG of the first Mizoine's identicon) and the name, leading to the start page. */
 	private static final String HOME = "<a class=\"home\" href=\"/\"><img class=\"logo\" src=\"/ui/mizoine.svg\" alt=\"\" "
 			+ "width=\"24\" height=\"24\"> Mizoine</a>";
@@ -98,26 +103,27 @@ class FrameTest {
 					.contains("<header class=\"frame\">", HOME)
 					.contains("<span class=\"user\">artem</span>")
 					.contains("<form class=\"logout\" method=\"post\" action=\"/logout\">", "name=\"_csrf\"")
-					.contains("<button type=\"button\" class=\"copy-link\" hidden aria-label=\"Copy link\" title=\"Copy link\">")
+					.contains("<button type=\"button\" class=\"copy-link\" hidden title=\"Copy link\">")
 					.contains("<script type=\"module\" src=\"/ui/frame.js\"></script>");
 		}
 	}
 
 	@Test
 	void breadcrumbsAreTheWayToThePlaceEachALinkEncodedAsItsUrl() throws Exception {
-		assertThat(page(GUEST, "/notes/public/a%20b/plan%20%C3%BC.md")).contains("<nav class=\"crumbs\">"
-				+ "<a href=\"/notes/\">notes</a> / <a href=\"/notes/public/\">public</a> / "
-				+ "<a href=\"/notes/public/a%20b/\">a b</a> / <a href=\"/notes/public/a%20b/plan%20%C3%BC.md\">plan ü.md</a></nav>");
+		// step 94: the "/" between them comes from the stylesheet, which shortens a long way on narrow screens
+		assertThat(page(GUEST, "/notes/public/a%20b/plan%20%C3%BC.md")).contains(CRUMBS
+				+ "<a href=\"/notes/\">notes</a><a href=\"/notes/public/\">public</a>"
+				+ "<a href=\"/notes/public/a%20b/\">a b</a><a href=\"/notes/public/a%20b/plan%20%C3%BC.md\">plan ü.md</a></nav>");
 		// technical pages by their name
-		assertThat(page(ARTEM, "/notes/.search?q=plan")).contains("<a href=\"/notes/\">notes</a> / <a href=\"/notes/.search\">Search</a>");
-		assertThat(page(ARTEM, "/notes/.git/")).contains("<a href=\"/notes/\">notes</a> / <a href=\"/notes/.git/\">Git</a>");
-		assertThat(page(ARTEM, "/notes/.search/index")).contains("<a href=\"/notes/\">notes</a> / <a href=\"/notes/.search\">Search</a>"
-				+ " / <a href=\"/notes/.search/index\">Index</a>");
-		assertThat(page(ARTEM, "/.search/index")).contains("<a href=\"/.search\">Search</a> / <a href=\"/.search/index\">Index</a>");
+		assertThat(page(ARTEM, "/notes/.search?q=plan")).contains("<a href=\"/notes/\">notes</a><a href=\"/notes/.search\">Search</a>");
+		assertThat(page(ARTEM, "/notes/.git/")).contains("<a href=\"/notes/\">notes</a><a href=\"/notes/.git/\">Git</a>");
+		assertThat(page(ARTEM, "/notes/.search/index")).contains("<a href=\"/notes/\">notes</a><a href=\"/notes/.search\">Search</a>"
+				+ "<a href=\"/notes/.search/index\">Index</a>");
+		assertThat(page(ARTEM, "/.search/index")).contains("<a href=\"/.search\">Search</a><a href=\"/.search/index\">Index</a>");
 		// a folder named like a technical page is a folder
 		assertThat(page(GUEST, "/notes/public/index/")).contains("<a href=\"/notes/public/index/\">index</a></nav>");
 		// the start page has no place
-		assertThat(page(ARTEM, "/")).contains("<nav class=\"crumbs\"></nav>");
+		assertThat(page(ARTEM, "/")).contains(CRUMBS + "</nav>");
 	}
 
 	@Test
@@ -128,9 +134,50 @@ class FrameTest {
 
 	@Test
 	void theGitLinkWithTheNumberOfChangesOnlyWithGitAccess() throws Exception {
-		assertThat(page(ARTEM, "/notes/public/")).contains("<a class=\"git\" href=\"/notes/.git/\"><i class=\"fa-solid fa-code-branch\" aria-hidden=\"true\"></i> Git (2)</a>");
+		// step 94 (D122): the number as a badge, so that on a phone the icon and the number suffice
+		assertThat(page(ARTEM, "/notes/public/")).contains("<a class=\"git\" href=\"/notes/.git/\" title=\"Git: 2 changes\">"
+				+ "<i class=\"fa-solid fa-code-branch\" aria-hidden=\"true\"></i><span class=\"label\">Git</span> <span class=\"badge\">2</span></a>");
 		assertThat(page(GUEST, "/notes/public/")).doesNotContain("class=\"git\"");
-		assertThat(page(ARTEM, "/")).doesNotContain("class=\"git\"");
+		// the start page's frame (its cards show each repository's Git link, step 97)
+		final String start = page(ARTEM, "/");
+		assertThat(start.substring(0, start.indexOf("</header>"))).doesNotContain("class=\"git\"");
+	}
+
+	/** Step 94: the frame's parts in one order, so that the stylesheet can lay them out by width (D122). */
+	@Test
+	void thePartsOfTheFrameInOrder() throws Exception {
+		final String page = page(ARTEM, "/notes/public/");
+		final List<String> parts = List.of("class=\"home\"", "class=\"crumbs\"", "class=\"search\"",
+				"class=\"git\"", "class=\"menu\"", "class=\"copy-link\"", "class=\"user\"", "class=\"logout\"");
+
+		assertThat(parts.stream().map(page::indexOf).toList()).allSatisfy(index -> assertThat(index).isNotNegative())
+				.isSorted();
+	}
+
+	/** Step 94 (D125): one menu with the repository's pages, only those the user may use. */
+	@Test
+	void theRepositoryMenuLinksItsPagesTheUserMayUse() throws Exception {
+		assertThat(menu(page(ARTEM, "/notes/public/"))).containsExactly("/notes/.search Search", "/notes/.tags/ Tags",
+				"/notes/.git/ Git", "/notes/.search/index Search index");
+		// no Git access
+		assertThat(menu(page(GUEST, "/notes/public/"))).containsExactly("/notes/.search Search", "/notes/.tags/ Tags",
+				"/notes/.search/index Search index");
+		// no repository: no menu
+		assertThat(page(ARTEM, "/")).doesNotContain("class=\"menu\"");
+	}
+
+	@Test
+	void logOutNamesTheUserInItsTooltip() throws Exception {
+		assertThat(page(GUEST, "/")).contains("<button type=\"submit\" title=\"Log out guest\"><i class=\"fa-solid "
+				+ "fa-right-from-bracket\" aria-hidden=\"true\"></i><span class=\"label\">Log out</span></button>");
+	}
+
+	/** The links of the repository menu: their URL and text. */
+	private static List<String> menu(final String page) {
+		final int start = page.indexOf("<details class=\"menu\">");
+		assertThat(start).as("the menu").isNotNegative();
+		return MENU_LINK.matcher(page.substring(start, page.indexOf("</details>", start))).results()
+				.map(link -> link.group(1) + " " + link.group(2)).toList();
 	}
 
 	@Test

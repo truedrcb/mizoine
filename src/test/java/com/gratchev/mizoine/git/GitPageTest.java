@@ -101,7 +101,7 @@ class GitPageTest {
 		// step 36a (D90): in the frame, on every page of the repository, not only its root
 		for (final String page : new String[] {"/tree/", "/tree/public/"}) {
 			mockMvc.perform(get(page).with(loggedInAs(ARTEM)).accept(MediaType.TEXT_HTML))
-					.andExpect(content().string(containsString("<a class=\"git\" href=\"/tree/.git/\">")));
+					.andExpect(content().string(containsString("<a class=\"git\" href=\"/tree/.git/\"")));
 			mockMvc.perform(get(page).with(loggedInAs(GUEST)).accept(MediaType.TEXT_HTML))
 					.andExpect(content().string(not(containsString(".git"))));
 		}

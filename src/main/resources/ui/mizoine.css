@@ -13,6 +13,17 @@
 	--accent: #e7f0fb;
 	--refused: #a4231b;
 	--done: #1d6b2b;
+	--primary: #0b5cad;
+	--on-primary: #ffffff;
+	/* step 90: one scale of spaces and type sizes, used everywhere */
+	--space-1: 0.25em;
+	--space-2: 0.5em;
+	--space-3: 1em;
+	--space-4: 1.5em;
+	--text-small: 0.875em;
+	--text-large: 1.25em;
+	--radius: 0.4em;
+	--control: 2.2em;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,6 +37,8 @@
 		--accent: #1f2c3d;
 		--refused: #ff8a80;
 		--done: #8bd69a;
+		--primary: #7ab4f5;
+		--on-primary: #10161f;
 	}
 }
 
@@ -47,34 +60,98 @@ table { border-collapse: collapse; }
 th, td { border: 1px solid var(--line); padding: 0.2em 0.5em; }
 nav { display: flex; gap: 1em; flex-wrap: wrap; }
 
-/* buttons and fields large enough to tap; a button shows its icon (Font Awesome), its name is its tooltip */
+/* step 90: buttons in three kinds: default, primary (the main action of a bar), danger (Delete); a link that is an
+   action of the page (Edit, Raw) looks the same (a.button) */
 button, input, select, textarea { font: inherit; color: inherit; }
-button {
-	min-height: 2.2em;
-	padding: 0.2em 0.8em;
+button, a.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2);
+	min-height: var(--control);
+	padding: var(--space-1) 0.8em;
 	border: 1px solid var(--line);
-	border-radius: 0.4em;
+	border-radius: var(--radius);
 	background: var(--surface);
+	color: inherit;
+	text-decoration: none;
+	box-sizing: border-box;
 	cursor: pointer;
 }
-button:has(> i:only-child) { min-width: 2.4em; }
-a.edit { text-decoration: none; padding: 0 0.3em; }
-input[type="search"], input[name="name"], input[name="tag"], input[name="rename"], input[name="folder"] {
-	min-height: 2.2em;
-	padding: 0.2em 0.5em;
+button:has(> i:only-child) { min-width: 2.4em; padding: var(--space-1) var(--space-2); }
+button.primary, a.button.primary { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+button.danger { border-color: var(--refused); color: var(--refused); }
+button.danger.primary { background: var(--refused); color: var(--background); }
+button:disabled { cursor: default; opacity: 0.6; }
+/* busy (D131): its request runs; the icon turns, a second click does nothing (the button is disabled) */
+button.busy { cursor: progress; }
+button.busy > i { animation: busy 1s linear infinite; }
+@keyframes busy { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { button.busy > i { animation: none; } }
+/* a button's name beside its icon; where its bar has no room it hides (below) */
+.label { white-space: nowrap; }
+a.edit { text-decoration: none; padding: 0 var(--space-1); }
+input[type="search"], input[type="text"], input[name="name"], input[name="tag"], input[name="rename"], input[name="folder"] {
+	min-height: var(--control);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--line);
-	border-radius: 0.4em;
+	border-radius: var(--radius);
 	background: var(--background);
+	box-sizing: border-box;
+}
+/* a visible keyboard focus on everything that takes it, the "⋯" summary too */
+:focus-visible, summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* step 90: a toolbar: a row of buttons that wraps; step 92: one under the heading of every page */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
+.toolbar form { display: contents; }
+/*
+ * step 91 (D117, D118): a bar decides by its own width (container query), not the window's: when narrow, only the
+ * primary action keeps its word; the others show their icon, their name still read by screen readers and in the
+ * tooltip. A bar in a table cell takes the room its words need (a container there would have no width of its own).
+ */
+.toolbar, header.frame { container-type: inline-size; }
+td .toolbar { container-type: normal; }
+@container (max-width: 36em) {
+	:is(button, a.button):not(.primary) > .label, header.frame :is(a, summary) > .label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
 }
 
-/* 36a: the frame of every page */
+/* step 90: a card: the preview of a note or a folder */
+.card { padding: var(--space-2) 0.6em; border: 1px solid var(--line); border-radius: var(--radius); background: var(--background); }
+
+/* step 90: a badge: a count or a state */
+.badge {
+	display: inline-block;
+	min-width: 1.4em;
+	padding: 0 var(--space-2);
+	border-radius: 1em;
+	background: var(--accent);
+	font-size: var(--text-small);
+	text-align: center;
+}
+.badge.done { background: none; border: 1px solid var(--done); }
+.badge.refused { background: none; border: 1px solid var(--refused); }
+
+/* step 90: a notice: the one message area of a page (role="status"), success or refused */
+.notice { margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--line); background: var(--surface); }
+.notice:empty { display: none; }
+.notice.done { border-left-color: var(--done); }
+.notice.refused { border-left-color: var(--refused); }
+
+/* 36a: the frame of every page; step 94 (D122): one line where there is room, on a phone two */
 header.frame {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5em 1em;
-	margin: 0 -1em 1em;
-	padding: 0.5em 1em;
+	gap: var(--space-2) var(--space-3);
+	margin: 0 -1em var(--space-3);
+	padding: var(--space-2) 1em;
 	border-bottom: 1px solid var(--line);
 	background: var(--surface);
 }
@@ -82,23 +159,72 @@ header.frame .home { display: inline-flex; align-items: center; gap: 0.35em; fon
 /* the logo: the first Mizoine's identicon as SVG (ui/mizoine.svg), its own green in light and dark */
 header.frame .logo { width: 1.6em; height: 1.6em; }
 header.frame .crumbs { flex: 1 1 12em; gap: 0; overflow-wrap: anywhere; }
-header.frame .search { display: flex; gap: 0.3em; }
-header.frame .search input { width: 10em; }
+/* the "/" between the steps, not part of their links */
+header.frame .crumbs a + a::before {
+	content: "/";
+	display: inline-block;
+	margin: 0 0.35em;
+	color: var(--muted);
+}
+header.frame .search { display: flex; flex: 1 1 10em; max-width: 24em; gap: var(--space-1); }
+header.frame .search input { flex: 1; min-width: 0; }
+header.frame .inbox, header.frame .git { display: inline-flex; align-items: center; gap: var(--space-1); text-decoration: none; }
 header.frame .user { color: var(--muted); }
 header.frame form { margin: 0; }
+/* step 94 (D125): the repository's menu, opening below its button */
+details.menu { position: relative; }
+details.menu > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-height: var(--control);
+	padding: var(--space-1) var(--space-2);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	list-style: none;
+	cursor: pointer;
+}
+details.menu > summary::-webkit-details-marker { display: none; }
+details.menu > ul {
+	position: absolute;
+	right: 0;
+	z-index: 1;
+	min-width: 12em;
+	margin: var(--space-1) 0 0;
+	padding: var(--space-1) 0;
+	list-style: none;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--background);
+}
+details.menu > ul a { display: block; padding: var(--space-2) var(--space-3); text-decoration: none; }
+details.menu > ul a:hover { background: var(--surface); }
+/* a phone: logo and breadcrumbs on the first line, the middle steps of a long way as "…"; then search and icons */
+@media (max-width: 40em) {
+	header.frame .crumbs { flex-basis: calc(100% - 9em); }
+	header.frame .crumbs a:not(:first-child):not(:nth-last-child(-n+2)) { display: none; }
+	header.frame .crumbs a:first-child:nth-last-child(n+4)::after {
+		content: "/ …";
+		display: inline-block;
+		margin-left: 0.35em;
+		color: var(--muted);
+	}
+	header.frame .search { max-width: none; }
+	header.frame .user { display: none; }
+}
 
 .refused { color: var(--refused); }
 .done { color: var(--done); }
 .status { color: var(--muted); }
 
-/* 36e: the listing: a compact line per entry, the actions behind "⋯" */
+/* 36e: the listing: the actions behind "⋯" */
 ul { padding-left: 1.2em; }
 li { margin: 0.2em 0; }
 .details { color: var(--muted); }
 details.actions { display: inline-block; }
 details.actions summary { display: inline-block; cursor: pointer; padding: 0 0.5em; list-style: none; }
 details.actions summary::-webkit-details-marker { display: none; }
-details.actions[open] { display: block; margin: 0.3em 0 0.3em 1em; }
+details.actions[open] { display: block; flex-basis: 100%; margin: 0.3em 0 0.3em 1em; }
 
 /* 36f: tags */
 .tag {
@@ -110,8 +236,22 @@ details.actions[open] { display: block; margin: 0.3em 0 0.3em 1em; }
 }
 .tag button { min-height: auto; padding: 0 0.3em; border: none; background: none; }
 
-/* the folder page's forms (new folder, new file, upload, tags, phone upload) */
-#new-folder, #new-file, #upload, #tags, #phone-upload, #from-inbox { margin: 0.8em 0; }
+/* step 92: the folder page's forms open under its toolbar, one at a time */
+#new-folder, #new-file, #upload, #tags, #phone-upload, #from-inbox {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+	margin: 0 0 var(--space-3);
+}
+#from-inbox, #phone-upload, #upload { display: block; }
+/* Upload opens the picker at once: the field itself is not shown */
+#upload input[type="file"] { display: none; }
+/* D130: "Upload from phone" only for a computer: a fine pointer and medium width; on a phone Upload opens the camera */
+@media (pointer: coarse), (hover: none), (max-width: 40em) {
+	.toolbar .phone-upload { display: none; }
+}
+.tags .tag + button { min-height: auto; min-width: auto; padding: 0 var(--space-1); border: none; background: none; }
 
 /* step 80: "Move here from inbox": one item per line, the whole line a tap target */
 #from-inbox .items { list-style: none; padding-left: 0; }
@@ -122,13 +262,59 @@ details.actions[open] { display: block; margin: 0.3em 0 0.3em 1em; }
 #phone-upload .url { overflow-wrap: anywhere; }
 
 /* steps 83–86: the default layout: the description, then previews of notes and subfolders, then the other files */
-.description { margin: 1em 0; padding-bottom: 0.5em; border-bottom: 1px solid var(--line); }
+.description { margin: var(--space-3) 0; padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); }
 .description > .title, ul.notes .title, ul.folders .title { margin: 0; color: var(--muted); }
 ul.notes, ul.folders { list-style: none; padding-left: 0; }
-ul.notes > li, ul.folders > li { margin: 0.8em 0; padding: 0.4em 0.6em; border-left: 3px solid var(--line); }
+ul.notes > li, ul.folders > li { margin: var(--space-3) 0; }
 ul.folders .title strong { color: var(--text); }
 .excerpt > :first-child { margin-top: 0.3em; }
 .excerpt > :last-child { margin-bottom: 0; }
 .excerpt h1, .excerpt h2, .excerpt h3 { font-size: 1.1em; }
 .excerpt img { max-width: 100%; max-height: 12em; }
-a.more { text-decoration: none; }
+/* step 95 (D129): the icon of each entry's kind */
+.title > i, ul.files > li > i { width: 1.2em; color: var(--muted); text-align: center; }
+/* step 95: a card opens as a whole (its name's link covers it); its other links and actions stay on top */
+.card { position: relative; }
+.card > .title > a:first-of-type::after { content: ""; position: absolute; inset: 0; }
+.card .excerpt a, .card a.edit, .card a.more, .card details, .card .tag { position: relative; z-index: 1; }
+a.more { display: inline-block; margin-top: var(--space-1); }
+/* the other files: a line each; on a phone the details on a second line, "⋯" at the end of the first */
+ul.files { list-style: none; padding-left: 0; }
+ul.files > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); padding: var(--space-1) 0; border-bottom: 1px solid var(--line); }
+ul.files > li > a:not(.edit) { overflow-wrap: anywhere; }
+ul.files > li > .details { margin-left: auto; }
+@media (max-width: 40em) {
+	ul.files > li > .details { order: 1; flex-basis: 100%; margin-left: 1.7em; }
+}
+/* step 95 (D121): wide screens: the previews side by side, the description one reading column */
+@media (min-width: 64em) {
+	body { max-width: 80em; }
+	ul.notes, ul.folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(18em, 1fr)); gap: var(--space-3); }
+	ul.notes > li, ul.folders > li { margin: 0; }
+	.description, main { max-width: 45em; }
+}
+
+/* step 97: the start page: search over all repositories first, then each repository as a card */
+.search-all { display: flex; gap: var(--space-2); margin: var(--space-3) 0; }
+.search-all input { flex: 1; min-width: 0; max-width: 32em; }
+ul.repositories { display: grid; grid-template-columns: repeat(auto-fill, minmax(16em, 1fr)); gap: var(--space-3); padding: 0; list-style: none; }
+ul.repositories .badges { display: flex; gap: var(--space-3); margin: var(--space-2) 0 0; }
+ul.repositories .badges a { position: relative; z-index: 1; text-decoration: none; }
+
+/* step 97: the upload link's page: the logo and one large button, the same at every width */
+body.upload-link { max-width: 32em; text-align: center; }
+body.upload-link .brand { margin: var(--space-4) 0 0; }
+body.upload-link .logo { width: 3em; height: 3em; }
+label.choose { position: relative; width: 100%; min-height: 3.5em; font-size: var(--text-large); }
+label.choose:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }
+/* the field itself covers the button, invisible: a tap anywhere on it opens the picker */
+label.choose input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+body.upload-link .uploads { text-align: left; }
+
+/* step 97 (D124): with a finger, everything to tap at least 44 px high */
+@media (pointer: coarse) {
+	button, a.button, summary, input[type="search"], input[type="text"], input[name], ul.files > li, details.menu > ul a {
+		min-height: 44px;
+	}
+	ul.files > li { align-items: center; }
+}

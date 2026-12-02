@@ -60,7 +60,7 @@ class InboxEndToEndTest {
 		}
 		final List<String> steps = new String(node.getInputStream().readAllBytes(), StandardCharsets.UTF_8).lines().toList();
 
-		assertThat(steps).containsExactly("login 302", "inbox /box/inbox/ Inbox (4)",
+		assertThat(steps).containsExactly("login 302", "inbox /box/inbox/ Inbox: 4 items to sort",
 				"list IMG 1.jpg, IMG 2.jpg, IMG 3.jpg, note.md", "receipt /box/projects/Receipt/ renamed, renamed, renamed",
 				"note note.md exists", "done");
 		try (var files = Files.list(REPOSITORIES.path("box/projects/Receipt"))) {

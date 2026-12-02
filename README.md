@@ -176,27 +176,43 @@ files of the user interface); with OAuth also its endpoints for chat apps (`/.we
 Above a granted folder (for `guest` in the example above: `/` and `projects/`) only the way down to it
 is shown, no files.
 
-Every page has the same **top bar**: Mizoine (to the start), the place as links (repository / folder / … / file),
-a search field (this repository, or all on the start page), **Git (n)** with the number of changed files where you
-have Git access, **Copy link** (the page's address, its permalink), your name and **Log out**. Error pages show it
-too, with the way back, and never more than "not found, or no access".
+Every page has the same **top bar**: Mizoine (to the start), the place as links (repository / folder / … / file;
+on a phone the middle steps of a long way shorten to "…"), a search field (this repository, or all on the start
+page), **Inbox** and **Git** with their numbers, **Pages** (the repository's Search, Tags, Git and Search index, those
+you may use), **Copy link** (the page's address, its permalink; on a phone **Share**), your name and **Log out**. On
+a wide screen it is one line; on a phone two, with icons and numbers. Error pages show it too, with the way back,
+and never more than "not found, or no access".
 
-The folder page lists each file with its size and last change. Where you may write, it also has:
+The start page leads with a search over all repositories, then each repository as a card: its description's
+title, Inbox and Git with their numbers, where you may see them.
 
+Each page has its actions in one bar under its heading, the main one first: buttons show their icon and name where
+the bar has room; where it has not (a phone), the main one keeps its name and the others show their icon (hover or
+a screen reader gives the name). A busy button shows a spinner and takes no second click. Dates are shown in your
+time zone, as "2026-11-30 14:05".
+
+The folder page shows its README as description, a preview card of each note and subfolder (side by side on a wide
+screen; a card opens as a whole), then the other files, each with the icon of its kind, its size and last change.
+Its heading is the folder's name; its tags are under it, each leading to its search. Where you may write, it also
+has:
+
+- the bar: **New file** (only names of a known text format, then it opens in the editor), **Upload** (the
+  browser's file picker, several files at once; on the phone camera, gallery, files), **New folder**,
+  **From inbox** (see [Inbox](#inbox)), **Tags** (add one, the tags in use are suggested; remove one with × at the
+  tag), **Add description** (creates README.md) and, on a computer, **Upload from phone** (an upload link for this
+  folder as a QR code: scan it with the phone's camera, choose the photos; no login; 15 minutes, up to 10 files;
+  needs `mizoine.public-url`). An action with a field opens it under the bar, one at a time. Tags are saved at
+  once, never over a change made elsewhere;
 - **Edit** next to each text file (see the editor below);
-- **⋯** next to each file and subfolder: **Rename** and **Delete**. Rename takes a new name, or a path to move it
-  (`archive/plan.md`, `../done/`, or `/inbox/` from the repository root), shown before it is moved; it never
-  overwrites. Delete asks first; a folder only when empty;
-- **New folder**, and **New file** (only names of a known text format, then it opens in the editor);
-- **Upload**: the browser's file picker, several files at once (on the phone: camera, gallery, files). A name
-  that exists is replaced only after you say yes;
-- **Upload from phone**: an upload link for this folder as a QR code: scan it with the phone's camera, choose the
-  photos (no login; 15 minutes, up to 10 files; needs `mizoine.public-url`);
-- the folder's **tags**: remove one with ×, add one (the tags in use are suggested); saved at once, never over a
-  change made elsewhere.
+- **⋯** next to each file and subfolder: **Rename** (a new name), **Move** (a path: `archive/plan.md`, `../done/`,
+  or `/inbox/` from the repository root, shown resolved while you type) and **Delete** (a folder only when empty),
+  each in a dialog that checks what you type; nothing is ever overwritten. An upload of a name that exists replaces
+  it only after you say yes in the same dialog. After a change the page opens at the changed item.
 
-A Markdown page shows its folder's tags, each leading to its search. The actions need JavaScript; without it the
-pages still list and link everything. Light or dark follows the system setting.
+A Markdown page has **Edit** and **Raw** and shows its folder's tags, each leading to its search. The actions need
+JavaScript; without it the pages still list and link everything. Light or dark follows the system setting.
+`/ui/gallery.html` shows each building block of the pages once (buttons, bar, cards, badges, messages), to check the
+look at any width.
 
 ### Files
 
@@ -280,8 +296,7 @@ the browser that loads and saves through the same file API.
 - Highlighting is CodeMirror 6. The bundle in `src/main/resources/ui/vendor/` is built by
   [tools/codemirror/](tools/codemirror/README.md), which also describes how to upgrade its libraries with npm.
 - Icons are Font Awesome Free (solid), served by Mizoine itself from `src/main/resources/ui/vendor/fontawesome/`
-  (`SOURCE.md` there: version and where it comes from). Buttons show only their icon; hover or a screen reader
-  gives the name.
+  (`SOURCE.md` there: version and where it comes from).
 - Line endings and non-ASCII text are kept exactly.
 - Not logged in: "Log in" opens a new tab; your text stays, then press Save again (or Reload, if the file was not
   loaded yet).
@@ -372,8 +387,8 @@ cannot pass on itself (a chat never gives it the bytes of an attached photo):
 
 1. In the chat: "save this receipt in receipts/". The agent calls `create_upload_link`.
 2. It shows the link, e.g. `https://mizoine.example.org/.upload/k3J9…/`.
-3. Open it on the phone, choose or take the photo: it goes straight to the folder. The agent finds it with
-   `list_folder`.
+3. Open it on the phone (the page shows the Mizoine logo and one large **Choose files** button), choose or take the
+   photo: it goes straight to the folder. The agent finds it with `list_folder`.
 
 ```sh
 curl -u alice -X POST -H 'Content-Type: application/json' -d '{}' \
@@ -394,10 +409,10 @@ A folder named `inbox` directly below a repository's root (the name is set by `m
 things land unsorted: photos from the phone, notes an agent stores. It is an ordinary folder with the same access as
 any other. Where a user may write in it:
 
-- The top bar shows **Inbox (n)**, n its subfolders and files, as a link to it.
-- Every other folder page the user may write in has **Move here from inbox**: tick items of the inbox, optionally
-  name a new folder here for them (the photos of one receipt), or with one item ticked give it a new name; each is
-  moved here, never over an existing name (such an item stays in the inbox, said so).
+- The top bar shows **Inbox** with the number of its subfolders and files, as a link to it.
+- Every other folder page the user may write in has **From inbox**: tick items of the inbox (or **Select all**),
+  optionally name a new folder here for them (the photos of one receipt), or with one item ticked give it a new
+  name; each is moved here, never over an existing name (such an item stays in the inbox, said so).
 
 It uses the file API like any client (the inbox's listing, a new folder, one move each); agents sort the same way with
 `list_folder`, `create_folder` and `move`.
@@ -434,9 +449,10 @@ curl -u alice -H 'Content-Type: application/json' -X POST http://127.0.0.1:12013
 curl -u alice -H 'Content-Type: application/json' -X POST http://127.0.0.1:12013/notes/.search/update
 ```
 
-- **In the browser:** "Search indexes" on the start page and "Search index" on the search page lead to the state
-  pages `/.search/index` and `/notes/.search/index`; with the whole repository they have **Update** and
-  **Reindex** buttons. While one runs, reload the page to see how far it is.
+- **In the browser:** "Search index" in the top bar's **Pages** menu and "Search indexes" at the end of the start
+  page lead to the state pages `/notes/.search/index` and `/.search/index`; the state in words ("Up to date", "Out
+  of date", "Not indexed yet", "Being rebuilt"); with the whole repository they have **Update** and **Reindex**
+  buttons. While one runs, reload the page to see how far it is.
 - **The state** (JSON): `status`, `mayReindex` (whether you may reindex and update), `indexedAt` (the last reindexing),
   `updatedAt` (the last change of the index), `newestFile` (the newest file in your folders) and `lastCommit` (with
   Git access). A `newestFile` later than `updatedAt` means: changes are not in the index yet. With the whole

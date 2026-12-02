@@ -85,6 +85,12 @@ class InboxTest {
 		assertThat(page(GUEST, "/box/projects/")).contains(CONTROL);
 	}
 
+	/** Step 95: all items at once, as often everything in the inbox belongs to one place. */
+	@Test
+	void theItemsCanBeSelectedAllAtOnce() throws Exception {
+		assertThat(page(ARTEM, "/box/projects/plan/")).contains("<label><input type=\"checkbox\" class=\"select-all\"> Select all</label>");
+	}
+
 	@Test
 	void notOnTheInboxItselfButOnAFolderOfTheSameNameElsewhere() throws Exception {
 		assertThat(page(ARTEM, "/box/Eingang/")).doesNotContain("id=\"from-inbox\"");
@@ -110,7 +116,9 @@ class InboxTest {
 	@Test
 	void theFrameLinksTheInboxWithItsNumberOfItems() throws Exception {
 		// a subfolder and a file; the inbox's own tags file is no item
-		final String link = "<a class=\"inbox\" href=\"/box/Eingang/\"><i class=\"fa-solid fa-inbox\" aria-hidden=\"true\"></i> Inbox (2)</a>";
+		// step 94 (D122): the number as a badge
+		final String link = "<a class=\"inbox\" href=\"/box/Eingang/\" title=\"Inbox: 2 items to sort\"><i class=\"fa-solid fa-inbox\" "
+				+ "aria-hidden=\"true\"></i><span class=\"label\">Inbox</span> <span class=\"badge\">2</span></a>";
 		assertThat(page(ARTEM, "/box/projects/")).contains(link);
 		assertThat(page(ARTEM, "/box/Eingang/")).contains(link);
 		assertThat(page(GUEST, "/box/")).contains(link);
@@ -122,7 +130,9 @@ class InboxTest {
 		assertThat(page(ARTEM, "/empty/")).doesNotContain("class=\"inbox\"");
 		assertThat(page(GUEST, "/nobox/projects/")).doesNotContain("class=\"inbox\"");
 		assertThat(page(GUEST, "/abovebox/projects/")).doesNotContain("class=\"inbox\"");
-		assertThat(page(ARTEM, "/")).doesNotContain("class=\"inbox\"");
+		// the start page's frame (its cards show each repository's inbox, step 97)
+		final String start = page(ARTEM, "/");
+		assertThat(start.substring(0, start.indexOf("</header>"))).doesNotContain("class=\"inbox\"");
 	}
 
 	@Test

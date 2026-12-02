@@ -4,8 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.Principal;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -55,7 +54,6 @@ class RepositoryController {
 	private static final String EDITOR = "/ui/editor.html?file=";
 	private static final long KB = 1024;
 	/** Step 36e: the last change, to the minute, in the server's time zone. */
-	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
 
 	// HTML and JSON on one URL: documented once, see ApiTexts
 	private static final String SUMMARY = "Folder or file of a repository";
@@ -164,9 +162,11 @@ class RepositoryController {
 			case Target.Folder folder -> {
 				final FolderListing listing = listing(folder);
 				model.addAttribute("listing", listing);
+				// step 96 (D127): the folder's own name, the repository's at its root; the path is in the breadcrumbs
+				model.addAttribute("heading", folder.segments().isEmpty() ? listing.repository() : folder.segments().getLast());
 				// steps 83–86: the default layout
 				model.addAttribute("page", FolderPage.of(folder.config(), folder.access(), folder.segments(), listing,
-						links(listing.folders(), "/"), fileLinks(listing, folder.segments())));
+						folderLinks(listing.folders()), fileLinks(listing, folder.segments())));
 				model.addAttribute("folderUrl", RepositoryUrls.url(listing.repository(), folder.segments(), true));
 				fromInbox(listing, folder.segments(), principal.getName()).ifPresent(url -> model.addAttribute("inbox", url));
 				yield "folder";
@@ -210,10 +210,22 @@ class RepositoryController {
 	 * A link in the HTML page: the name as text, the URL-encoded name as relative link.
 	 *
 	 * @param edit the editor for this file (step 71), or null: only for editable files where the user may write
-	 * @param details size and last change, shown after the name (step 36e), or null
+	 * @param size its size as people read it, shown after the name (step 36e), or null
+	 * @param modified its last change, shown after the size (step 36e; a {@code <time>}, step 96), or null
 	 * @param kind folder, text, picture, pdf or other (step 36e), or null
 	 */
-	record Link(String name, String href, String edit, String details, String kind) {
+	record Link(String name, String href, String edit, String size, Instant modified, String kind) {
+
+		/** Step 95 (D129): the icon of its kind (Font Awesome): a Markdown note apart from other text. */
+		public String icon() {
+			return switch (kind == null ? "other" : kind) {
+				case "folder" -> "fa-folder";
+				case "text" -> MarkdownPage.isMarkdown(name) ? "fa-file-lines" : "fa-file-code";
+				case "picture" -> "fa-file-image";
+				case "pdf" -> "fa-file-pdf";
+				default -> "fa-file";
+			};
+		}
 	}
 
 	private Target target(final String repository, final String path, final Principal principal) {
@@ -265,8 +277,8 @@ class RepositoryController {
 		}
 	}
 
-	private static List<Link> links(final List<String> names, final String suffix) {
-		return names.stream().map(name -> new Link(name, href(name) + suffix, null, null, null)).toList();
+	private static List<Link> folderLinks(final List<String> names) {
+		return names.stream().map(name -> new Link(name, href(name) + "/", null, null, null, "folder")).toList();
 	}
 
 	/** Step 71 (D74): the files, each with its editor where it is editable and the user may write. */
@@ -275,7 +287,7 @@ class RepositoryController {
 			final FolderListing.Entry entry = listing.details().get(name);
 			return new Link(name, href(name), listing.writable() && listing.editable().contains(name)
 					? editor(listing.repository(), RepositoryFiles.child(folder, name)) : null,
-					entry == null ? null : size(entry.size()) + " · " + DATE.format(entry.modified()),
+					entry == null ? null : size(entry.size()), entry == null ? null : entry.modified(),
 					entry == null ? null : entry.kind());
 		}).toList();
 	}

@@ -151,6 +151,19 @@ class UploadLinkPageTest {
 		assertThat(Files.readAllBytes(REPOSITORIES.path("notes/inbox/Foto 1.jpg"))).containsExactly(0xff, 0xd8, 0);
 	}
 
+	/** Step 97: the logo without a way into Mizoine, and one large button to choose the files (the field behind it). */
+	@Test
+	void theLinksPageHasTheLogoAndOneLargeButton() throws Exception {
+		final String page = mockMvc.perform(get(URI.create(link(GUEST, "/notes/inbox/", "{}")))).andReturn().getResponse()
+				.getContentAsString();
+
+		assertThat(page).contains("<img class=\"logo\" src=\"/ui/mizoine.svg\" alt=\"Mizoine\"")
+				.doesNotContain("class=\"home\"", "class=\"frame\"")
+				.contains("<label class=\"button primary choose\"><i class=\"fa-solid fa-camera\" aria-hidden=\"true\"></i>"
+						+ "<span class=\"label\">Choose files</span>")
+				.contains("<input type=\"file\" name=\"files\" multiple=\"multiple\">");
+	}
+
 	@Test
 	void aLinkNeverOverwritesAndNeverReads() throws Exception {
 		final String link = link(GUEST, "/notes/inbox/", "{}");

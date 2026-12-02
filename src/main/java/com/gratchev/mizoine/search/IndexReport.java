@@ -27,4 +27,21 @@ public record IndexReport(String repository,
 		@Schema(description = "Files and folders in the index; only with access to the whole repository") Optional<Long> files,
 		@Schema(description = "What the last reindexing or update could not read; only with access to the whole "
 				+ "repository") Optional<List<String>> unreadable) {
+
+	/** Step 96: the state in words for the pages (the JSON keeps the codes): an index older than a file is out of date. */
+	public String stateWords() {
+		return status == IndexStatus.INDEXED && outOfDate() ? "Out of date" : status.words();
+	}
+
+	/** Step 96: the kind of the state's badge: done when up to date, none while rebuilt, else something to do. */
+	public String stateKind() {
+		if (status == IndexStatus.REINDEXING) {
+			return "";
+		}
+		return status == IndexStatus.INDEXED && !outOfDate() ? "done" : "refused";
+	}
+
+	private boolean outOfDate() {
+		return newestFile.isPresent() && updatedAt.map(changed -> newestFile.get().isAfter(changed)).orElse(true);
+	}
 }

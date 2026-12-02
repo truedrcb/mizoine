@@ -151,19 +151,20 @@ class DocumentPageTest {
 	}
 
 	@Test
-	void linksToTheFolderTheRawFileAndTheEditor() throws Exception {
+	void linksToTheRawFileAndTheEditor() throws Exception {
+		// step 92: the folder is in the breadcrumbs
 		mockMvc.perform(browser("/tree/notes/plan.md"))
-				.andExpect(content().string(containsString("<a href=\"./\">")))
-				.andExpect(content().string(containsString("<a href=\"plan.md?raw\">")))
-				.andExpect(content().string(containsString("<a href=\"/ui/editor.html?file=/tree/notes/plan.md\">")));
+				.andExpect(content().string(containsString("<a href=\"/tree/notes/\">notes</a>")))
+				.andExpect(content().string(containsString("<a class=\"button\" href=\"plan.md?raw\"")))
+				.andExpect(content().string(containsString("<a class=\"button primary\" href=\"/ui/editor.html?file=/tree/notes/plan.md\"")));
 	}
 
 	@Test
 	void specialNamesAreEncodedInTheLinks() throws Exception {
 		// D28: the editor gets the file's URL path, itself encoded once more as a query parameter
 		mockMvc.perform(browser("/tree/notes/a%20b.md"))
-				.andExpect(content().string(containsString("<a href=\"a%20b.md?raw\">")))
-				.andExpect(content().string(containsString("<a href=\"/ui/editor.html?file=/tree/notes/a%2520b.md\">")));
+				.andExpect(content().string(containsString("href=\"a%20b.md?raw\"")))
+				.andExpect(content().string(containsString("href=\"/ui/editor.html?file=/tree/notes/a%2520b.md\"")));
 	}
 
 	// 5. not rendered: too large, not UTF-8 (D21); not shown at all: hidden

@@ -3,9 +3,81 @@
 <head th:replace="~{fragments/head :: head(|Mizoine – ${listing.repository} ${listing.path}|)}"></head>
 <body>
 	<header th:replace="~{fragments/frame :: frame}"></header>
-	<h1><span th:text="${listing.repository}">repository</span> <span th:text="${listing.path}">/</span></h1>
-	<p th:unless="${listing.tags.isEmpty()}" class="tags">Tags:
-		<th:block th:each="tag : ${listing.tags}"><span class="tag" th:text="${tag}">project</span> </th:block></p>
+	<h1 th:text="${heading}">folder</h1>
+	<!-- step 92: the folder's tags at one place, each a link to its search; where the user may write, the script adds
+	     to each its × and shows the place even without tags -->
+	<p th:if="${listing.writable or !listing.tags.isEmpty()}" class="tags" th:data-search="@{/{r}/.search(r=${listing.repository})}"
+		th:hidden="${listing.tags.isEmpty()}">Tags: <th:block th:each="tag, step : ${listing.tags}"><a class="tag" th:href="@{/{r}/.search(r=${listing.repository},q=${'#' + tag})}" th:text="${tag}">project</a><th:block th:unless="${step.last}"> </th:block></th:block></p>
+	<th:block th:if="${listing.writable}">
+		<!-- step 92 (D120): the actions in one bar under the heading, the main one first; shown by the script (without it
+		     nothing here acts); an action with a field opens its form under the bar, one at a time -->
+		<div class="toolbar" hidden>
+			<button type="button" class="primary" data-opens="new-file" hidden title="Create a new text file and edit it"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i><span class="label">New file</span></button>
+			<button type="button" class="upload" title="Upload files from this device"><i class="fa-solid fa-upload" aria-hidden="true"></i><span class="label">Upload</span></button>
+			<button type="button" data-opens="new-folder" title="Create a new folder here"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i><span class="label">New folder</span></button>
+			<button type="button" data-opens="from-inbox" th:if="${inbox}" title="Move items from the inbox into this folder"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span class="label">From inbox</span></button>
+			<button type="button" data-opens="tags" title="Add or remove this folder's tags"><i class="fa-solid fa-tags" aria-hidden="true"></i><span class="label">Tags</span></button>
+			<button type="button" id="add-description" th:if="${page.addDescription}" title="Add a description: creates README.md in this folder"><i class="fa-solid fa-file-pen" aria-hidden="true"></i><span class="label">Add description</span></button>
+			<!-- D130: for a computer (fine pointer, medium width): the phone scans the code; on the phone Upload opens the camera -->
+			<button type="button" class="phone-upload" data-opens="phone-upload" title="Upload from a phone: a link to scan as QR code"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i><span class="label">Upload from phone</span></button>
+		</div>
+		<!-- step 71 (D76): a new file only by this explicit action -->
+		<form id="new-file" hidden th:data-folder="${folderUrl}">
+			<input name="name" aria-label="Name of the new text file" placeholder="name.md" required>
+			<button type="submit" class="primary" title="Create the file and edit it"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i><span class="label">Create</span></button>
+		</form>
+		<!-- step 72 (D77): the browser's file picker, opened by Upload; on the phone it offers the camera and the gallery -->
+		<form id="upload" hidden>
+			<input type="file" name="files" multiple aria-label="Upload">
+			<ul class="uploads" role="status"></ul>
+		</form>
+		<!-- step 36c: a new folder, then it opens -->
+		<form id="new-folder" hidden>
+			<input name="name" aria-label="Name of the new folder" placeholder="folder name" required>
+			<button type="submit" class="primary" title="Create the folder and open it"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i><span class="label">Create</span></button>
+		</form>
+		<!-- step 80 (D105–D107): take items from the repository's inbox into this folder -->
+		<section id="from-inbox" hidden th:if="${inbox}" th:data-inbox="${inbox}">
+			<form class="dialog">
+				<p><label><input type="checkbox" class="select-all"> Select all</label></p>
+				<ul class="items"></ul>
+				<p class="rename" hidden><label>New name <input name="rename" aria-label="New name of the item"></label></p>
+				<p><label>Into a new folder here <input name="folder" aria-label="Name of a new folder for the items" placeholder="optional"></label></p>
+				<button type="submit" class="primary" title="Move the selected items here"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span class="label">Move here</span></button>
+				<ul class="results" role="status"></ul>
+			</form>
+		</section>
+		<!-- step 36f (D94): add a tag to the folder (suggestions from the tags in use); removing is at each tag above -->
+		<form id="tags" hidden>
+			<input name="tag" list="tags-in-use" aria-label="Add a tag" placeholder="add a tag, e.g. status:open">
+			<button type="submit" class="primary" title="Add the tag"><i class="fa-solid fa-tag" aria-hidden="true"></i><span class="label">Add</span></button>
+			<datalist id="tags-in-use"></datalist>
+		</form>
+		<!-- step 36g (D95): an upload link for this folder, to scan with the phone's camera -->
+		<section id="phone-upload" hidden>
+			<div class="link" hidden>
+				<svg class="qr" role="img" aria-label="QR code of the upload link"></svg>
+				<p><a class="url" href="#">link</a> <button type="button" class="copy" title="Copy the link"><i class="fa-solid fa-copy" aria-hidden="true"></i><span class="label">Copy link</span></button></p>
+				<p class="expires"></p>
+			</div>
+		</section>
+		<p class="notice" role="status"></p>
+		<!-- step 93 (D126): the page's one dialog for Rename, Move, Delete and Replace, filled by the script for each;
+		     the field is checked while typing; Esc or Cancel closes it -->
+		<dialog id="ask" aria-labelledby="ask-heading">
+			<form method="dialog">
+				<h2 id="ask-heading">Rename</h2>
+				<p class="text"></p>
+				<input type="text" name="value" aria-labelledby="ask-heading" autocomplete="off">
+				<p class="hint" role="status"></p>
+				<div class="toolbar">
+					<button type="submit" class="primary" title="Go on"><i class="fa-solid fa-check" aria-hidden="true"></i><span class="label">OK</span></button>
+					<button type="button" class="cancel" title="Close without a change"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span class="label">Cancel</span></button>
+				</div>
+			</form>
+		</dialog>
+		<script type="module" src="/ui/folder/page.js"></script>
+	</th:block>
 	<!-- steps 83–86 (BACKLOG §4, the default layout): description, previews of the notes and subfolders, the other files -->
 	<section class="description" th:if="${page.description}">
 		<p class="title" th:data-file="${listing.writable} ? ${page.description.link.name}"><a th:href="${page.description.link.href}" th:text="${page.description.link.name}">README.md</a><th:block
@@ -13,75 +85,27 @@
 		<!-- rendered by MarkdownRenderer: HTML from the file is escaped, unsafe links dropped (D24) -->
 		<div class="markdown" th:utext="${page.description.html}">description</div>
 	</section>
-	<p th:if="${page.addDescription}"><button type="button" id="add-description" hidden aria-label="Add description" title="Add description"><i class="fa-solid fa-file-pen" aria-hidden="true"></i></button> <span class="status" role="status"></span></p>
+	<!-- step 95 (D121, D129): the previews as cards (side by side where there is room), each opening as a whole; the
+	     other files as lines; before each name the icon of its kind -->
 	<ul class="notes" th:unless="${page.notes.isEmpty()}">
-		<li th:each="note : ${page.notes}" th:data-file="${listing.writable} ? ${note.link.name}" class="kind-text"><span class="title"><a th:href="${note.link.href}" th:text="${note.link.name}">note.md</a><th:block
-			th:if="${note.link.details}"> <small class="details" th:text="${note.link.details}">12 KB · 2026-11-30 14:05</small></th:block><th:block
+		<li th:each="note : ${page.notes}" th:data-file="${listing.writable} ? ${note.link.name}" class="card kind-text"><span class="title"><i th:class="|fa-solid ${note.link.icon()}|" aria-hidden="true"></i> <a th:href="${note.link.href}" th:text="${note.link.name}">note.md</a><th:block
+			th:if="${note.link.size}"> <small class="details"><th:block th:text="${note.link.size}">12 KB</th:block> · <time th:replace="~{fragments/time :: time(${note.link.modified})}"></time></small></th:block><th:block
 			th:if="${note.link.edit}"> <a class="edit" th:href="${note.link.edit}" aria-label="Edit" title="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a></th:block></span>
-			<div class="excerpt" th:utext="${note.html}">first lines</div><a class="more" th:if="${note.more}" th:href="${note.link.href}">…</a></li>
+			<div class="excerpt" th:utext="${note.html}">first lines</div><a class="more" th:if="${note.more}" th:href="${note.link.href}">Read on</a></li>
 	</ul>
 	<ul class="folders" th:unless="${page.folders.isEmpty()}">
-		<li th:each="part : ${page.folders}" th:data-folder="${listing.writable} ? ${part.link.name}"><span class="title"><a th:href="${part.link.href}" th:text="${part.link.name}">folder</a><th:block
+		<li th:each="part : ${page.folders}" th:data-folder="${listing.writable} ? ${part.link.name}" class="card"><span class="title"><i th:class="|fa-solid ${part.link.icon()}|" aria-hidden="true"></i> <a th:href="${part.link.href}" th:text="${part.link.name}">folder</a><th:block
 			th:if="${part.title}"> <strong th:text="${part.title}">title</strong></th:block><th:block
 			th:each="tag : ${listing.folderTags.getOrDefault(part.link.name, {})}"> <span class="tag" th:text="${tag}">project</span></th:block></span><th:block
 			th:if="${part.html}">
-			<div class="excerpt" th:utext="${part.html}">first lines</div></th:block><a class="more" th:if="${part.more}" th:href="${part.link.href}">…</a></li>
+			<div class="excerpt" th:utext="${part.html}">first lines</div></th:block><a class="more" th:if="${part.more}" th:href="${part.link.href}">Read on</a></li>
 	</ul>
 	<ul class="files" th:unless="${page.files.isEmpty()}">
-		<li th:each="link : ${page.files}" th:data-file="${listing.writable} ? ${link.name}" th:class="${link.kind} ? |kind-${link.kind}|"><a th:href="${link.href}" th:text="${link.name}">file</a><th:block
-			th:if="${link.details}"> <small class="details" th:text="${link.details}">12 KB · 2026-11-30 14:05</small></th:block><th:block
+		<li th:each="link : ${page.files}" th:data-file="${listing.writable} ? ${link.name}" th:class="${link.kind} ? |kind-${link.kind}|"><i th:class="|fa-solid ${link.icon()}|" aria-hidden="true"></i> <a th:href="${link.href}" th:text="${link.name}">file</a><th:block
+			th:if="${link.size}"> <small class="details"><th:block th:text="${link.size}">12 KB</th:block> · <time th:replace="~{fragments/time :: time(${link.modified})}"></time></small></th:block><th:block
 			th:if="${link.edit}"> <a class="edit" th:href="${link.edit}" aria-label="Edit" title="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a></th:block></li>
 	</ul>
-	<p th:if="${listing.folders.isEmpty() and listing.files.isEmpty()}">Empty folder.</p>
-	<th:block th:if="${listing.writable}">
-		<!-- step 36f (D94): the folder's own tags, changed through ?tags; suggestions from the tags in use -->
-		<form id="tags" hidden>
-			<span class="tag-list"></span>
-			<input name="tag" list="tags-in-use" aria-label="Add a tag" placeholder="add a tag, e.g. status:open">
-			<button type="submit" aria-label="Add tag" title="Add tag"><i class="fa-solid fa-tags" aria-hidden="true"></i></button>
-			<datalist id="tags-in-use"></datalist>
-			<span class="status" role="status"></span>
-		</form>
-		<!-- step 36g (D95): an upload link for this folder, to scan with the phone's camera -->
-		<section id="phone-upload" hidden>
-			<button type="button" aria-label="Upload from phone" title="Upload from phone"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i></button>
-			<div class="link" hidden>
-				<svg class="qr" role="img" aria-label="QR code of the upload link"></svg>
-				<p><a class="url" href="#">link</a> <button type="button" class="copy" aria-label="Copy link" title="Copy link"><i class="fa-solid fa-copy" aria-hidden="true"></i></button></p>
-				<p class="expires"></p>
-			</div>
-			<span class="status" role="status"></span>
-		</section>
-		<!-- step 80 (D105–D107): take items from the repository's inbox into this folder; shown by the script -->
-		<section id="from-inbox" hidden th:if="${inbox}" th:data-inbox="${inbox}">
-			<button type="button" class="open" aria-label="Move here from inbox" title="Move here from inbox"><i class="fa-solid fa-inbox" aria-hidden="true"></i></button>
-			<form class="dialog" hidden>
-				<ul class="items"></ul>
-				<p class="rename" hidden><label>New name <input name="rename" aria-label="New name of the item"></label></p>
-				<p><label>Into a new folder here <input name="folder" aria-label="Name of a new folder for the items" placeholder="optional"></label></p>
-				<button type="submit" aria-label="Move here" title="Move here"><i class="fa-solid fa-file-import" aria-hidden="true"></i></button>
-				<ul class="results" role="status"></ul>
-			</form>
-			<span class="status" role="status"></span>
-		</section>
-		<!-- step 36c: a new folder, then it opens -->
-		<form id="new-folder" hidden>
-			<input name="name" aria-label="Name of the new folder" placeholder="folder name" required>
-			<button type="submit" aria-label="New folder" title="New folder"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i></button>
-			<span class="status" role="status"></span>
-		</form>
-		<!-- step 71 (D76): a new file only by this explicit action; shown by the script, nothing without it -->
-		<form id="new-file" hidden th:data-folder="${folderUrl}">
-			<input name="name" aria-label="Name of the new text file" placeholder="name.md" required>
-			<button type="submit" aria-label="New file" title="New file"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i></button>
-			<span class="status" role="status"></span>
-		</form>
-		<!-- step 72 (D77): the browser's file picker; on the phone it offers the camera and the gallery -->
-		<form id="upload" hidden>
-			<label title="Upload"><i class="fa-solid fa-upload" aria-hidden="true"></i> <input type="file" name="files" multiple aria-label="Upload"></label>
-			<ul class="uploads" role="status"></ul>
-		</form>
-		<script type="module" src="/ui/folder/page.js"></script>
-	</th:block>
+	<!-- step 96: an empty folder says what to do; the actions are in the toolbar under the heading -->
+	<p th:if="${listing.folders.isEmpty() and listing.files.isEmpty()}" class="empty">Nothing here yet<th:block th:if="${listing.writable}">: upload files or create a note</th:block>.</p>
 </body>
 </html>

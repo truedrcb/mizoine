@@ -132,7 +132,7 @@ class SearchPageTest {
 				.andExpect(jsonPath("$.indexes[?(@.repository == 'other')].status", contains("not-indexed")));
 		page(ARTEM, "/.search?q=apples")
 				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("other: not-indexed")));
+				.andExpect(content().string(containsString("other: Not indexed yet")));
 	}
 
 	@Test
@@ -142,7 +142,7 @@ class SearchPageTest {
 				.andExpect(jsonPath("$.indexes[0].status").value("not-indexed"));
 		page(ARTEM, "/other/.search?q=apples")
 				.andExpect(status().isServiceUnavailable())
-				.andExpect(content().string(containsString("other: not-indexed")));
+				.andExpect(content().string(containsString("other: Not indexed yet")));
 	}
 
 	@Test

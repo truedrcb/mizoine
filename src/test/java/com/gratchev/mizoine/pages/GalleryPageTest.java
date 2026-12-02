@@ -1,0 +1,83 @@
+package com.gratchev.mizoine.pages;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+
+/**
+ * Step 90 (D123): the UI's building blocks, named once in {@code mizoine.css}, and a static gallery page that shows
+ * each of them once, for the live check at every width and in both colour schemes.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class GalleryPageTest {
+
+	private static final Pattern CLASS_ATTRIBUTE = Pattern.compile("class=\"([^\"]+)\"");
+
+	private final MockMvc mockMvc;
+
+	GalleryPageTest(@Autowired final MockMvc mockMvc) {
+		this.mockMvc = mockMvc;
+	}
+
+	private MockHttpServletResponse get(final String url) throws Exception {
+		return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url)).andReturn()
+				.getResponse();
+	}
+
+	private String gallery() throws Exception {
+		return get("/ui/gallery.html").getContentAsString(StandardCharsets.UTF_8);
+	}
+
+	private String css() throws Exception {
+		return get("/ui/mizoine.css").getContentAsString(StandardCharsets.UTF_8);
+	}
+
+	@Test
+	void theGalleryIsServedWithoutLogin() throws Exception {
+		final MockHttpServletResponse response = get("/ui/gallery.html");
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		assertThat(response.getContentType()).startsWith("text/html");
+	}
+
+	@Test
+	void theGalleryShowsEveryBuildingBlock() throws Exception {
+		final Set<String> used = classes(gallery());
+
+		assertThat(used).contains("toolbar", "primary", "danger", "card", "badge", "notice", "refused", "done", "busy",
+				"label");
+		assertThat(gallery()).contains("<link rel=\"stylesheet\" href=\"/ui/mizoine.css\">");
+	}
+
+	@Test
+	void theGalleryUsesOnlyClassesThatTheStylesheetDefines() throws Exception {
+		final String css = css();
+
+		assertThat(classes(gallery())).filteredOn(name -> !name.startsWith("fa-"))
+				.allSatisfy(name -> assertThat(css).as(name).containsPattern("\\." + Pattern.quote(name) + "\\b"));
+	}
+
+	@Test
+	void theKeyboardFocusIsVisibleAndTheSizesAreNamedOnce() throws Exception {
+		assertThat(css()).contains(":focus-visible").contains("--space-1:").contains("--space-2:").contains("--text-small:");
+	}
+
+	private static Set<String> classes(final String html) {
+		final Set<String> names = new TreeSet<>();
+		CLASS_ATTRIBUTE.matcher(html).results()
+				.forEach(match -> names.addAll(Arrays.asList(match.group(1).trim().split("\\s+"))));
+		return names;
+	}
+}

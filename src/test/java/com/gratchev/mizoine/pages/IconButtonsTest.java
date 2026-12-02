@@ -32,9 +32,10 @@ import com.gratchev.mizoine.TestRepositories;
 import com.gratchev.mizoine.git.TestGit;
 
 /**
- * Icons instead of text on the buttons (Font Awesome Free, served by Mizoine itself: CSP 'self'). Every button of every
- * page shows exactly one icon and keeps its name for screen readers ({@code aria-label}) and as tooltip
- * ({@code title}); every icon named in the pages and their scripts exists in the served icon font's stylesheet.
+ * Step 88: icons on the buttons (Font Awesome Free, served by Mizoine itself: CSP 'self'); every icon named in the
+ * pages and their scripts exists in the served icon font's stylesheet. Step 91 (D117–D119): every button holds one
+ * icon and its name as a label (the stylesheet shows or hides the label by the room there is), with a tooltip
+ * ({@code title}); only the frame's search button is its icon alone, named by {@code aria-label}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -46,7 +47,12 @@ class IconButtonsTest {
 
 	private static final String ICONS = "/ui/vendor/fontawesome/css/fontawesome.min.css";
 	private static final Pattern BUTTON = Pattern.compile("<button\\b([^>]*)>(.*?)</button>", Pattern.DOTALL);
-	private static final Pattern ICON = Pattern.compile("^\\s*<i class=\"fa-solid (fa-[a-z0-9-]+)\" aria-hidden=\"true\"></i>\\s*$");
+	private static final Pattern ICON = Pattern.compile(
+			"^\\s*<i class=\"fa-solid (fa-[a-z0-9-]+)\" aria-hidden=\"true\"></i>(<span class=\"label\">([^<]+)</span>)?\\s*$");
+	private static final Pattern ARIA_LABEL = Pattern.compile("aria-label=\"([^\"]+)\"");
+	private static final Pattern TITLE = Pattern.compile("title=\"([^\"]+)\"");
+	/** The buttons that are their icon alone: a field beside them says what they do. */
+	private static final Set<String> ICON_ONLY = Set.of("Search");
 	private static final Pattern ICON_NAME = Pattern.compile("\\bfa-(?!solid\\b)[a-z0-9-]+");
 
 	@DynamicPropertySource
@@ -95,21 +101,28 @@ class IconButtonsTest {
 			"/notes/.search/index", "/ui/editor.html");
 
 	@Test
-	void everyButtonIsOneIconWithItsNameForScreenReadersAndAsTooltip() throws Exception {
-		int buttons = 0;
+	void everyButtonIsOneIconWithItsLabelAndATooltip() throws Exception {
+		int labelled = 0;
 		for (final String url : PAGES) {
 			final Matcher button = BUTTON.matcher(page(url));
 			while (button.find()) {
-				buttons++;
 				final String attributes = button.group(1);
-				assertThat(button.group(2)).as("content of a button on %s: %s", url, button.group()).matches(ICON);
-				final Matcher label = Pattern.compile("aria-label=\"([^\"]+)\"").matcher(attributes);
-				assertThat(label.find()).as("aria-label of %s on %s", button.group(), url).isTrue();
-				assertThat(attributes).as("title of %s on %s", button.group(), url).contains("title=\"" + label.group(1) + "\"");
+				final Matcher content = ICON.matcher(button.group(2));
+				assertThat(content.matches()).as("content of a button on %s: %s", url, button.group()).isTrue();
+				assertThat(TITLE.matcher(attributes).find()).as("title of %s on %s", button.group(), url).isTrue();
+				final Matcher ariaLabel = ARIA_LABEL.matcher(attributes);
+				if (content.group(2) == null) {
+					assertThat(ariaLabel.find()).as("aria-label of %s on %s", button.group(), url).isTrue();
+					assertThat(ICON_ONLY).as("icon alone on %s", url).contains(ariaLabel.group(1));
+				} else {
+					labelled++;
+					assertThat(ariaLabel.find()).as("no second name besides the label: %s on %s", button.group(), url)
+							.isFalse();
+				}
 			}
 		}
 		// the folder page alone has more than ten
-		assertThat(buttons).isGreaterThan(25);
+		assertThat(labelled).isGreaterThan(20);
 	}
 
 	@Test

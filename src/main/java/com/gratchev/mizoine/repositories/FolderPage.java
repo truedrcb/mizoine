@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.http.MediaType;
 
 import com.gratchev.mizoine.repositories.RepositoryController.Link;
 
@@ -66,7 +65,7 @@ record FolderPage(Part description, boolean addDescription, List<Part> notes, Li
 	/** Step 84: a Markdown file's first lines, if its start is text. */
 	private static Optional<Part> note(final RepositoryConfig config, final RepositoryAccess access,
 			final List<String> folder, final Link file) {
-		if (!isMarkdown(file.name())) {
+		if (!MarkdownPage.isMarkdown(file.name())) {
 			return Optional.empty();
 		}
 		return readable(config, access, folder, file.name()).flatMap(TextFile::start).map(start -> {
@@ -89,6 +88,12 @@ record FolderPage(Part description, boolean addDescription, List<Part> notes, Li
 				.orElse(new Part(subfolder, null, null, false));
 	}
 
+	/** Step 97: a folder's title: its README's leading heading, where it has one the user may read. */
+	static Optional<String> title(final RepositoryConfig config, final RepositoryAccess access, final List<String> folder) {
+		return readme(RepositoryPaths.childFiles(config.root(), folder)).flatMap(name -> readable(config, access, folder, name))
+				.flatMap(TextFile::start).flatMap(start -> Optional.ofNullable(Preview.titled(start.text(), start.cut()).title()));
+	}
+
 	/** D109: the first file named README.md in any case, by name. */
 	private static Optional<String> readme(final List<String> names) {
 		return names.stream().filter(README::equalsIgnoreCase).findFirst();
@@ -97,10 +102,6 @@ record FolderPage(Part description, boolean addDescription, List<Part> notes, Li
 	private static Optional<Path> readable(final RepositoryConfig config, final RepositoryAccess access,
 			final List<String> folder, final String name) {
 		return RepositoryFiles.readable(config, access, RepositoryFiles.child(folder, name));
-	}
-
-	private static boolean isMarkdown(final String name) {
-		return MediaType.TEXT_MARKDOWN.equalsTypeAndSubtype(FileDownload.type(name));
 	}
 
 	private static Link link(final List<Link> files, final String name) {

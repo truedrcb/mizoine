@@ -8,8 +8,11 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import com.gratchev.mizoine.pages.Frame;
+import com.gratchev.mizoine.pages.RepositoryBadges;
 import com.gratchev.mizoine.repositories.RepositoryAccess;
 import com.gratchev.mizoine.repositories.RepositoryConfig;
+import com.gratchev.mizoine.repositories.RepositoryFiles;
 import com.gratchev.mizoine.repositories.RepositoryRegistry;
 
 import io.swagger.v3.oas.annotations.Hidden;
@@ -35,9 +38,20 @@ class StartPageController {
 	private static final String OK = "The start page (HTML) or the user's repositories (JSON)";
 
 	private final RepositoryRegistry registry;
+	private final RepositoryFiles files;
+	private final RepositoryBadges badges;
 
-	StartPageController(final RepositoryRegistry registry) {
+	StartPageController(final RepositoryRegistry registry, final RepositoryFiles files, final RepositoryBadges badges) {
 		this.registry = registry;
+		this.files = files;
+		this.badges = badges;
+	}
+
+	/**
+	 * Step 97: a repository on the start page: its description's title, Inbox (n) and Git (n), each only where the
+	 * user may see it; for a repository configured wrongly none of them.
+	 */
+	record Card(StartPage.Repository repository, String title, Frame.InboxLink inbox, Frame.GitLink git) {
 	}
 
 	@GetMapping(value = "/", produces = MediaType.TEXT_HTML_VALUE)
@@ -49,7 +63,9 @@ class StartPageController {
 	@ApiResponse(responseCode = "401", description = ApiTexts.NOT_LOGGED_IN, content = @Content)
 	@ApiResponse(responseCode = "406", description = ApiTexts.NOT_ACCEPTABLE, content = @Content)
 	String startPage(final Principal principal, final Model model) {
-		model.addAttribute("page", page(principal));
+		final StartPage page = page(principal);
+		model.addAttribute("page", page);
+		model.addAttribute("cards", page.repositories().stream().map(repository -> card(page.user(), repository)).toList());
 		return "start";
 	}
 
@@ -66,6 +82,15 @@ class StartPageController {
 				.filter(config -> RepositoryAccess.of(config, user).hasAccess())
 				.map(config -> summary(config, RepositoryAccess.of(config, user)))
 				.toList());
+	}
+
+	private Card card(final String user, final StartPage.Repository repository) {
+		if (!repository.available()) {
+			return new Card(repository, null, null, null);
+		}
+		final String name = repository.name();
+		return new Card(repository, files.title(user, name).orElse(null), badges.inbox(user, name).orElse(null),
+				files.visible(user, name).flatMap(badges::git).orElse(null));
 	}
 
 	private static StartPage.Repository summary(final RepositoryConfig config, final RepositoryAccess access) {

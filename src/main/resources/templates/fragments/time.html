@@ -1,0 +1,5 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Step 96 (D128): a date: the exact instant, its UTC form as text; ui/times.js shows it in the reader's time zone -->
+<time th:fragment="time(instant)" th:datetime="${instant}" th:text="${T(com.gratchev.mizoine.pages.Times).utc(instant)}">2026-11-30 13:05 UTC</time>
+</html>

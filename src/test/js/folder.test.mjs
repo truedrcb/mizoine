@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { checkName, checkNewFileName, checkFolderName, editorUrl, FolderActions, moveTarget, renameBy, uploadOne, reloads, withTag, withoutTag, qrPath, moveFromInbox, describe }
+import { checkName, checkNewFileName, checkFolderName, editorUrl, FolderActions, moveTarget, renameCheck, moveCheck, itemHere, dialogState, uploadOne, reloads, withTag, withoutTag, qrPath, moveFromInbox, describe, whileBusy, opened, tagSearchUrl }
 	from '../../main/resources/ui/folder/folder.js';
 
 const FORMATS = JSON.parse(readFileSync(new URL('../../main/resources/ui/editor/text-formats.json', import.meta.url), 'utf8'));
@@ -151,12 +151,11 @@ for (const [status, state] of [[404, 'not-found'], [409, 'conflict'], [401, 'log
 
 // the decisions of the page's dialogs, so that the page only shows them
 
-// step 36d (D92): Rename takes a path too; shown resolved before it is sent; never out of the repository
+// step 36d (D92), step 93: Move takes a path; shown resolved before it is sent; never out of the repository
 
 const target = (current, typed, folder = false) => moveTarget('/notes/projects/', current, typed, folder);
 
-test('a typed new name: cancelled or unchanged is nothing to do, else checked', () => {
-	assert.deepEqual(target('plan.md', null), { skip: true });
+test('a typed new name: unchanged is nothing to do, else checked', () => {
 	assert.deepEqual(target('plan.md', 'plan.md'), { skip: true });
 	assert.deepEqual(target('plan.md', '50%.md'), { error: 'A name cannot contain %.' });
 	assert.deepEqual(target('plan.md', 'Plan neu.md'),
@@ -209,6 +208,9 @@ test('one picked file: an existing name is replaced only if the user says yes', 
 	assert.deepEqual(asked, ['R\u00fcck.pdf']);
 	assert.equal(replacing.calls[1].headers['If-None-Match'], undefined);
 
+	// step 93: the answer may come later, from a dialog
+	const later = fakeFetch({ status: 412 }, { status: 204 });
+	assert.equal((await uploadOne(actions(later), 'a.pdf', 'x', async () => true)).result.state, 'replaced');
 	const keeping = fakeFetch({ status: 412 });
 	assert.deepEqual(await uploadOne(actions(keeping), 'a.pdf', 'x', () => false),
 		{ name: 'a.pdf', result: { state: 'exists' } });
@@ -259,23 +261,45 @@ test('a folder is renamed and deleted by its URL with a slash; one with content 
 	assert.equal((await actions(fetch).remove('empty', true)).state, 'deleted');
 });
 
-test('Rename from the typed text: refused, nothing to do, or a move only after the user said yes', async () => {
-	const ask = answer => label => { ask.asked = label; return answer; };
-	assert.deepEqual(await renameBy(actions(fakeFetch()), '/notes/projects/', 'plan.md', '50%.md', false, ask(true)),
-		{ state: 'refused', error: 'A name cannot contain %.' });
-	assert.equal(await renameBy(actions(fakeFetch()), '/notes/projects/', 'plan.md', null, false, ask(true)), null);
+// step 93 (D126): Rename and Move apart, in a dialog, checked while typing
 
-	const declined = fakeFetch();
-	assert.equal(await renameBy(actions(declined), '/notes/projects/', 'plan.md', '../plan.md', false, ask(false)), null);
-	assert.equal(ask.asked, 'notes/plan.md');
-	assert.equal(declined.calls.length, 0);
+test('Rename takes a name only, checked while typing; the same name changes nothing', () => {
+	assert.deepEqual(renameCheck('/notes/projects/', 'plan.md', 'neu ü.md', false),
+		{ destination: '/notes/projects/neu%20%C3%BC.md', hint: '' });
+	assert.deepEqual(renameCheck('/notes/projects/', 'plan.md', 'plan.md', false), { unchanged: true });
+	assert.deepEqual(renameCheck('/notes/projects/', 'plan.md', '../plan.md', false), { error: 'A name cannot contain / or \\.' });
+	assert.deepEqual(renameCheck('/notes/projects/', 'plan.md', '..', false), { error: 'A name cannot start with "." (hidden).' });
+	assert.deepEqual(renameCheck('/notes/projects/', 'old', '.tags', true), { error: 'A folder cannot be named .tags.' });
+	assert.deepEqual(renameCheck('/notes/projects/', 'old', 'new', true), { destination: '/notes/projects/new/', hint: '' });
+});
 
-	const renamed = fakeFetch({ status: 201 }, { status: 201 });
-	assert.deepEqual(await renameBy(actions(renamed), '/notes/projects/', 'plan.md', 'neu.md', false, ask(false)),
-		{ state: 'renamed' });
-	assert.deepEqual(await renameBy(actions(renamed), '/notes/projects/', 'old', '../old', true, ask(true)),
-		{ state: 'renamed' });
-	assert.equal(renamed.calls[1].headers.Destination, '/notes/old/');
+test('Move shows the place it resolves to while typing (36d: relative, or from the root with /)', () => {
+	assert.deepEqual(moveCheck('/notes/projects/', 'plan.md', '../archive/plan.md', false),
+		{ destination: '/notes/archive/plan.md', hint: 'Moves to notes/archive/plan.md' });
+	assert.deepEqual(moveCheck('/notes/projects/', 'old', '/archive/old', true),
+		{ destination: '/notes/archive/old/', hint: 'Moves to notes/archive/old/' });
+	assert.deepEqual(moveCheck('/notes/projects/', 'plan.md', 'neu.md', false),
+		{ destination: '/notes/projects/neu.md', hint: 'Stays here, renamed to neu.md' });
+	assert.deepEqual(moveCheck('/notes/projects/', 'plan.md', 'plan.md', false), { unchanged: true });
+	assert.deepEqual(moveCheck('/notes/a/b/', 'old', 'new', true), { destination: '/notes/a/b/new/', hint: 'Stays here, renamed to new' });
+	assert.deepEqual(moveCheck('/notes/projects/', 'plan.md', '../../x', false), { error: 'Not inside this repository.' });
+});
+
+test('the dialog says what the check found; OK only for a change that can be made', () => {
+	assert.deepEqual(dialogState({ error: 'A name cannot contain %.' }), { text: 'A name cannot contain %.', refused: true, ready: false });
+	assert.deepEqual(dialogState({ unchanged: true }), { text: '', refused: false, ready: false });
+	assert.deepEqual(dialogState({ destination: '/notes/a.md', hint: 'Moves to notes/a.md' }),
+		{ text: 'Moves to notes/a.md', refused: false, ready: true });
+	// a question without a field (Delete, Replace)
+	assert.deepEqual(dialogState({}), { text: '', refused: false, ready: true });
+});
+
+test('after a change the page opens at the item, when it is still in this folder', () => {
+	assert.equal(itemHere('/notes/projects/', '/notes/projects/neu%20%C3%BC.md'), 'neu ü.md');
+	assert.equal(itemHere('/notes/projects/', '/notes/projects/sub/'), 'sub');
+	assert.equal(itemHere('/notes/projects/', '/notes/archive/plan.md'), '');
+	assert.equal(itemHere('/notes/projects/', '/notes/projects/a/b.md'), '');
+	assert.equal(itemHere('/notes/projects/', '/notes/projects/'), '');
 });
 
 // step 36f (D94): the folder's tags on its page, changed through ?tags (checked by the server), with the version
@@ -509,4 +533,63 @@ test('an empty new name keeps the item\'s name', async () => {
 	const moved = await moveFromInbox(inbox(fetch), actions(fetch), '/notes/projects/',
 		[{ name: 'a.jpg', folder: false }], '', '  ');
 	assert.deepEqual(moved.results, [{ name: 'a.jpg', result: { state: 'renamed' } }]);
+});
+
+// step 91 (D131): a button is busy while its request runs
+
+/** A fake button: what the page's button has that whileBusy uses. */
+function fakeButton() {
+	const icon = { className: 'fa-solid fa-folder-plus' };
+	const classes = new Set();
+	return {
+		disabled: false, icon,
+		classList: { add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name) },
+		querySelector: () => icon,
+	};
+}
+
+test('while its work runs a button is disabled and shows a spinner; then it is as before', async () => {
+	const button = fakeButton();
+	let during;
+	const result = await whileBusy(button, async () => {
+		during = { disabled: button.disabled, busy: button.classList.contains('busy'), icon: button.icon.className };
+		return 'done';
+	});
+
+	assert.equal(result, 'done');
+	assert.deepEqual(during, { disabled: true, busy: true, icon: 'fa-solid fa-spinner' });
+	assert.deepEqual({ disabled: button.disabled, busy: button.classList.contains('busy'), icon: button.icon.className },
+		{ disabled: false, busy: false, icon: 'fa-solid fa-folder-plus' });
+});
+
+test('a click on a busy button does nothing', async () => {
+	const button = fakeButton();
+	let second = false;
+	let release;
+	const first = whileBusy(button, () => new Promise(resolve => { release = resolve; }));
+	assert.equal(await whileBusy(button, async () => { second = true; }), undefined);
+	release();
+	await first;
+	assert.equal(second, false);
+});
+
+test('a failed request leaves the button usable again', async () => {
+	const button = fakeButton();
+	await assert.rejects(whileBusy(button, async () => { throw new Error('offline'); }), /offline/);
+	assert.equal(button.disabled, false);
+	assert.equal(button.icon.className, 'fa-solid fa-folder-plus');
+});
+
+// step 92 (D120): the folder page's forms open under its toolbar, one at a time
+
+test('an action opens its form and closes the one open; a second click closes it', () => {
+	assert.equal(opened(null, 'new-file'), 'new-file');
+	assert.equal(opened('new-file', 'new-folder'), 'new-folder');
+	assert.equal(opened('new-folder', 'new-folder'), null);
+});
+
+test('a tag leads to its search in the repository, as the server links it', () => {
+	assert.equal(tagSearchUrl('/notes/.search', 'project'), '/notes/.search?q=%23project');
+	assert.equal(tagSearchUrl('/notes/.search', 'status:open'), '/notes/.search?q=%23status:open');
+	assert.equal(tagSearchUrl('/notes/.search', 'a&b'), '/notes/.search?q=%23a%26b');
 });

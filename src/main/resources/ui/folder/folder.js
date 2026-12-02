@@ -2,6 +2,7 @@
 // here. It uses only the public file API on the files' own URLs, as curl and the editor do.
 // Tests: src/test/js/folder.test.mjs (node --test).
 import { SCRIPT, send, textFormat } from '../editor/editor.js';
+import { localTime } from '../dates.js';
 
 /** The name of the tags file: the one name starting with "." that is not hidden (D81). */
 const TAGS_FILE = '.tags';
@@ -46,15 +47,12 @@ export function checkFolderName(input) {
 const decode = segment => decodeURIComponent(segment);
 
 /**
- * Steps 73, 36d (D92): what was typed for Rename: a name stays in the folder; a path moves, relative to the folder
+ * Steps 73, 36d (D92), 93: what was typed for Move: a name stays in the folder; a path moves, relative to the folder
  * or from the repository root ('/…'), never out of the repository. Shown resolved ({@code label}) before it is sent.
  * @param folderUrl this folder's URL, encoded, ending with '/' (its first segment is the repository)
  * @returns {{skip: true} | {error: string} | {destination: string, label: string, moves: boolean}}
  */
 export function moveTarget(folderUrl, current, typed, folder) {
-	if (typed === null) {
-		return { skip: true };
-	}
 	const [repository, ...here] = folderUrl.split('/').filter(Boolean).map(decode);
 	const text = typed.normalize('NFC');
 	const fromRoot = text.startsWith('/');
@@ -64,19 +62,39 @@ export function moveTarget(folderUrl, current, typed, folder) {
 }
 
 /**
- * Rename from what the user typed (steps 73, 36d): a refused name says why; nothing to do (cancelled, the same name)
- * is null; a move out of the folder only after the user said yes to its resolved place.
- * @param confirm asks the user with the place shown ({@code notes/archive/plan.md}); true to go on
+ * Step 93 (D126): Rename in its dialog takes a name only (a move is Move), checked while typing.
+ * @returns {{error: string} | {unchanged: true} | {destination: string, hint: string}}
  */
-export async function renameBy(actions, folderUrl, name, typed, folder, confirm) {
-	const target = moveTarget(folderUrl, name, typed, folder);
+export function renameCheck(folderUrl, current, typed, folder) {
+	const checked = folder ? checkFolderName(typed) : checkName(typed);
+	return 'error' in checked ? checked : asChecked(moveTarget(folderUrl, current, checked.name, folder), () => '');
+}
+
+/**
+ * Step 93: Move in its dialog: a path (step 36d's rules), shown resolved while typing.
+ * @returns {{error: string} | {unchanged: true} | {destination: string, hint: string}}
+ */
+export function moveCheck(folderUrl, current, typed, folder) {
+	return asChecked(moveTarget(folderUrl, current, typed, folder),
+		target => target.moves ? `Moves to ${target.label}` : `Stays here, renamed to ${target.label.split('/').at(folder ? -2 : -1)}`);
+}
+
+function asChecked(target, hint) {
 	if ('error' in target) {
-		return { state: 'refused', error: target.error };
+		return target;
 	}
-	if ('skip' in target || (target.moves && !confirm(target.label))) {
-		return null;
-	}
-	return actions.rename(name, target.destination, folder);
+	return 'skip' in target ? { unchanged: true } : { destination: target.destination, hint: hint(target) };
+}
+
+/** Step 93: what the dialog shows for a check: its text, whether it is a refusal, whether OK can make the change. */
+export function dialogState(said) {
+	return { text: said.error ?? said.hint ?? '', refused: 'error' in said, ready: !('error' in said || 'unchanged' in said) };
+}
+
+/** Step 93: the name of the item at {@code url} when it is directly in this folder (the page opens there), else ''. */
+export function itemHere(folderUrl, url) {
+	const rest = url.startsWith(folderUrl) ? url.slice(folderUrl.length).replace(/\/$/, '') : '';
+	return rest.includes('/') ? '' : decodeURIComponent(rest);
 }
 
 /** Walks the typed steps from {@code start}: '..' goes up (never above the repository), every name is checked. */
@@ -117,7 +135,7 @@ function target(repository, here, names, current, folder) {
 
 /**
  * Step 72 (D77): one picked file: its name checked; an existing name replaced only if the user says yes.
- * @param replace asks the user, with the checked name, whether to replace the file of that name
+ * @param replace asks the user, with the checked name, whether to replace the file of that name (also later: a promise)
  * @returns {Promise<{name: string, result: {state: string}}>}
  */
 export async function uploadOne(actions, name, body, replace) {
@@ -126,7 +144,7 @@ export async function uploadOne(actions, name, body, replace) {
 		return { name, result: { state: 'refused', error: checked.error } };
 	}
 	const first = await actions.upload(checked.name, body);
-	const result = first.state === 'exists' && replace(checked.name) ? await actions.upload(checked.name, body, true) : first;
+	const result = first.state === 'exists' && await replace(checked.name) ? await actions.upload(checked.name, body, true) : first;
 	return { name: checked.name, result };
 }
 
@@ -227,7 +245,6 @@ function newNames(items, rename) {
 	return items.map(item => ({ name: item.name }));
 }
 
-const pad = number => String(number).padStart(2, '0');
 const KB = 1024;
 
 /** A size as the folder page shows it (36e, RepositoryController.size): bytes, then KB, then MB with one decimal. */
@@ -248,9 +265,7 @@ export function describe(item) {
 		parts.push(size(item.size));
 	}
 	if (item.modified) {
-		const date = new Date(item.modified);
-		parts.push(`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} `
-			+ `${pad(date.getHours())}:${pad(date.getMinutes())}`);
+		parts.push(localTime(item.modified));
 	}
 	return parts.join(' · ');
 }
@@ -271,6 +286,39 @@ const DELETE_FOLDER_RESULTS = { ...DELETE_RESULTS, 409: 'not-empty' };
 function result(response, states) {
 	const state = states[response.status];
 	return state ? { state } : { state: 'error', status: response.status };
+}
+
+/** Step 92 (D120): the form open after a click on the action that opens {@code clicked}: one at a time; a second click closes it. */
+export function opened(current, clicked) {
+	return current === clicked ? null : clicked;
+}
+
+/** Step 92: the search for a tag in its repository ("#tag"), as the server links it. */
+export function tagSearchUrl(search, tag) {
+	return `${search}?q=${encodeURIComponent(`#${tag}`).replaceAll('%3A', ':')}`;
+}
+
+/**
+ * Step 91 (D131): a button is busy while its work (a request) runs: disabled, its icon a spinner; a click on a busy
+ * button does nothing, so nothing is sent twice. Afterwards, even after a failure, it is as before.
+ * @returns the work's result, or undefined when the button was busy already
+ */
+export async function whileBusy(button, work) {
+	if (button.disabled) {
+		return undefined;
+	}
+	const shown = button.querySelector('i');
+	const icon = shown.className;
+	button.disabled = true;
+	button.classList.add('busy');
+	shown.className = 'fa-solid fa-spinner';
+	try {
+		return await work();
+	} finally {
+		button.disabled = false;
+		button.classList.remove('busy');
+		shown.className = icon;
+	}
 }
 
 /** What the folder page does in one folder: each action one request of the file API. */

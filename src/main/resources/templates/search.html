@@ -3,17 +3,17 @@
 <head th:replace="~{fragments/head :: head(${repository} ? |Mizoine – search in ${repository}| : 'Mizoine – search')}"></head>
 <body>
 	<header th:replace="~{fragments/frame :: frame}"></header>
-	<h1>Search<th:block th:if="${repository}"> in <span th:text="${repository}">repository</span></th:block></h1>
-	<p th:if="${repository}"><a th:href="@{/{r}/.search/index(r=${repository})}">Search index</a></p>
+	<!-- step 96 (D127): the page's name; the repository is in the breadcrumbs, its other pages in the frame's menu -->
+	<h1>Search</h1>
 	<p th:unless="${repository}"><a href="/.search/index">Search indexes</a></p>
 	<form method="get" th:action="@{${searchUrl}}" role="search">
 		<input type="search" name="q" th:value="${query}" maxlength="200" aria-label="Search for">
-		<button type="submit" aria-label="Search" title="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+		<button type="submit" title="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="label">Search</span></button>
 	</form>
 	<p th:if="${message}" class="refused" role="status" th:text="${message}">Write what to search for.</p>
 	<ul th:if="${indexes}" class="indexes">
 		<li th:each="index : ${indexes}" th:if="${index.status.code() != 'indexed'}"
-			th:text="|${index.repository}: ${index.status.code()}${index.reason.isPresent() ? ' (' + index.reason.get() + ')' : ''}${index.searchable ? ', results from an older index' : ', not searched'}|">notes: not-indexed</li>
+			th:text="|${index.repository}: ${index.status.words()}${index.reason.isPresent() ? ' (' + index.reason.get() + ')' : ''}${index.searchable ? ', results from an older index' : ', not searched'}|">notes: Not indexed yet</li>
 	</ul>
 	<th:block th:if="${results}">
 		<p th:switch="${results.strictness.code()}" role="status">

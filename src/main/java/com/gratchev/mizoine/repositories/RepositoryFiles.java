@@ -122,6 +122,12 @@ public class RepositoryFiles {
 				granted.access().canUseGit() ? Optional.of(granted.config().root()) : Optional.empty()));
 	}
 
+	/** Step 97: the title of a repository's description (its root README's heading), where the user may read it. */
+	public Optional<String> title(final String user, final String repository) {
+		return GrantedRepository.find(registry, repository, user).filter(granted -> !granted.hasProblems())
+				.flatMap(granted -> FolderPage.title(granted.config(), granted.access(), List.of()));
+	}
+
 	/**
 	 * Step 43, D33: the root of a repository whose Git page the user may use (grant {@code .git} or {@code /}).
 	 * Git always acts on the whole repository, so no path is checked here.

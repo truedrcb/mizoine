@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Step 90 (D123): every building block of mizoine.css once, without data, for the live check at 360 px, 768 px and
+     1280 px, light and dark. Static like the editor page; nothing on it acts. -->
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Mizoine – building blocks</title>
+	<link rel="stylesheet" href="/ui/vendor/fontawesome/css/fontawesome.min.css">
+	<link rel="stylesheet" href="/ui/vendor/fontawesome/css/solid.min.css">
+	<link rel="stylesheet" href="/ui/mizoine.css">
+</head>
+<body>
+	<h1>Building blocks</h1>
+
+	<h2>Toolbar and buttons</h2>
+	<div class="toolbar">
+		<button type="button" class="primary" title="Create a new text file"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i><span class="label">New file</span></button>
+		<button type="button" title="Upload files"><i class="fa-solid fa-upload" aria-hidden="true"></i><span class="label">Upload</span></button>
+		<button type="button" title="Create a new folder"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i><span class="label">New folder</span></button>
+		<button type="button" class="danger" title="Delete"><i class="fa-solid fa-trash-can" aria-hidden="true"></i><span class="label">Delete</span></button>
+		<button type="button" class="busy" disabled title="Busy"><i class="fa-solid fa-spinner" aria-hidden="true"></i><span class="label">Saving</span></button>
+		<button type="button" aria-label="Edit" title="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
+	</div>
+
+	<h2>Badges and tags</h2>
+	<p><span class="badge">3</span> <span class="badge done">Up to date</span> <span class="badge refused">Out of date</span>
+		<span class="tag">status:open</span></p>
+
+	<h2>Notices</h2>
+	<p class="notice" role="status">Saved.</p>
+	<p class="notice done" role="status">Moved 2 items.</p>
+	<p class="notice refused" role="status">A folder or file of that name exists already.</p>
+
+	<h2>Cards</h2>
+	<div class="card">
+		<p><a href="#">plan.md</a> <small class="details">2 KB · 2026-11-30 14:05</small></p>
+		<p>The first lines of a note, as a preview.</p>
+	</div>
+
+	<h2>Field</h2>
+	<p><input type="text" name="name" aria-label="Name" placeholder="name.md"></p>
+</body>
+</html>

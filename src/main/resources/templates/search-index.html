@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/head :: head(${repository} ? |Mizoine – search index of ${repository}| : 'Mizoine – search indexes')}"></head>
 <body>
 	<header th:replace="~{fragments/frame :: frame}"></header>
-	<h1 th:text="${repository} ? |Search index of ${repository}| : 'Search indexes'">Search indexes</h1>
+	<h1 th:text="${repository} ? 'Search index' : 'Search indexes'">Search indexes</h1>
 	<p th:if="${repository}"><a href="/.search/index">All search indexes</a></p>
 	<p th:if="${outcome != null}" class="outcome" role="status" th:text="${outcome}">Reindexing started.</p>
 	<p th:if="${reports.?[status.code() == 'reindexing' or updating].size() > 0}">Running in the background:
@@ -15,18 +15,18 @@
 		<tbody>
 			<tr th:each="report : ${reports}">
 				<td th:text="${report.repository}">notes</td>
-				<td th:text="|${report.status.code()}${report.reason.isPresent() ? ' (' + report.reason.get() + ')' : ''}${report.updating ? ', updating' : ''}${report.progress.isPresent() ? ', ' + report.progress.get().done() + ' of ' + report.progress.get().total() : ''}|">indexed</td>
-				<td th:text="${report.indexedAt.orElse(null)}">–</td>
-				<td th:text="${report.updatedAt.orElse(null)}">–</td>
-				<td th:text="${report.newestFile.orElse(null)}">–</td>
-				<td th:text="${report.lastCommit.orElse(null)}">–</td>
+				<!-- step 96: the state in words as a badge, the dates as <time> -->
+				<td><span th:class="|badge ${report.stateKind()}|" th:text="${report.stateWords()}">Up to date</span><th:block
+					th:text="|${report.reason.isPresent() ? ' (' + report.reason.get() + ')' : ''}${report.updating ? ', updating' : ''}${report.progress.isPresent() ? ', ' + report.progress.get().done() + ' of ' + report.progress.get().total() : ''}|"></th:block></td>
+				<td th:each="instant : ${ {report.indexedAt, report.updatedAt, report.newestFile, report.lastCommit} }"><th:block
+					th:if="${instant.isPresent()}"><time th:replace="~{fragments/time :: time(${instant.get()})}"></time></th:block></td>
 				<td th:text="${report.files.orElse(null)}">–</td>
-				<td th:if="${report.mayReindex}" class="actions">
+				<td th:if="${report.mayReindex}"><div class="toolbar">
 					<form method="post" th:action="@{/{r}/.search/update(r=${report.repository})}"><input th:unless="${repository}"
-						type="hidden" name="back" value="all"><button type="submit" aria-label="Update: index only new, changed and deleted files" title="Update: index only new, changed and deleted files"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i></button></form>
+						type="hidden" name="back" value="all"><button type="submit" title="Update: index only new, changed and deleted files"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span class="label">Update</span></button></form>
 					<form method="post" th:action="@{/{r}/.search/reindex(r=${report.repository})}"><input th:unless="${repository}"
-						type="hidden" name="back" value="all"><button type="submit" aria-label="Reindex: build the index anew from all files" title="Reindex: build the index anew from all files"><i class="fa-solid fa-hammer" aria-hidden="true"></i></button></form>
-				</td>
+						type="hidden" name="back" value="all"><button type="submit" title="Reindex: build the index anew from all files"><i class="fa-solid fa-hammer" aria-hidden="true"></i><span class="label">Reindex</span></button></form>
+				</div></td>
 				<td th:unless="${report.mayReindex}"></td>
 			</tr>
 		</tbody>

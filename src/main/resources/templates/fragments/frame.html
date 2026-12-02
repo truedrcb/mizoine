@@ -1,16 +1,22 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <!-- Step 36a (D90): the top bar of every server page, from the model's "frame" (pages.FrameInterceptor). Without
-     JavaScript all of it works but Copy link, which the script shows. -->
+     JavaScript all of it works but Copy link, which the script shows. Step 94 (D122): its parts in one order; the
+     stylesheet lays them out on one line, or on a phone on two (Inbox, Git, the menu and Log out as icons). -->
 <header class="frame" th:fragment="frame" th:if="${frame}">
 	<a class="home" href="/"><img class="logo" src="/ui/mizoine.svg" alt="" width="24" height="24"> Mizoine</a>
-	<nav class="crumbs"><th:block th:each="crumb, step : ${frame.crumbs}"><a th:href="${crumb.href}" th:text="${crumb.name}">notes</a><th:block th:unless="${step.last}"> / </th:block></th:block></nav>
+	<nav class="crumbs" aria-label="Where you are"><a th:each="crumb : ${frame.crumbs}" th:href="${crumb.href}" th:text="${crumb.name}">notes</a></nav>
 	<form class="search" method="get" th:action="${frame.searchUrl}" role="search"><input type="search" name="q" maxlength="200" aria-label="Search"><button type="submit" aria-label="Search" title="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></form>
-	<a class="inbox" th:if="${frame.inbox}" th:href="${frame.inbox.href}"><i class="fa-solid fa-inbox" aria-hidden="true"></i> <th:block th:text="${frame.inbox.label()}">Inbox</th:block></a>
-	<a class="git" th:if="${frame.git}" th:href="${frame.git.href}"><i class="fa-solid fa-code-branch" aria-hidden="true"></i> <th:block th:text="${frame.git.label()}">Git</th:block></a>
-	<button type="button" class="copy-link" hidden aria-label="Copy link" title="Copy link"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
+	<a class="inbox" th:if="${frame.inbox}" th:href="${frame.inbox.href}" th:title="${frame.inbox.title()}"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span class="label">Inbox</span> <span class="badge" th:text="${frame.inbox.items}">2</span></a>
+	<a class="git" th:if="${frame.git}" th:href="${frame.git.href}" th:title="${frame.git.title()}"><i class="fa-solid fa-code-branch" aria-hidden="true"></i><span class="label">Git</span><th:block th:if="${frame.git.changes != null}"> <span class="badge" th:text="${frame.git.changes}">2</span></th:block></a>
+	<!-- step 94 (D125): the repository's own pages the user may use -->
+	<details class="menu" th:unless="${frame.pages.isEmpty()}">
+		<summary title="This repository's pages"><i class="fa-solid fa-bars" aria-hidden="true"></i><span class="label">Pages</span></summary>
+		<ul><li th:each="link : ${frame.pages}"><a th:href="${link.href}"><i th:class="|fa-solid ${link.icon}|" aria-hidden="true"></i> <th:block th:text="${link.name}">Search</th:block></a></li></ul>
+	</details>
+	<button type="button" class="copy-link" hidden title="Copy link"><i class="fa-solid fa-link" aria-hidden="true"></i><span class="label">Copy link</span></button>
 	<th:block th:if="${frame.user}"><span class="user" th:text="${frame.user}">user</span>
-		<form class="logout" method="post" th:action="@{/logout}"><button type="submit" aria-label="Log out" title="Log out"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></button></form></th:block>
+		<form class="logout" method="post" th:action="@{/logout}"><button type="submit" th:title="|Log out ${frame.user}|"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span class="label">Log out</span></button></form></th:block>
 	<script type="module" src="/ui/frame.js"></script>
 </header>
 </html>

@@ -16,15 +16,16 @@
 	<header class="frame">
 		<a class="home" href="/"><img class="logo" src="/ui/mizoine.svg" alt="" width="24" height="24"> Mizoine</a>
 		<nav class="crumbs" id="crumbs"></nav>
-		<button type="button" class="copy-link" hidden aria-label="Copy link" title="Copy link"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
+		<button type="button" class="copy-link" hidden title="Copy link"><i class="fa-solid fa-link" aria-hidden="true"></i><span class="label">Copy link</span></button>
 	</header>
-	<nav>
-		<button id="save" type="button" disabled aria-label="Save" title="Save"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i></button>
-		<button id="reload" type="button" hidden aria-label="Reload" title="Reload"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+	<h1 id="file-name">Editor</h1>
+	<!-- step 92 (D120): the toolbar under the heading, Save first -->
+	<div class="toolbar">
+		<button id="save" type="button" class="primary" disabled title="Save"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span class="label">Save</span></button>
+		<button id="reload" type="button" hidden title="Reload"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span class="label">Reload</span></button>
 		<span id="status" role="status"></span>
 		<a id="login-link" href="/login" target="_blank" rel="noopener" hidden>Log in</a>
-	</nav>
-	<h1 id="file-name">Editor</h1>
+	</div>
 	<textarea id="text" spellcheck="false" aria-label="File content"></textarea>
 </body>
 </html>

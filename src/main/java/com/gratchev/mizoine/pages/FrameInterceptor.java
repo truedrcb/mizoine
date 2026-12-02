@@ -15,9 +15,6 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.util.UriUtils;
 
-import com.gratchev.mizoine.git.GitCommands;
-import com.gratchev.mizoine.git.GitStatus;
-import com.gratchev.mizoine.repositories.Inbox;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 
 import jakarta.servlet.RequestDispatcher;
@@ -37,13 +34,11 @@ class FrameInterceptor implements HandlerInterceptor {
 	private static final String UPLOAD_LINKS = "/.upload/";
 
 	private final RepositoryFiles files;
-	private final GitCommands git;
-	private final Inbox inbox;
+	private final RepositoryBadges badges;
 
-	FrameInterceptor(final RepositoryFiles files, final GitCommands git, final Inbox inbox) {
+	FrameInterceptor(final RepositoryFiles files, final RepositoryBadges badges) {
 		this.files = files;
-		this.git = git;
-		this.inbox = inbox;
+		this.badges = badges;
 	}
 
 	@Override
@@ -71,18 +66,28 @@ class FrameInterceptor implements HandlerInterceptor {
 		final Optional<RepositoryFiles.Visible> repository = user == null || segments.isEmpty() ? Optional.empty()
 				: files.visible(user, segments.getFirst());
 		if (repository.isEmpty()) {
-			return new Frame(user, error ? List.of() : global(segments), "/.search", null, null);
+			return new Frame(user, error ? List.of() : global(segments), "/.search", null, null, List.of());
 		}
-		final String root = "/" + encode(repository.get().name()) + "/";
+		final String root = Frame.root(repository.get().name());
 		final List<Frame.Crumb> crumbs = new ArrayList<>(List.of(new Frame.Crumb(repository.get().name(), root)));
 		if (!error) {
 			crumbs.addAll(below(root, segments.subList(1, segments.size()), path.endsWith("/")));
 		}
-		return new Frame(user, crumbs, root + ".search", repository.get().gitRoot()
-				.map(gitRoot -> new Frame.GitLink(root + ".git/", git.status(gitRoot).map(GitStatus::changes)
-						.map(List::size).orElse(null)))
-				.orElse(null), inbox.find(user, repository.get().name())
-				.map(found -> new Frame.InboxLink(found.url(), found.items())).orElse(null));
+		final Frame.GitLink gitLink = badges.git(repository.get()).orElse(null);
+		return new Frame(user, crumbs, root + ".search", gitLink, badges.inbox(user, repository.get().name()).orElse(null),
+				pages(root, gitLink));
+	}
+
+	/** Step 94 (D125): the repository's pages for its menu: Git only with Git access (as its link). */
+	private static List<Frame.PageLink> pages(final String root, final Frame.GitLink gitLink) {
+		final List<Frame.PageLink> pages = new ArrayList<>(List.of(
+				new Frame.PageLink("Search", root + ".search", "fa-magnifying-glass"),
+				new Frame.PageLink("Tags", root + ".tags/", "fa-tags")));
+		if (gitLink != null) {
+			pages.add(new Frame.PageLink("Git", gitLink.href(), "fa-code-branch"));
+		}
+		pages.add(new Frame.PageLink("Search index", root + ".search/index", "fa-database"));
+		return pages;
 	}
 
 	/** {@code /.search} and {@code /.search/index}: the search of all repositories. */

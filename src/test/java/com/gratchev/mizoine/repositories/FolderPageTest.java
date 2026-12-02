@@ -38,6 +38,9 @@ class FolderPageTest {
 			.file("site/b.md", "only line\n")
 			.file("site/latin.md", "Über".getBytes(StandardCharsets.ISO_8859_1))
 			.file("site/pic.png", new byte[] {(byte) 0x89, 'P', 'N', 'G'})
+			.file("site/paper.pdf", "%PDF-1.7")
+			.file("site/data.bin", new byte[] {0, 1, 2})
+			.file("site/list.txt", "one\ntwo\n")
 			.file("site/sub/README.md", "# Comment from Bob\n\nsee ![p](p.png) and [here](#t)\n")
 			.file("site/sub/.tags", "status:open\n")
 			.folder("site/plain")
@@ -66,6 +69,11 @@ class FolderPageTest {
 	private String page(final String user, final String url) throws Exception {
 		return mockMvc.perform(get(URI.create(url)).with(loggedInAs(user)).accept(MediaType.TEXT_HTML))
 				.andReturn().getResponse().getContentAsString();
+	}
+
+	/** A kind's icon before an entry's name (D129). */
+	private static String icon(final String name) {
+		return "<i class=\"fa-solid " + name + "\" aria-hidden=\"true\"></i>";
 	}
 
 	private static int count(final String text, final String part) {
@@ -106,7 +114,7 @@ class FolderPageTest {
 
 	@Test
 	void aFolderWithoutReadmeOffersToAddADescriptionWhereTheUserMayWrite() throws Exception {
-		assertThat(page(ARTEM, "/site/empty/")).contains("<button type=\"button\" id=\"add-description\" hidden aria-label=\"Add description\"")
+		assertThat(page(ARTEM, "/site/empty/")).contains("<button type=\"button\" id=\"add-description\" title=\"Add a description: creates README.md in this folder\"")
 				.doesNotContain("class=\"description\"");
 		assertThat(page(ARTEM, "/site/")).doesNotContain("id=\"add-description\"");
 	}
@@ -116,7 +124,7 @@ class FolderPageTest {
 		final String page = page(ARTEM, "/site/large/");
 
 		assertThat(page).doesNotContain("class=\"description\"").doesNotContain("id=\"add-description\"")
-				.contains("<li data-file=\"README.md\" class=\"kind-text\"><a href=\"README.md\">README.md</a>");
+				.contains("<li data-file=\"README.md\" class=\"kind-text\">" + icon("fa-file-lines") + " <a href=\"README.md\">README.md</a>");
 	}
 
 	@Test
@@ -132,10 +140,10 @@ class FolderPageTest {
 		final String a = item(page(ARTEM, "/site/"), "<li data-file=\"a.md\"");
 
 		assertThat(a)
-				.contains("<span class=\"title\"><a href=\"a.md\">a.md</a> <small class=\"details\">")
+				.contains("<span class=\"title\">" + icon("fa-file-lines") + " <a href=\"a.md\">a.md</a> <small class=\"details\">")
 				.contains("<a class=\"edit\" href=\"/ui/editor.html?file=/site/a.md\" aria-label=\"Edit\" title=\"Edit\"><i class=\"fa-solid fa-pen-to-square\" aria-hidden=\"true\"></i></a>")
 				.contains("<h1 id=\"a\">A</h1>").contains("line 5").doesNotContain("line 6")
-				.contains("<a class=\"more\" href=\"a.md\">…</a>");
+				.contains("<a class=\"more\" href=\"a.md\">Read on</a>");
 		assertThat(item(page(ARTEM, "/site/"), "<li data-file=\"b.md\"")).contains("only line").doesNotContain("class=\"more\"");
 	}
 
@@ -148,10 +156,10 @@ class FolderPageTest {
 
 	@Test
 	void aSubfolderIsAPreviewOfItsReadmeWithItsLinksLeadingIntoIt() throws Exception {
-		final String sub = item(page(ARTEM, "/site/"), "<li data-folder=\"sub\">");
+		final String sub = item(page(ARTEM, "/site/"), "<li data-folder=\"sub\"");
 
 		assertThat(sub)
-				.contains("<a href=\"sub/\">sub</a> <strong>Comment from Bob</strong>")
+				.contains(icon("fa-folder") + " <a href=\"sub/\">sub</a> <strong>Comment from Bob</strong>")
 				.contains("<span class=\"tag\">status:open</span>")
 				.contains("<img src=\"sub/p.png\" alt=\"p\" />")
 				.contains("href=\"sub/README.md#t\"")
@@ -161,7 +169,7 @@ class FolderPageTest {
 
 	@Test
 	void aSubfolderWithoutReadmeIsItsNameAndTags() throws Exception {
-		assertThat(item(page(ARTEM, "/site/"), "<li data-folder=\"plain\">"))
+		assertThat(item(page(ARTEM, "/site/"), "<li data-folder=\"plain\""))
 				.contains("<a href=\"plain/\">plain</a>").contains("<span class=\"tag\">project</span>")
 				.doesNotContain("class=\"excerpt\"").doesNotContain("class=\"more\"");
 	}
@@ -183,6 +191,26 @@ class FolderPageTest {
 		assertThat(page.indexOf("data-file=\"a.md\"")).isLessThan(page.indexOf("data-folder=\"empty\""));
 		assertThat(page.indexOf("data-folder=\"sub\"")).isLessThan(page.indexOf("data-file=\"pic.png\""));
 		assertThat(count(page, "href=\"a.md\">a.md</a>")).isEqualTo(1);
-		assertThat(page).contains("<li data-file=\"pic.png\" class=\"kind-picture\"><a href=\"pic.png\">pic.png</a>");
+		assertThat(page).contains("<li data-file=\"pic.png\" class=\"kind-picture\">" + icon("fa-file-image") + " <a href=\"pic.png\">pic.png</a>");
+	}
+
+	// step 95: lists and previews
+
+	@Test
+	void eachEntryShowsTheIconOfItsKind() throws Exception {
+		final String page = page(ARTEM, "/site/");
+
+		assertThat(item(page, "<li data-file=\"paper.pdf\"")).contains(icon("fa-file-pdf"));
+		assertThat(item(page, "<li data-file=\"data.bin\"")).contains(icon("fa-file"));
+		assertThat(item(page, "<li data-file=\"list.txt\"")).contains(icon("fa-file-code"));
+		assertThat(item(page, "<li data-folder=\"plain\"")).contains(icon("fa-folder"));
+	}
+
+	@Test
+	void thePreviewsAreCardsTheFilesLinesWithTheirDetailsApart() throws Exception {
+		final String page = page(ARTEM, "/site/");
+
+		assertThat(page).contains("<li data-file=\"a.md\" class=\"card kind-text\">", "<li data-folder=\"sub\" class=\"card\">");
+		assertThat(item(page, "<li data-file=\"list.txt\"")).containsPattern("</a> <small class=\"details\">[^<]+<time [^>]+>[^<]+</time></small>");
 	}
 }

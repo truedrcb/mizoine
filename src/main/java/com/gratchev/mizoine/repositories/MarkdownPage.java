@@ -28,7 +28,12 @@ final class MarkdownPage {
 	}
 
 	static boolean isMarkdown(final Path file) {
-		return MediaType.TEXT_MARKDOWN.equalsTypeAndSubtype(FileDownload.type(file.getFileName().toString()));
+		return isMarkdown(file.getFileName().toString());
+	}
+
+	/** By the name's type, as a download would have it. */
+	static boolean isMarkdown(final String name) {
+		return MediaType.TEXT_MARKDOWN.equalsTypeAndSubtype(FileDownload.type(name));
 	}
 
 	private static boolean isBearer(final String authorization) {

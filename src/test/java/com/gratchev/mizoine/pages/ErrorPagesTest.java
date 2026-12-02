@@ -81,8 +81,9 @@ class ErrorPagesTest {
 		final HttpResponse<String> missing = get("/notes/public/missing.md");
 
 		assertThat(missing.statusCode()).isEqualTo(404);
-		assertThat(missing.body()).contains("<header class=\"frame\">", "Not found, or no access.")
-				.contains("<nav class=\"crumbs\"><a href=\"/notes/\">notes</a></nav>")
+		// step 96 (D127): the heading in words, not the number
+		assertThat(missing.body()).contains("<header class=\"frame\">", "<h1>Not found</h1>", "Not found, or no access.")
+				.contains("<nav class=\"crumbs\" aria-label=\"Where you are\"><a href=\"/notes/\">notes</a></nav>")
 				.contains("<span class=\"user\">guest</span>")
 				// only the repository: the rest of the requested path is not confirmed
 				.doesNotContain("missing.md");
@@ -93,7 +94,7 @@ class ErrorPagesTest {
 		final HttpResponse<String> hidden = get("/secret/x.md");
 
 		assertThat(hidden.statusCode()).isEqualTo(404);
-		assertThat(hidden.body()).contains("Not found, or no access.", "<nav class=\"crumbs\"></nav>").doesNotContain("secret");
+		assertThat(hidden.body()).contains("Not found, or no access.", "<nav class=\"crumbs\" aria-label=\"Where you are\"></nav>").doesNotContain("secret");
 	}
 
 	/** Without login: the frame without a user, and nothing to log out from. */

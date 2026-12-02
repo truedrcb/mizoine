@@ -3,11 +3,11 @@
 <head th:replace="~{fragments/head :: head(${document.title})}"></head>
 <body>
 	<header th:replace="~{fragments/frame :: frame}"></header>
-	<nav>
-		<a href="./">Folder</a>
-		<a th:href="${rawHref}" href="document.md?raw">Raw</a>
-		<a th:href="${editHref}" href="/ui/editor.html">Edit</a>
-	</nav>
+	<!-- step 92 (D120): the page's actions, Edit first; the breadcrumbs lead to the folder -->
+	<div class="toolbar">
+		<a class="button primary" th:href="${editHref}" href="/ui/editor.html" title="Edit this file"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span class="label">Edit</span></a>
+		<a class="button" th:href="${rawHref}" href="document.md?raw" title="The file as it is, unrendered"><i class="fa-solid fa-file-code" aria-hidden="true"></i><span class="label">Raw</span></a>
+	</div>
 	<!-- step 36f (D94): the folder's tags, each leading to its search -->
 	<p class="tags" th:unless="${tags.isEmpty()}">Tags: <th:block th:each="tag, step : ${tags}"><a class="tag" th:href="@{/{r}/.search(r=${repository},q=${'#' + tag})}" th:text="${tag}">project</a><th:block th:unless="${step.last}"> </th:block></th:block></p>
 	<!-- rendered by MarkdownRenderer: HTML from the file is escaped, unsafe links dropped (D24) -->

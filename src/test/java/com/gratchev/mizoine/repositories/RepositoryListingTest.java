@@ -114,7 +114,7 @@ class RepositoryListingTest {
 				.andExpect(jsonPath("$.folders", empty()))
 				.andExpect(jsonPath("$.files", empty()));
 		mockMvc.perform(folder("/tree/projects/shared/deep/", "artem"))
-				.andExpect(content().string(containsString("Empty folder.")));
+				.andExpect(content().string(containsString("Nothing here yet: upload files or create a note.")));
 	}
 
 	// 2. HTML
@@ -127,7 +127,7 @@ class RepositoryListingTest {
 				.andExpect(content().string(containsString("<a href=\"other/\">other</a>")))
 				.andExpect(content().string(containsString("<a href=\"shared/\">shared</a>")))
 				// step 36a: the way back is the frame's breadcrumbs
-				.andExpect(content().string(containsString("<a href=\"/tree/\">tree</a> / <a href=\"/tree/projects/\">projects</a>")));
+				.andExpect(content().string(containsString("<a href=\"/tree/\">tree</a><a href=\"/tree/projects/\">projects</a>")));
 	}
 
 	@Test
@@ -172,8 +172,8 @@ class RepositoryListingTest {
 		mockMvc.perform(folder("/tree/projects/shared/", "guest"))
 				.andExpect(content().string(containsString("<form id=\"upload\" hidden>")))
 				.andExpect(content().string(containsString("<input type=\"file\" name=\"files\" multiple aria-label=\"Upload\">")))
-				.andExpect(content().string(containsString("<li data-file=\"notes.md\" class=\"kind-text\">")))
-				.andExpect(content().string(containsString("<li data-file=\"a &lt;b&gt;.md\" class=\"kind-text\">")));
+				.andExpect(content().string(containsString("<li data-file=\"notes.md\" class=\"card kind-text\">")))
+				.andExpect(content().string(containsString("<li data-file=\"a &lt;b&gt;.md\" class=\"card kind-text\">")));
 	}
 
 	/** Step 36e (D93): size, last change and kind of each entry; new fields, nothing taken away. */
@@ -189,7 +189,7 @@ class RepositoryListingTest {
 		mockMvc.perform(json("/tree/public/", "artem"))
 				.andExpect(jsonPath("$.details['Ru\u0308cksendeportal.pdf'].kind").value("pdf"));
 		mockMvc.perform(folder("/tree/", "artem"))
-				.andExpect(content().string(matchesPattern("(?s).*<small class=\"details\">12 B · \\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d</small>.*")));
+				.andExpect(content().string(matchesPattern("(?s).*<small class=\"details\">12 B · <time datetime=\"[^\"]+Z\">\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d UTC</time></small>.*")));
 	}
 
 	/** Step 36c: New folder, and rename and delete for subfolders, where the user may write. */
@@ -197,7 +197,7 @@ class RepositoryListingTest {
 	void htmlHasNewFolderAndTheSubfoldersForRenameAndDelete() throws Exception {
 		mockMvc.perform(folder("/tree/projects/shared/", "guest"))
 				.andExpect(content().string(containsString("<form id=\"new-folder\" hidden>")))
-				.andExpect(content().string(containsString("<li data-folder=\"deep\">")))
+				.andExpect(content().string(containsString("<li data-folder=\"deep\" class=\"card\">")))
 				// step 36g (D95): an upload link for the phone, shown as a QR code by the script
 				.andExpect(content().string(containsString("<section id=\"phone-upload\" hidden>")));
 		mockMvc.perform(folder("/tree/projects/", "guest"))
@@ -228,7 +228,7 @@ class RepositoryListingTest {
 	@Test
 	void theRootIsTheFirstStepAfterTheStartPage() throws Exception {
 		mockMvc.perform(folder("/tree/", "artem"))
-				.andExpect(content().string(containsString("<nav class=\"crumbs\"><a href=\"/tree/\">tree</a></nav>")))
+				.andExpect(content().string(containsString("<nav class=\"crumbs\" aria-label=\"Where you are\"><a href=\"/tree/\">tree</a></nav>")))
 				.andExpect(content().string(containsString("<a class=\"home\" href=\"/\"><img class=\"logo\" src=\"/ui/mizoine.svg\"")));
 	}
 

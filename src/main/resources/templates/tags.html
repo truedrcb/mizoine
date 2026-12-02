@@ -3,11 +3,11 @@
 <head th:replace="~{fragments/head :: head(|Mizoine – tags in ${repository}|)}"></head>
 <body>
 	<header th:replace="~{fragments/frame :: frame}"></header>
-	<h1>Tags in <span th:text="${repository}">notes</span></h1>
-	<p><a th:href="@{/{r}/.search/index(r=${repository})}">Search index</a></p>
+	<!-- step 96 (D127): the page's name; the repository is in the breadcrumbs, its other pages in the frame's menu -->
+	<h1>Tags</h1>
 	<p th:if="${message}" class="refused" role="status" th:text="${message}">No index.</p>
 	<ul th:if="${indexes}" class="indexes">
-		<li th:each="index : ${indexes}" th:text="|${index.repository}: ${index.status.code()}|">notes: not-indexed</li>
+		<li th:each="index : ${indexes}" th:text="|${index.repository}: ${index.status.words()}|">notes: Not indexed yet</li>
 	</ul>
 	<th:block th:if="${groups}">
 		<p th:if="${groups.size() == 1 and groups[''].isEmpty()}">No folder you may read has tags yet.</p>

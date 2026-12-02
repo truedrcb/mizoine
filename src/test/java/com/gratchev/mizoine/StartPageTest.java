@@ -90,14 +90,14 @@ class StartPageTest {
 	@Test
 	void repositoryWithProblemsIsMarkedAndExplainedToWholeRepositoryUsers() throws Exception {
 		mockMvc.perform(startPage("artem"))
-				.andExpect(content().string(containsString("not available")))
+				.andExpect(content().string(containsString("Not available.")))
 				.andExpect(content().string(containsString("missing-root-folder")));
 	}
 
 	@Test
 	void repositoryWithProblemsIsMarkedWithoutDetailsForPartialUsers() throws Exception {
 		mockMvc.perform(startPage("guest"))
-				.andExpect(content().string(containsString("not available")))
+				.andExpect(content().string(containsString("Not available.")))
 				.andExpect(content().string(not(containsString("missing-root-folder"))));
 	}
 

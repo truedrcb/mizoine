@@ -122,7 +122,9 @@ class FolderTagsTest {
 		final String page = mockMvc.perform(get("/notes/projects/shared/").with(loggedInAs(GUEST)))
 				.andReturn().getResponse().getContentAsString();
 
-		assertThat(page).contains("<span class=\"tag\">shared</span>", "<span class=\"tag\">sub-tag</span>");
+		// step 92: its own, each a link to its search, as on a Markdown page; a subfolder's in its preview
+		assertThat(page).contains("<a class=\"tag\" href=\"/notes/.search?q=%23shared\">shared</a>",
+				"<span class=\"tag\">sub-tag</span>");
 	}
 
 	/** Step 36f (D94): a Markdown page shows its folder's tags, each a link to its search. */

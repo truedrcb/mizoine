@@ -4,17 +4,24 @@
 <body>
 	<header th:replace="~{fragments/frame :: frame}"></header>
 	<h1 th:text="|Hello, ${page.user}|">Hello, user</h1>
-	<p><a href="/.search/index">Search indexes</a></p>
-	<ul th:unless="${page.repositories.isEmpty()}">
-		<li th:each="repository : ${page.repositories}">
-			<a th:href="|${repository.name}/|" th:text="${repository.name}">name</a>
-			<th:block th:unless="${repository.available}">— not available
-				<ul th:if="${repository.problems}">
-					<li th:each="problem : ${repository.problems}" th:text="${problem}">problem</li>
+	<!-- step 97: a search over all repositories first, then the repositories as cards -->
+	<form class="search-all" method="get" action="/.search" role="search" th:unless="${cards.isEmpty()}">
+		<input type="search" name="q" maxlength="200" aria-label="Search all repositories" placeholder="Search all repositories">
+		<button type="submit" class="primary" title="Search all repositories"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="label">Search</span></button>
+	</form>
+	<ul class="repositories" th:unless="${cards.isEmpty()}">
+		<li th:each="card : ${cards}" class="card" th:data-repository="${card.repository.name}"><span class="title"><i class="fa-solid fa-book" aria-hidden="true"></i> <a th:href="|${card.repository.name}/|" th:text="${card.repository.name}">name</a><th:block
+			th:if="${card.title}"> <strong th:text="${card.title}">Our notes</strong></th:block></span>
+			<p class="badges" th:if="${card.inbox != null or card.git != null}"><a class="inbox" th:if="${card.inbox}" th:href="${card.inbox.href}" th:title="${card.inbox.title()}"><i class="fa-solid fa-inbox" aria-hidden="true"></i> Inbox <span class="badge" th:text="${card.inbox.items}">2</span></a>
+				<a class="git" th:if="${card.git}" th:href="${card.git.href}" th:title="${card.git.title()}"><i class="fa-solid fa-code-branch" aria-hidden="true"></i> Git<th:block th:if="${card.git.changes != null}"> <span class="badge" th:text="${card.git.changes}">2</span></th:block></a></p>
+			<th:block th:unless="${card.repository.available}"><p class="refused">Not available.</p>
+				<ul th:if="${card.repository.problems}">
+					<li th:each="problem : ${card.repository.problems}" th:text="${problem}">problem</li>
 				</ul>
 			</th:block>
 		</li>
 	</ul>
-	<p th:if="${page.repositories.isEmpty()}">No accessible repositories configured for you.</p>
+	<p th:if="${cards.isEmpty()}">No accessible repositories configured for you.</p>
+	<p th:unless="${cards.isEmpty()}"><a href="/.search/index">Search indexes</a></p>
 </body>
 </html>

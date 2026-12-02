@@ -11,5 +11,16 @@ public enum IndexStatus implements ApiCode {
 	/** Current format; whether it covers the latest changes by hand, its dates tell. */
 	INDEXED,
 	/** The last reindexing failed. */
-	FAILED
+	FAILED;
+
+	/** Step 96: the state in words for the pages (the JSON keeps the codes). */
+	public String words() {
+		return switch (this) {
+			case NOT_INDEXED -> "Not indexed yet";
+			case NEEDS_REINDEXING -> "Needs reindexing";
+			case REINDEXING -> "Being rebuilt";
+			case INDEXED -> "Up to date";
+			case FAILED -> "Failed";
+		};
+	}
 }

@@ -5,7 +5,9 @@
 	<header th:replace="~{fragments/frame :: frame}"></header>
 	<!-- step 36b (D91): what is known, never more than a 404 says (D2); the frame links to the start and, if the
 	     user may see it, the repository -->
-	<h1 th:text="${status}">404</h1>
+	<!-- step 96 (D127): in words, not the number -->
+	<h1 th:switch="${status}"><th:block th:case="404">Not found</th:block><th:block th:case="403">Refused</th:block><th:block
+		th:case="500">Server error</th:block><th:block th:case="*">Not possible</th:block></h1>
 	<p th:switch="${status}" class="refused" role="status">
 		<th:block th:case="404">Not found, or no access.</th:block>
 		<th:block th:case="403">This page was open too long, or the form came from elsewhere: reload the page and try again.</th:block>

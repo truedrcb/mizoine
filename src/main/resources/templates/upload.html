@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head('Mizoine – upload')}"></head>
-<body>
+<body class="upload-link">
+	<!-- step 97: the logo, no way into Mizoine (the person with the phone often has no login) -->
+	<p class="brand"><img class="logo" src="/ui/mizoine.svg" alt="Mizoine" width="48" height="48"></p>
 	<h1>Upload</h1>
 	<th:block th:if="${target}">
 		<p th:text="|Upload to ${target}|">Upload to notes/inbox/</p>
 		<p><small th:text="|Valid until ${expires}, for ${filesLeft} ${filesLeft == 1 ? 'file' : 'files'}.|">Valid until …</small></p>
 		<!-- step 76 (D82): the phone's picker offers the camera, the gallery and files; shown by the script -->
 		<form id="upload-link" hidden th:data-name="${name}">
-			<label><th:block th:text="${name} ? |Choose the file for ${name}| : 'Choose files'">Choose files</th:block>
+			<!-- step 97: one large button, the same at every width; the field behind it opens the picker -->
+			<label class="button primary choose"><i class="fa-solid fa-camera" aria-hidden="true"></i><span class="label"
+				th:text="${name} ? |Choose the file for ${name}| : 'Choose files'">Choose files</span>
 				<input type="file" name="files" th:multiple="${name == null}"></label>
 			<ul class="uploads" role="status"></ul>
 		</form>
