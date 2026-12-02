@@ -229,7 +229,7 @@ class RepositoryListingTest {
 	void theRootIsTheFirstStepAfterTheStartPage() throws Exception {
 		mockMvc.perform(folder("/tree/", "artem"))
 				.andExpect(content().string(containsString("<nav class=\"crumbs\"><a href=\"/tree/\">tree</a></nav>")))
-				.andExpect(content().string(containsString("<a class=\"home\" href=\"/\">Mizoine</a>")));
+				.andExpect(content().string(containsString("<a class=\"home\" href=\"/\"><img class=\"logo\" src=\"/ui/mizoine.svg\"")));
 	}
 
 	// 4. only what the user may see (D4), never hidden folders (D3)

@@ -78,7 +78,9 @@ header.frame {
 	border-bottom: 1px solid var(--line);
 	background: var(--surface);
 }
-header.frame .home { font-weight: 600; text-decoration: none; }
+header.frame .home { display: inline-flex; align-items: center; gap: 0.35em; font-weight: 600; text-decoration: none; }
+/* the logo: the first Mizoine's identicon as SVG (ui/mizoine.svg), its own green in light and dark */
+header.frame .logo { width: 1.6em; height: 1.6em; }
 header.frame .crumbs { flex: 1 1 12em; gap: 0; overflow-wrap: anywhere; }
 header.frame .search { display: flex; gap: 0.3em; }
 header.frame .search input { width: 10em; }

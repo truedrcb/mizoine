@@ -1,6 +1,6 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-01): steps 0–48, 55–81, 83–86, 88 done except 35 (1233 Java and 154 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting, folder page with description and previews, icons). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 82 and 87 (live checks: inbox sorting, folder page), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
+**Status** (updated: 2026-12-01): steps 0–48, 55–81, 83–86, 88, 89 done except 35 (1234 Java and 154 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting, folder page with description and previews, icons, logo). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 90–95 (responsive layout: text on the buttons where there is room), 82 and 87 (live checks: inbox sorting, folder page), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -2214,6 +2214,55 @@ pictures, documents, other files: one line each (36e) — step 86; thumbnails la
 - Tools: crapper `page.js` at most 8; dryer nothing new (the 4 known pairs); no Java changed, `page.js` and `frame.js` are DOM only (their icon names checked by the test above).
 - Accepted: Font Awesome's `font-display: block` leaves the icons blank for a moment on a slow first load (158 KB, then cached); the live checks (82, 87) see it on the phone.
 
+### 89. The logo in the header  ☑
+- *Requested 2026-12-02:* the first Mizoine's logo (`Mizoine-logo-transparent.png`, on mizoine.info and in `archive/mizoine0/…/static/res/`, the same file) as a simple SVG with the same shape and colours, in the UI's header.
+- `ui/mizoine.svg`: the logo is an identicon, a 5 × 5 grid of 35 px cells from 16 px in a 210 × 210 picture, 11 cells filled in one colour `#90d88c` on transparent. The SVG keeps that picture's coordinates: one path of 7 rectangles (cells next to each other joined). Checked by a script against the PNG's pixels: 0 of 44 100 differ, the rectangles do not overlap (13 475 px, the PNG's count).
+- The frame's home link is the logo and the name (`<img class="logo" … alt="">` then "Mizoine": the name is the link's text, so the picture needs no alternative text), in the frame fragment and in the editor's own header; 1.6em high. Not on the upload link's page, which has no frame on purpose (no way into Mizoine from there).
+- Tests (red first): `FrameTest.theLogoIsServedWithoutLoginAndTheEditorShowsItToo` (`/ui/mizoine.svg` public, `image/svg+xml`, its colour; the editor's header) and the home link with the logo on every page of `everyPageHasTheFrame`; `RepositoryListingTest` checks the new home link.
+- No Java or JavaScript changed: no tool findings to make.
+
+## Responsive layout (planned 2026-12-02)
+*Requested 2026-12-02:* plan the UI improvement: a responsive layout, e.g. text on the buttons when there is enough space.
+
+**Now:** one layout for every width (36i: phone first, `max-width: 60em`, the frame wraps); since step 88 every button is only its icon, its name in `aria-label` and `title`. On a computer that hides what a button does until hovered; on the phone the icons fit.
+
+**Goal:** the same pages, laid out by the room there is, by CSS alone (no JavaScript for the layout, nothing new in the API): narrow (phone) compact with icons; wider with icon and text; wide with more side by side. Readable on the phone first stays (D97).
+
+**Widths (D118):** *narrow* below 40em (phones, about 640 px); *medium* from 40em (tablets, narrow windows): buttons with text; *wide* from 64em (about 1024 px): previews side by side.
+
+### 90. Buttons: icon and text  ☐
+- Every button (the pages' and those `page.js` makes) holds its icon and its name as text: `<i class="fa-solid …" aria-hidden="true"></i><span class="label">Save</span>`. Narrow: the text is hidden visually, still read by screen readers (D117); medium and wide: shown beside the icon. `title` stays (the tooltip where only the icon shows); `aria-label` goes (the text is the name).
+- Short texts where the old ones are long, e.g. "Commit" (Git), "Update" / "Reindex" (search index), "From inbox"; the long meaning in `title`.
+- Always only the icon (D119): the actions inside a line (Edit, "⋯", the tag's ×) and Copy link in the frame. Always with text: Rename and Delete inside the "⋯" menu, which has the room.
+- Tests: `IconButtonsTest` changes its rule: every button one icon and one label with its name (or, for the always-icon ones, `aria-label`), `title` as before; the icon names still checked against the stylesheet.
+
+### 91. The frame by width  ☐
+- Wide and medium: one line: logo and name, breadcrumbs, the search field (growing with the room), Inbox (n), Git (n), Copy link, the user, Log out with text.
+- Narrow (D122): two lines: logo and breadcrumbs; then the search field across, then Inbox, Git, Copy link, Log out as icons with their numbers (the inbox icon and "3"); the user's name only in Log out's `title` ("Log out artem").
+- Long breadcrumbs: the middle steps shorten with "…" on narrow widths, the last one (the place) stays whole.
+- Tests: the markup (the parts in order, the user in the title); the layout in the live check (D123).
+
+### 92. The folder page's actions at the top  ☐
+- The actions (tags, New file, New folder, Upload, Upload from phone, From inbox, Add description) move from the end of the page to **one toolbar under the title** (D120; the plan's sketch of step 83 had them there): buttons with icon and text where there is room, icons on narrow widths, wrapping.
+- Each action with a field opens its small form below the toolbar on demand (New file → the name field; tags; the inbox dialog), one at a time; Upload opens the file picker at once. Without JavaScript the forms stay hidden as now (the page still lists and links everything).
+- Tests: the toolbar before the description; each action's form present and hidden; `page.js`'s toggling in the live check.
+
+### 93. Lists and previews by width  ☐
+- Narrow: one column; a file's details (size · date) on a second line under its name, its "⋯" at the end of the first.
+- Medium: details on the same line, aligned right.
+- Wide (D121): the previews of notes and subfolders as cards side by side (a grid, each at least 18em wide, as many columns as fit); the description stays one column of reading width (at most about 60em); the page may grow to about 80em.
+- Tests: the markup (each preview one card element, details in their own element); the layout in the live check.
+
+### 94. The other pages  ☐
+- Editor: the toolbar (Save, Reload) with text from medium width; the text area fills the screen's height on the phone.
+- Git: the actions with text (short labels, step 90); the file lists as on the folder page.
+- Search, search index, error, upload link pages: the same rules; the upload link page (for a person on the phone) large buttons with text at every width (one action only).
+- Touch: on coarse pointers (`pointer: coarse`) buttons and links in lists at least 44 px high (D124).
+- Tests: the markup per page (`IconButtonsTest` covers the buttons); the layout in the live check.
+
+### 95. Live check  ☐
+- At 360 px (phone), 768 px (tablet), 1280 px (computer), light and dark: the start page, a folder with description, notes, subfolders and files, the inbox dialog, the editor, Git, search; and on the phone itself.
+
 ## Glossary
 
 | Term | Meaning |
@@ -2323,6 +2372,16 @@ Proposals; T4 in [docs/technology-decisions.md](docs/technology-decisions.md).
 - **D114 — the Markdown files in the list:** **Decided 2026-12-01 as proposed:** each Markdown file only once on the page: as the description (83) or as its preview (84), with its Edit and "⋯" in the title line; the list holds the other files. Alternative: previews and the full list as now.
 - **D115 — a folder without description:** **Decided 2026-12-01 as proposed:** "Add description" where the user may write: creates `README.md` and opens the editor. Alternative: nothing (New file with the name `README.md` does the same).
 - **D116 — the order of the next features:** **Decided 2026-12-01 as proposed:** default layout (83–87), then thumbnails and document previews, then the root's tree, then special layouts. Alternative: the root's tree before the thumbnails (managing folders before seeing pictures).
+
+### Responsive layout (steps 90–95) — to decide
+- **D117 — hiding a button's text:** *Proposed:* visually hidden on narrow widths (clipped, still in the page), so screen readers read it as the button's name at every width; `title` for the tooltip. Alternative: `display: none` plus an `aria-label` repeating the text (two places for one name).
+- **D118 — what decides the layout:** *Proposed:* the window's width (CSS media queries), two widths: 40em (text on buttons) and 64em (previews side by side). Alternatives: the room of each toolbar itself (container queries: a toolbar in a narrow column shows icons even on a wide screen; more precise, more CSS); one width only.
+- **D119 — buttons always as icon only:** *Proposed:* those inside a line of a list (Edit, "⋯", the tag's ×) and Copy link in the frame; the menu's Rename and Delete always with text. Alternative: every button follows the width.
+- **D120 — the folder page's actions:** *Proposed:* one toolbar under the title, each form opening on demand. Alternative: the forms stay at the end of the page, only their buttons get text.
+- **D121 — wide screens:** *Proposed:* the previews as cards side by side (as many columns as fit, each at least 18em), the description one column of reading width, the page up to about 80em wide. Alternative: one column at every width (60em, as now).
+- **D122 — the frame on the phone:** *Proposed:* two lines, the search field across; Inbox, Git and Log out as icons with their numbers; the user's name only in Log out's tooltip. Alternative: all of the frame's actions in one menu (fewer icons, one more tap).
+- **D123 — testing the layout:** *Proposed:* the markup in Java tests as now (labels, order, hidden forms); the layout itself (what shows at which width) in the live check at three widths (step 95), since a browser for tests needs npm packages, which this project does not use for tests (AGENTS.md). Alternative: a headless browser in the build (e.g. Playwright), screenshots compared per width.
+- **D124 — touch targets:** *Proposed:* at least 44 px high on touch screens (`pointer: coarse`), as Apple and Google advise; 2.2em as now with a mouse. Alternative: the same size for both.
 
 - **Later, not planned yet:** a diff of a file (only for users who may read it), discard changes, branches, history.
 

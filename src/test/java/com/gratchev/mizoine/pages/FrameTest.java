@@ -76,13 +76,26 @@ class FrameTest {
 				.andReturn().getResponse().getContentAsString();
 	}
 
+	/** The logo (an SVG of the first Mizoine's identicon) and the name, leading to the start page. */
+	private static final String HOME = "<a class=\"home\" href=\"/\"><img class=\"logo\" src=\"/ui/mizoine.svg\" alt=\"\" "
+			+ "width=\"24\" height=\"24\"> Mizoine</a>";
+
+	@Test
+	void theLogoIsServedWithoutLoginAndTheEditorShowsItToo() throws Exception {
+		final var logo = mockMvc.perform(get("/ui/mizoine.svg")).andReturn().getResponse();
+		assertThat(logo.getStatus()).isEqualTo(200);
+		assertThat(logo.getContentType()).isEqualTo("image/svg+xml");
+		assertThat(logo.getContentAsString()).startsWith("<svg ").contains("fill=\"#90d88c\"");
+		assertThat(mockMvc.perform(get("/ui/editor.html")).andReturn().getResponse().getContentAsString()).contains(HOME);
+	}
+
 	@Test
 	void everyPageHasTheFrame() throws Exception {
 		for (final String url : new String[] {"/", "/notes/", "/notes/public/", "/notes/public/a%20b/plan%20%C3%BC.md",
 			"/notes/.search?q=plan", "/.search?q=plan", "/notes/.git/", "/notes/.search/index", "/.search/index"}) {
 			final String html = page(ARTEM, url);
 			assertThat(html).as(url)
-					.contains("<header class=\"frame\">", "<a class=\"home\" href=\"/\">Mizoine</a>")
+					.contains("<header class=\"frame\">", HOME)
 					.contains("<span class=\"user\">artem</span>")
 					.contains("<form class=\"logout\" method=\"post\" action=\"/logout\">", "name=\"_csrf\"")
 					.contains("<button type=\"button\" class=\"copy-link\" hidden aria-label=\"Copy link\" title=\"Copy link\">")
