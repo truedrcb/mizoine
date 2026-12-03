@@ -85,6 +85,20 @@ class GalleryPageTest {
 		assertThat(css()).contains(":focus-visible").contains("--space-1:").contains("--space-2:").contains("--text-small:");
 	}
 
+	/**
+	 * Issue 2026-12-03: the frame's band (its background and bottom line) reaches both edges of the window, also where
+	 * the page itself is narrower (60em, 80em); its content stays in line with the page. Drawn outside the box only
+	 * (a border image's outset), so the page never scrolls sideways. The look itself is for the live check.
+	 */
+	@Test
+	void theFramesBandSpansTheWholeWindow() throws Exception {
+		final String css = css();
+		final int start = css.indexOf("\nheader.frame {");
+		final String rule = css.substring(start, css.indexOf('}', start));
+
+		assertThat(rule).containsPattern("border-image:[^;]*\\bfill\\b[^;]*\\b100vw\\b");
+	}
+
 	private static Set<String> classes(final String html) {
 		final Set<String> names = new TreeSet<>();
 		CLASS_ATTRIBUTE.matcher(html).results()

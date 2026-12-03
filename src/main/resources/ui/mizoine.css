@@ -156,6 +156,9 @@ header.frame {
 	padding: var(--space-2) 1em;
 	border-bottom: 1px solid var(--line);
 	background: var(--surface);
+	/* issue 2026-12-03: the band (background and line) to both edges of the window, also where the page is narrower;
+	   drawn outside the box only, so nothing scrolls sideways (the border above stays where border images fail) */
+	border-image: linear-gradient(to top, var(--line) 1px, var(--surface) 1px) fill 0 / 0 / 0 100vw;
 }
 header.frame .home { display: inline-flex; align-items: center; gap: 0.35em; font-weight: 600; text-decoration: none; }
 /* the logo: the first Mizoine's identicon as SVG (ui/mizoine.svg), its own green in light and dark */
