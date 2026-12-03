@@ -30,6 +30,8 @@
 		<lucene.version>10.5.1</lucene.version>
 		<!-- steps 99–106 (D135): the pages of a PDF as thumbnails -->
 		<pdfbox.version>3.0.8</pdfbox.version>
+		<!-- f15 (mail import): an IMAP server in the tests only -->
+		<greenmail.version>2.1.16</greenmail.version>
 		<!-- OpenAPI: keep in line (springdoc 3.2.0 is built on Spring Boot 4.1.2 and swagger 2.2.55) -->
 		<springdoc.version>3.2.0</springdoc.version>
 		<swagger-annotations.version>2.2.55</swagger-annotations.version>
@@ -65,6 +67,11 @@
 			<groupId>org.apache.pdfbox</groupId>
 			<artifactId>pdfbox</artifactId>
 			<version>${pdfbox.version}</version>
+		</dependency>
+		<!-- f15 (D142): IMAP for the mail import, Jakarta Mail with Eclipse Angus; the version from Spring Boot -->
+		<dependency>
+			<groupId>org.eclipse.angus</groupId>
+			<artifactId>angus-mail</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.commonmark</groupId>
@@ -141,6 +148,19 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.icegreen</groupId>
+			<artifactId>greenmail-junit5</artifactId>
+			<version>${greenmail.version}</version>
+			<scope>test</scope>
+			<exclusions>
+				<!-- the same classes as angus-mail and jakarta.mail-api above, in one jar: one copy only -->
+				<exclusion>
+					<groupId>org.eclipse.angus</groupId>
+					<artifactId>jakarta.mail</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 		<!--
 			Test scope on purpose: the application does not serve the API description.

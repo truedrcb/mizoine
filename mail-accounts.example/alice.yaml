@@ -1,0 +1,26 @@
+# The mail accounts of one Mizoine user: copy this folder to mail-accounts/ (mizoine.mail.accounts-dir), name the
+# file <username>.yaml after the user in the users file, and edit it. Changes take effect without a restart.
+#
+# It holds passwords in plain text, as a mail server needs them: keep the folder out of every repository (Mizoine
+# then refuses to use it) and readable only by the server's user: chmod 700 mail-accounts; chmod 600 mail-accounts/*
+#
+# - name: one word, shown next to each of its mails in the Mail dialog (and when it cannot be searched)
+# - host, port: the IMAP server; port 993 by default
+# - security: tls (default, port 993) or starttls (port 143); never a plain connection
+# - login, password: for Gmail your address and an app password (myaccount.google.com/apppasswords, needs 2-step
+#   verification), written without its spaces
+# - mailbox: the folder searched, INBOX by default; for all of Gmail's mail: "[Gmail]/All Mail"
+#
+# The accounts and passwords below are made up.
+accounts:
+  - name: gmail
+    host: imap.gmail.com
+    login: alice@example.com
+    password: abcdefghijklmnop
+  - name: work
+    host: mail.example.org
+    port: 143
+    security: starttls
+    login: alice
+    password: not-a-real-password
+    mailbox: INBOX

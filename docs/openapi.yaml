@@ -530,6 +530,50 @@ paths:
         "500":
           description: "The repository is configured wrongly, or the index could not\
             \ be read"
+  /{repository}/.mail/import:
+    post:
+      tags:
+      - Mail
+      summary: Import mails into the repository's inbox
+      description: "Each mail chosen from the list is written whole, as stored on\
+        \ the mail server, into the repository's inbox as a file named after its date\
+        \ and subject (\"2026-11-30 0915 Holiday.eml\"), like any other upload there.\
+        \ A file of that name already in the inbox is kept and the mail skipped; a\
+        \ mail larger than the largest file that may be written is not imported. Only\
+        \ from the user's own accounts; at most 50 mails at a time. The result of\
+        \ each mail, in the order sent."
+      operationId: importMail
+      parameters:
+      - name: repository
+        in: path
+        description: Repository name
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportRequest"
+        required: true
+      responses:
+        "200":
+          description: What became of each mail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResults"
+        "400":
+          description: "Not a list of mails (an account's name and a mail's id each),\
+            \ or more than 50"
+        "401":
+          description: "Not logged in (non-browser clients): HTTP Basic challenge"
+        "404":
+          description: "Unknown repository, a repository without an inbox or with\
+            \ one the user may not write in, or a user without mail accounts; or an\
+            \ account that is not the user's"
+        "500":
+          description: The inbox could not be written
   /{repository}/.git/unstage:
     post:
       tags:
@@ -1065,6 +1109,45 @@ paths:
         "500":
           description: "The repository is configured wrongly, or the index could not\
             \ be read"
+  /{repository}/.mail:
+    get:
+      tags:
+      - Mail
+      summary: "The user's mails, to import into the inbox"
+      description: "The newest 50 mails of all the user's mail accounts in one list,\
+        \ newest first, each with its account, id, date, sender, subject and size;\
+        \ with words, only the mails that hold every word (in a sender, a recipient,\
+        \ the subject or the body). Nothing in the mailboxes changes, not even a mail's\
+        \ \"read\" mark. An account that could not be searched is listed with the\
+        \ reason; the others still answer."
+      operationId: listMail
+      parameters:
+      - name: repository
+        in: path
+        description: Repository name
+        required: true
+        schema:
+          type: string
+      - name: q
+        in: query
+        description: Words to search for; none lists the newest mails
+        required: false
+        schema:
+          type: string
+          default: ""
+      responses:
+        "200":
+          description: "The mails, how many matched in all, and the accounts that\
+            \ failed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listed"
+        "401":
+          description: "Not logged in (non-browser clients): HTTP Basic challenge"
+        "404":
+          description: "Unknown repository, a repository without an inbox or with\
+            \ one the user may not write in, or a user without mail accounts"
   /{repository}/.git:
     get:
       tags:
@@ -1424,6 +1507,55 @@ components:
         total:
           type: integer
           format: int32
+    Chosen:
+      type: object
+      properties:
+        account:
+          type: string
+          minLength: 1
+        id:
+          type: string
+      required:
+      - account
+      - id
+    ImportRequest:
+      type: object
+      properties:
+        mails:
+          type: array
+          items:
+            $ref: "#/components/schemas/Chosen"
+          maxItems: 50
+          minItems: 0
+      required:
+      - mails
+    ImportResult:
+      type: object
+      properties:
+        account:
+          type: string
+        id:
+          type: string
+        result:
+          type: string
+          enum:
+          - imported
+          - exists
+          - too-large
+          - failed
+        name:
+          type: string
+        url:
+          type: string
+        reason:
+          type: string
+    ImportResults:
+      type: object
+      properties:
+        mails:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportResult"
     SelectionRequest:
       type: object
       properties:
@@ -1797,6 +1929,44 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Part"
+    Failure:
+      type: object
+      properties:
+        account:
+          type: string
+        reason:
+          type: string
+    Listed:
+      type: object
+      properties:
+        mails:
+          type: array
+          items:
+            $ref: "#/components/schemas/MailSummary"
+        total:
+          type: integer
+          format: int32
+        failed:
+          type: array
+          items:
+            $ref: "#/components/schemas/Failure"
+    MailSummary:
+      type: object
+      properties:
+        account:
+          type: string
+        id:
+          type: string
+        date:
+          type: string
+          format: date-time
+        from:
+          type: string
+        subject:
+          type: string
+        size:
+          type: integer
+          format: int64
     Repository:
       type: object
       properties:

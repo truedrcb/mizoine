@@ -13,6 +13,11 @@ What changed in each release of Mizoine, newest first. Details of each feature a
     get theirs at once.
   - The thumbnails are kept outside the repositories (`mizoine.thumbnails.dir`) and may be deleted at any time.
     The search index page shows the space they take and removes those of files that are gone.
+- **Mail into the inbox:** on the inbox page, **Mail** searches all of a user's mail accounts (IMAP over TLS) in
+  one list and imports the chosen mails into the inbox as `.eml` files, named by date and subject.
+  - Nothing changes in the mailbox; not even the "read" mark.
+  - Each user's accounts are a file of their own on the server (`mizoine.mail.accounts-dir`); for Gmail an app
+    password.
 
 ## 1.0.0.charlie (2026-12-02)
 

@@ -346,3 +346,27 @@ body.upload-link .uploads { text-align: left; }
 	}
 	ul.files > li { align-items: center; }
 }
+
+/* f15 step 112: the Mail dialog: as wide as there is room; one mail per line, its box first, the whole line a tap
+   target; on the phone the date and sender above, the subject below */
+dialog#mail { width: min(60em, 100% - 2 * var(--space-3)); }
+dialog#mail form.search { display: flex; gap: var(--space-2); }
+dialog#mail form.search input { flex: 1; min-width: 0; }
+dialog#mail ul.mails { list-style: none; padding-left: 0; max-height: 60vh; overflow-y: auto; }
+dialog#mail ul.mails > li { border-bottom: 1px solid var(--line); }
+dialog#mail ul.mails label { display: grid; grid-template-columns: auto 9em minmax(0, 14em) minmax(0, 1fr) auto;
+	gap: 0 var(--space-2); align-items: baseline; padding: var(--space-1) 0; }
+dialog#mail ul.mails :is(.from, .subject) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+dialog#mail ul.mails :is(.when, .details) { color: var(--muted); }
+dialog#mail .result { margin: 0 0 var(--space-1) 1.7em; }
+dialog#mail .result.done { color: var(--done); }
+dialog#mail .result.refused { color: var(--refused); }
+@media (max-width: 40em) {
+	dialog#mail ul.mails label { grid-template-columns: auto auto minmax(0, 1fr); }
+	dialog#mail ul.mails .subject { grid-column: 2 / -1; white-space: normal; }
+	dialog#mail ul.mails .details { display: none; }
+}
+@media (pointer: coarse) {
+	dialog#mail ul.mails label { min-height: 44px; align-items: center; }
+	dialog#mail ul.mails input[type="checkbox"] { width: 1.25em; height: 1.25em; }
+}

@@ -72,6 +72,13 @@ class GalleryPageTest {
 				.results().count()).isEqualTo(5);
 	}
 
+	/** f15 step 112: the Mail dialog, with lines long enough to see them cut and wrap on the phone. */
+	@Test
+	void theGalleryShowsTheMailDialog() throws Exception {
+		assertThat(gallery()).contains("<dialog id=\"mail\" open").contains("<ul class=\"mails\">")
+				.contains("<p class=\"result done\">");
+	}
+
 	@Test
 	void theGalleryUsesOnlyClassesThatTheStylesheetDefines() throws Exception {
 		final String css = css();

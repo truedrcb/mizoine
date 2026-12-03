@@ -21,6 +21,8 @@ mizoine.iml
 # A local Mizoine: its real data, not samples
 # real users file with password hashes (sample: users.example.yaml)
 /users.yaml
+# real mail accounts with passwords (sample: mail-accounts.example/)
+/mail-accounts/
 # real repositories folder (sample: repositories.example/)
 /repositories/
 **/.mizoine

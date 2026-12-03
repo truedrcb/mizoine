@@ -2,6 +2,7 @@ package com.gratchev.mizoine.repositories;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import com.gratchev.mizoine.tags.TagsFile;
 
@@ -39,6 +40,11 @@ public final class Inbox {
 		return files.writableFolder(user, repository, segments)
 				.map(listing -> new Found(RepositoryUrls.url(repository, segments, true), listing.folders().size()
 						+ (int) listing.files().stream().filter(name -> !TagsFile.NAME.equals(name)).count()));
+	}
+
+	/** @return the place of a file of that name directly in the inbox, as segments below the root */
+	public List<String> file(final String name) {
+		return Stream.concat(segments.stream(), Stream.of(name)).toList();
 	}
 
 	/** @return whether the folder (segments below the root) is the inbox itself */

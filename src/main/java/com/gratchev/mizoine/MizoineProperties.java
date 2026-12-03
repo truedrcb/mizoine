@@ -40,6 +40,7 @@ import jakarta.validation.constraints.Positive;
  * @param inboxFolder the name of each repository's inbox, the folder directly below its root where new things arrive
  *            ({@code mizoine.inbox-folder}, steps 80–81, D102)
  * @param thumbnails thumbnails of pictures and documents ({@code mizoine.thumbnails.*}, steps 99–106)
+ * @param mail mail import into the inbox ({@code mizoine.mail.*}, f15)
  */
 @Validated
 @ConfigurationProperties("mizoine")
@@ -54,7 +55,8 @@ public record MizoineProperties(
 		@Valid @DefaultValue Git git,
 		@Valid @DefaultValue Search search,
 		@NotBlank @DefaultValue("inbox") String inboxFolder,
-		@Valid @DefaultValue Thumbnails thumbnails) {
+		@Valid @DefaultValue Thumbnails thumbnails,
+		@Valid @DefaultValue Mail mail) {
 
 	/** {@code mizoine.users-file}, relative to the working directory. */
 	public Path usersFilePath() {
@@ -122,6 +124,23 @@ public record MizoineProperties(
 		/** {@code mizoine.thumbnails.dir}, relative to the working directory. */
 		public Path dirPath() {
 			return Path.of(dir);
+		}
+	}
+
+	/**
+	 * f15 step 107 (D143).
+	 *
+	 * @param accountsDir one file per user, {@code <username>.yaml}, with that user's mail accounts and their
+	 *            passwords; never inside a repository. Without it nobody has mail accounts
+	 * @param timeout how long connecting to a mail server, and each of its answers, may take
+	 */
+	public record Mail(
+			@NotBlank @DefaultValue("mail-accounts") String accountsDir,
+			@NotNull @DefaultValue("20s") Duration timeout) {
+
+		/** {@code mizoine.mail.accounts-dir}, relative to the working directory. */
+		public Path accountsDirPath() {
+			return Path.of(accountsDir);
 		}
 	}
 

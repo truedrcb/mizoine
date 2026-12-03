@@ -247,8 +247,11 @@ function newNames(items, rename) {
 
 const KB = 1024;
 
-/** A size as the folder page shows it (36e, FileSizes.words on the server): bytes, then KB, then MB with one decimal. */
-function size(bytes) {
+/**
+ * A size as the folder page shows it (36e, FileSizes.words on the server): bytes, then KB, then MB with one decimal;
+ * also the Mail dialog's (f15 step 112).
+ */
+export function size(bytes) {
 	if (bytes < KB) {
 		return `${bytes} B`;
 	}

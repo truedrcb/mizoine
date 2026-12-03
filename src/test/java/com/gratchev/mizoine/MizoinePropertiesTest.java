@@ -60,6 +60,28 @@ class MizoinePropertiesTest {
 						.isEqualTo(DataSize.ofMegabytes(100)));
 	}
 
+	/** f15 step 107 (D143): the folder of the users' mail accounts files, and how long a mail server may take. */
+	@Test
+	void mailHasItsAccountsFolderAndTwentySecondsByDefault() {
+		runner.withPropertyValues("mizoine.users-file=users.yaml")
+				.run(context -> {
+					final MizoineProperties.Mail mail = context.getBean(MizoineProperties.class).mail();
+					assertThat(mail.accountsDirPath()).isEqualTo(Path.of("mail-accounts"));
+					assertThat(mail.timeout()).isEqualTo(Duration.ofSeconds(20));
+				});
+	}
+
+	@Test
+	void bindsMail() {
+		runner.withPropertyValues("mizoine.users-file=users.yaml", "mizoine.mail.accounts-dir=/etc/mizoine/mail",
+				"mizoine.mail.timeout=5s")
+				.run(context -> {
+					final MizoineProperties.Mail mail = context.getBean(MizoineProperties.class).mail();
+					assertThat(mail.accountsDirPath()).isEqualTo(Path.of("/etc/mizoine/mail"));
+					assertThat(mail.timeout()).isEqualTo(Duration.ofSeconds(5));
+				});
+	}
+
 	@Test
 	void gitHasOneMinuteByDefault() {
 		runner.withPropertyValues("mizoine.users-file=users.yaml")

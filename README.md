@@ -82,6 +82,8 @@ effect without a restart.
 | `mizoine.remember-me-key` | random per start | Secret that signs "Remember me" logins; set it (a long random value, e.g. from an environment variable) so they survive a restart ([Users](#users)) |
 | `mizoine.oauth.clients` | none (OAuth off) | One OAuth client per chat app ([Connect an AI agent](#connect-an-ai-agent-mcp)) |
 | `mizoine.inbox-folder` | `inbox` | The name of each repository's inbox, the folder directly below its root where new things arrive; every folder page offers "Move here from inbox" ([Inbox](#inbox)) |
+| `mizoine.mail.accounts-dir` | `mail-accounts` | The folder of the users' mail accounts, one `<username>.yaml` each, with their passwords; never inside a repository ([Mail into the inbox](#mail-into-the-inbox)) |
+| `mizoine.mail.timeout` | `20s` | How long Mizoine waits for a mail server: to connect, and for each answer |
 | `mizoine.thumbnails.dir` | `thumbnails` | Where the thumbnails of pictures and PDFs are kept, one folder per repository; a cache, safe to delete; never inside a repository ([Previews](#previews-of-pictures-and-pdfs)) |
 | `mizoine.git.timeout` | `60s` | How long one Git command may take ([Git in the browser](#git-in-the-browser)) |
 | `mizoine.search.enabled` | `true` | `false`: no search, no index ([Search](#search)) |
@@ -453,6 +455,64 @@ any other. Where a user may write in it:
 
 It uses the file API like any client (the inbox's listing, a new folder, one move each); agents sort the same way with
 `list_folder`, `create_folder` and `move`.
+
+### Mail into the inbox
+
+On the inbox page, **Mail** lists the user's mails and imports the chosen ones into the inbox, each as an `.eml`
+file (the mail exactly as stored, to open with any mail program). It is there for a user who has mail accounts and
+may write in the inbox.
+
+- **Search:** one field over all the user's accounts at once (IMAP). Empty, it lists the newest 50 mails; with words,
+  the newest 50 that hold every word, in a sender, a recipient, the subject or the body. Each line: date, sender,
+  subject, account and size. An account that cannot be searched is named with the reason ("work (the login was
+  refused)"); the others still answer.
+- **Import:** tick mails (or **Select all**) and press **Import**. Each becomes `2026-11-30 0915 Holiday photos.eml`
+  in the inbox (date and time in the server's time zone, then the subject; characters not allowed in file names on
+  Linux or Windows, such as `/` or `:`, become spaces), an upload like any other: the same file
+  size limit (`mizoine.max-file-size`), found by search at once, counted in **Inbox (n)**. A name already in the
+  inbox is kept and that mail skipped ("in the inbox already"); after the file is moved away, the mail can be
+  imported again. Each line says its result; the page then shows the inbox.
+- **Nothing changes in the mailbox:** it is opened read-only, so no mail is marked as read, moved or deleted.
+- **Only secure connections:** TLS (port 993) or STARTTLS made mandatory (port 143); the server's certificate and
+  name are checked. A plain connection is not possible.
+
+**Setting up a user's accounts:** one file per user in `mizoine.mail.accounts-dir` (default `mail-accounts`, git-ignored),
+named after the user, e.g. `mail-accounts/alice.yaml` (an example with made-up accounts:
+[mail-accounts.example/alice.yaml](mail-accounts.example/alice.yaml)):
+
+```yaml
+accounts:
+  - name: gmail                 # shown next to each of its mails in the Mail dialog; letters, digits, '-' or '_'
+    host: imap.gmail.com
+    login: alice@gmail.com
+    password: "abcdefghijklmnop" # for Gmail an app password, see below
+  - name: work
+    host: mail.example.org
+    port: 143                   # default 993 with tls, 143 with starttls
+    security: starttls          # tls (default) or starttls
+    login: alice
+    password: "…"
+    mailbox: INBOX              # default INBOX; Gmail's archive too: "[Gmail]/All Mail"
+```
+
+- The file holds real passwords: make it readable for Mizoine's user only (`chmod 700 mail-accounts; chmod 600
+  mail-accounts/*`), keep
+  it out of backups others can read, and never put the folder inside a repository (Mizoine then uses no accounts at
+  all and logs an error). Passwords are never logged, shown or sent anywhere but to the mail server.
+- A changed file is read again at the next search; a broken one gives that user no accounts and logs a warning
+  (never the password). Removing a user's mail is deleting their file.
+- **Gmail:** turn on 2-step verification for the Google account, then create an app password
+  (myaccount.google.com/apppasswords) and put its 16 letters as `password`, without the spaces it is shown with.
+
+Agents have no mail tools. Over HTTP, see `.mail` in [docs/openapi.yaml](docs/openapi.yaml):
+
+```sh
+curl -u alice -H 'Accept: application/json' 'http://127.0.0.1:12013/notes/.mail?q=invoice'
+# {"mails":[{"account":"gmail","id":"1764000000-42","date":"2026-11-30T09:15:00Z","from":"Shop <shop@example.com>","subject":"Your invoice","size":48213}],"total":1,"failed":[]}
+curl -u alice -X POST -H 'Content-Type: application/json' -d '{"mails":[{"account":"gmail","id":"1764000000-42"}]}' \
+  http://127.0.0.1:12013/notes/.mail/import
+# {"mails":[{"account":"gmail","id":"1764000000-42","result":"imported","name":"2026-11-30 1015 Your invoice.eml","url":"/notes/inbox/2026-11-30%201015%20Your%20invoice.eml"}]}
+```
 
 ### Search
 

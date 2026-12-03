@@ -71,5 +71,29 @@
 		<li><label><input type="checkbox"> <span class="kind">untracked</span> <a href="#">inbox/a very long name of a photo taken on the phone.jpg</a></label></li>
 		<li><span class="kind">deleted</span> <span class="path">old/notes.md</span></li>
 	</ul>
+
+	<h2>Mail dialog</h2>
+	<!-- f15 step 112: shown in place here (open, not modal); on the inbox page it opens over the page -->
+	<dialog id="mail" open aria-labelledby="mail-heading">
+		<h2 id="mail-heading">Mail</h2>
+		<form class="search" role="search">
+			<input type="search" name="q" aria-label="Words to search for in your mail" placeholder="words; none: the newest">
+			<button type="button" title="Search all your mail accounts"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="label">Search</span></button>
+		</form>
+		<p class="notice refused" role="status">Not searched: work (the login was refused).</p>
+		<p><label><input type="checkbox"> Select all</label></p>
+		<ul class="mails">
+			<li><label><input type="checkbox" checked><span class="when">2026-11-30 14:05</span><span class="from">Carol Example &lt;carol@example.com&gt;</span><span class="subject">Holiday photos from the long weekend at the lake, with the boat</span><span class="details">home · 2.4 MB</span></label>
+				<p class="result done">Imported as 2026-11-30 1405 Holiday photos from the long weekend at the lake, with the boat.eml.</p></li>
+			<li><label><input type="checkbox"><span class="when">2026-11-29 09:12</span><span class="from">shop@example.com</span><span class="subject">Your invoice</span><span class="details">home · 48 KB</span></label>
+				<p class="result refused">2026-11-29 0912 Your invoice.eml is in the inbox already: skipped.</p></li>
+			<li><label><input type="checkbox"><span class="when">2026-11-28 18:40</span><span class="from">(no sender)</span><span class="subject">(no subject)</span><span class="details">work · 1 KB</span></label></li>
+		</ul>
+		<p role="status">The newest 3 of 120 mails: search to find others.</p>
+		<div class="toolbar few">
+			<button type="button" class="primary" title="Import the selected mails into the inbox"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span class="label">Import</span></button>
+			<button type="button" title="Close the list"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span class="label">Close</span></button>
+		</div>
+	</dialog>
 </body>
 </html>
