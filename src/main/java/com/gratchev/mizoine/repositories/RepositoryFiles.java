@@ -46,6 +46,11 @@ public class RepositoryFiles {
 		}
 	}
 
+	/** The one "not found" for layers on top of the files, e.g. a file without thumbnails (D2). */
+	public static NotVisibleException notVisible(final String repository, final List<String> segments) {
+		return new NotVisibleException(repository, segments);
+	}
+
 	/** The repository file is readable, but the repository is configured wrongly (D8). */
 	@ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
 	public static final class MisconfiguredException extends RuntimeException {
@@ -236,6 +241,22 @@ public class RepositoryFiles {
 	/** The URL of a file or folder (folders end with '/', D5), fully encoded. */
 	public static String url(final String repository, final List<String> segments, final boolean folder) {
 		return RepositoryUrls.url(repository, segments, folder);
+	}
+
+	/**
+	 * Where a file the user may read really is (steps 99–106: thumbnails are kept by it, D137).
+	 *
+	 * @param segments the file's place below the root, links followed
+	 */
+	public record RealFile(Path root, List<String> segments, Path path) {
+	}
+
+	/** @throws NotVisibleException as for reading the file (D2) */
+	public RealFile realFile(final String user, final String repository, final List<String> segments) {
+		final GrantedRepository granted = usable(user, repository, segments);
+		final Path path = readable(granted.config(), granted.access(), segments)
+				.orElseThrow(() -> new NotVisibleException(repository, segments));
+		return new RealFile(granted.config().root(), RepositoryPaths.realSegments(granted.config().root(), segments), path);
 	}
 
 	/** The real path of a file the user may read. */
@@ -438,7 +459,7 @@ public class RepositoryFiles {
 	}
 
 	/** Step 36e: text opens in the editor (D73); pictures and PDFs by the type the download would have. */
-	static String kind(final String name) {
+	public static String kind(final String name) {
 		if (TextFormats.STANDARD.isEditable(name)) {
 			return "text";
 		}

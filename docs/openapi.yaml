@@ -341,6 +341,120 @@ paths:
                 $ref: "#/components/schemas/Refusal"
         "500":
           description: Repository configured wrongly
+  /{repository}/.thumbnails/{path}:
+    get:
+      tags:
+      - Thumbnails
+      summary: "The thumbnails of a file, or the previews of a folder"
+      description: "A file: the state of its thumbnails and its pages, each with its\
+        \ image's address and size. A folder (ending with '/'): all previews its page\
+        \ shows, in one answer: its pictures and PDFs, and its subfolders of only\
+        \ pictures, each shown as one document. Thumbnails are made by a job (POST\
+        \ on the same address); until then they are missing. A file changed since\
+        \ is out of date: its old thumbnails are shown until made again."
+      operationId: thumbnails
+      parameters:
+      - name: repository
+        in: path
+        description: Repository name
+        required: true
+        schema:
+          type: string
+      - name: path
+        in: path
+        description: "A file, or a folder (ending with '/'), below the repository\
+          \ root"
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: "The thumbnails of the file, or the previews of the folder"
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/FileThumbnails"
+                - $ref: "#/components/schemas/FolderThumbnails"
+        "401":
+          description: "Not logged in (non-browser clients): HTTP Basic challenge"
+        "404":
+          description: "Unknown repository, a file or folder the user may not read,\
+            \ or a file without thumbnails (only pictures in JPEG, PNG, GIF, BMP or\
+            \ TIFF, and PDFs have them)"
+        "500":
+          description: The repository is configured wrongly
+    post:
+      tags:
+      - Thumbnails
+      summary: Make thumbnails in the background
+      description: "Starts a job that makes the thumbnails of a file, or of what a\
+        \ folder's page shows (its pictures and PDFs, and the pictures of its subfolders\
+        \ of only pictures; nothing deeper). Only those missing or out of date are\
+        \ made. One job runs at a time, the others wait in order. Its state is at\
+        \ the address in Location, for the user who started it. Send Content-Type:\
+        \ application/json; the body may be empty."
+      operationId: makeThumbnails
+      parameters:
+      - name: repository
+        in: path
+        description: Repository name
+        required: true
+        schema:
+          type: string
+      - name: path
+        in: path
+        description: "A file, or a folder (ending with '/'), below the repository\
+          \ root"
+        required: true
+        schema:
+          type: string
+      responses:
+        "202":
+          description: "Queued; the job's state, its address in Location"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobStatus"
+        "401":
+          description: "Not logged in (non-browser clients): HTTP Basic challenge"
+        "404":
+          description: "Unknown repository, a file or folder the user may not read,\
+            \ or a file without thumbnails (only pictures in JPEG, PNG, GIF, BMP or\
+            \ TIFF, and PDFs have them)"
+        "500":
+          description: The repository is configured wrongly
+  /{repository}/.thumbnail-cache/cleanup:
+    post:
+      tags:
+      - Thumbnails
+      summary: Remove the thumbnails of files that are gone
+      description: "Removes the thumbnails of files that were moved, renamed or deleted;\
+        \ the others stay. Only with access to the whole repository. Send Content-Type:\
+        \ application/json; the body may be empty."
+      operationId: thumbnailCleanup
+      parameters:
+      - name: repository
+        in: path
+        description: Repository name
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: "Removed; how many, and the space taken now"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cleanup"
+        "401":
+          description: "Not logged in (non-browser clients): HTTP Basic challenge"
+        "404":
+          description: "Unknown repository, or the user has no access to the whole\
+            \ repository"
+        "500":
+          description: "The repository is configured wrongly, or the thumbnails could\
+            \ not be removed"
   /{repository}/.search/update:
     post:
       tags:
@@ -677,6 +791,119 @@ paths:
           description: "Not logged in (non-browser clients): HTTP Basic challenge"
         "404":
           description: Not a valid repository name
+  /{repository}/.thumbnail/{page}/{path}:
+    get:
+      tags:
+      - Thumbnails
+      summary: The image of a page's thumbnail
+      description: "A JPEG of the page, as made for the file; its address is in the\
+        \ file's thumbnails. The browser may keep it, asking each time whether it\
+        \ changed (ETag)."
+      operationId: thumbnailImage
+      parameters:
+      - name: repository
+        in: path
+        description: Repository name
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: path
+        description: "The page, from 1"
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: path
+        in: path
+        description: The file below the repository root
+        required: true
+        schema:
+          type: string
+      - name: If-None-Match
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The image
+          content:
+            image/jpeg: {}
+        "304":
+          description: Not changed (If-None-Match)
+        "401":
+          description: "Not logged in (non-browser clients): HTTP Basic challenge"
+        "404":
+          description: "Unknown repository, a file or folder the user may not read,\
+            \ or a file without thumbnails (only pictures in JPEG, PNG, GIF, BMP or\
+            \ TIFF, and PDFs have them); or no image made of that page"
+        "500":
+          description: The repository is configured wrongly
+  /{repository}/.thumbnail-jobs/{id}:
+    get:
+      tags:
+      - Thumbnails
+      summary: The state of a thumbnail job
+      description: "Queued, running or done; how many files are dealt with of how\
+        \ many, and which failed. Only for the user who started it; jobs are forgotten\
+        \ when the server restarts."
+      operationId: thumbnailJob
+      parameters:
+      - name: repository
+        in: path
+        description: Repository name
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        description: The job's id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The job's state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobStatus"
+        "401":
+          description: "Not logged in (non-browser clients): HTTP Basic challenge"
+        "404":
+          description: "Unknown or forgotten job, or one another user started"
+  /{repository}/.thumbnail-cache:
+    get:
+      tags:
+      - Thumbnails
+      summary: The space a repository's thumbnails take
+      description: "How many files have thumbnails kept, how many bytes they take,\
+        \ and how many of those files are gone (moved, renamed or deleted). Only with\
+        \ access to the whole repository."
+      operationId: thumbnailUsage
+      parameters:
+      - name: repository
+        in: path
+        description: Repository name
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The space taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usage"
+        "401":
+          description: "Not logged in (non-browser clients): HTTP Basic challenge"
+        "404":
+          description: "Unknown repository, or the user has no access to the whole\
+            \ repository"
+        "500":
+          description: "The repository is configured wrongly, or the thumbnails could\
+            \ not be read"
   /{repository}/.tags/:
     get:
       tags:
@@ -1070,6 +1297,60 @@ components:
         message:
           type: string
           description: "Why, for the user"
+    JobStatus:
+      type: object
+      description: A job that makes thumbnails in the background
+      properties:
+        id:
+          type: string
+          description: The job's id
+        state:
+          type: string
+          description: "queued, running or done"
+          enum:
+          - queued
+          - running
+          - done
+        done:
+          type: integer
+          format: int32
+          description: Files dealt with
+        total:
+          type: integer
+          format: int32
+          description: Files to deal with
+        failed:
+          type: array
+          description: "Files without thumbnails, by their path below the folder the\
+            \ job was started for"
+          items:
+            type: string
+    Cleanup:
+      type: object
+      description: "Thumbnails removed, and the space taken afterwards"
+      properties:
+        removed:
+          type: integer
+          format: int32
+          description: Files whose thumbnails were removed
+        usage:
+          $ref: "#/components/schemas/Usage"
+    Usage:
+      type: object
+      description: The space a repository's thumbnails take
+      properties:
+        bytes:
+          type: integer
+          format: int64
+          description: Bytes
+        files:
+          type: integer
+          format: int32
+          description: Files with thumbnails kept
+        unused:
+          type: integer
+          format: int32
+          description: "Of those, the ones whose file is gone (moved, renamed or deleted)"
     IndexReport:
       type: object
       description: "The search index of a repository, with the dates to judge whether\
@@ -1322,6 +1603,70 @@ components:
           description: What is wrong; only for users with access to the whole repository
           items:
             type: string
+    FileThumbnails:
+      type: object
+      description: "The thumbnails of a file: a picture has one page, a PDF one per\
+        \ page up to a limit"
+      properties:
+        state:
+          type: string
+          description: "missing: none made yet; ready; out-of-date: made from an earlier\
+            \ version of the file, shown until made again; failed: could not be made,\
+            \ see reason"
+          enum:
+          - missing
+          - ready
+          - out-of-date
+          - failed
+        pages:
+          type: array
+          description: "The pages made, in order"
+          items:
+            $ref: "#/components/schemas/PageImage"
+        total:
+          type: integer
+          format: int32
+          description: The pages of the document; more than those made when only the
+            first ones are
+        reason:
+          type: string
+          description: Why they could not be made
+    PageImage:
+      type: object
+      description: One page's thumbnail
+      properties:
+        page:
+          type: integer
+          format: int32
+          description: From 1
+        image:
+          type: string
+          description: The image's address
+        width:
+          type: integer
+          format: int32
+          description: Width in pixels
+        height:
+          type: integer
+          format: int32
+          description: Height in pixels
+    FolderThumbnails:
+      type: object
+      description: The previews of a folder's page
+      properties:
+        files:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/FileThumbnails"
+          description: "Its pictures and PDFs, by name"
+        folders:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/FileThumbnails"
+          description: "Its subfolders of only pictures, each shown as one document:\
+            \ their pictures by name, in order"
     IndexInfo:
       type: object
       description: The search index of a searched repository

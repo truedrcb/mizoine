@@ -191,7 +191,9 @@ class FolderPageTest {
 		assertThat(page.indexOf("data-file=\"a.md\"")).isLessThan(page.indexOf("data-folder=\"empty\""));
 		assertThat(page.indexOf("data-folder=\"sub\"")).isLessThan(page.indexOf("data-file=\"pic.png\""));
 		assertThat(count(page, "href=\"a.md\">a.md</a>")).isEqualTo(1);
-		assertThat(page).contains("<li data-file=\"pic.png\" class=\"kind-picture\">" + icon("fa-file-image") + " <a href=\"pic.png\">pic.png</a>");
+		// step 103: a picture is a preview card, before the other files
+		assertThat(page).contains("<li data-file=\"pic.png\" class=\"card document\"><span class=\"title\">"
+				+ icon("fa-file-image") + " <a href=\"pic.png\">pic.png</a>");
 	}
 
 	// step 95: lists and previews

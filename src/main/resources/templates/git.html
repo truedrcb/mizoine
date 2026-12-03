@@ -9,7 +9,7 @@
 	<p th:if="${git == null}">This repository's folder is not the top of a Git working tree: there is no Git status to show.</p>
 	<th:block th:if="${git != null}">
 		<p>Branch <strong th:text="${git.branch}">main</strong>, <span th:text="${git.upstream}">no upstream</span>.</p>
-		<div class="toolbar">
+		<div class="toolbar few">
 			<form method="post" th:action="@{/{r}/.git/pull(r=${repository})}"><button type="submit" title="Pull"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i><span class="label">Pull</span></button></form>
 			<form method="post" th:action="@{/{r}/.git/push(r=${repository})}"><button type="submit" title="Push"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><span class="label">Push</span></button></form>
 		</div>
@@ -18,31 +18,31 @@
 		<th:block th:unless="${git.conflicts.isEmpty()}">
 			<h2>Conflicts</h2>
 			<p>To be resolved by hand on the server.</p>
-			<ul><li th:each="line : ${git.conflicts}" th:insert="~{:: line(${line})}"></li></ul>
+			<ul class="changes"><li th:each="line : ${git.conflicts}" th:insert="~{:: line(${line})}"></li></ul>
 		</th:block>
 		<form th:unless="${git.staged.isEmpty()}" method="post" th:action="@{/{r}/.git/unstage(r=${repository})}">
 			<h2>Staged</h2>
-			<ul><li th:each="line : ${git.staged}"><label><input type="checkbox" name="path" th:value="${line.path}">
+			<ul class="changes"><li th:each="line : ${git.staged}"><label><input type="checkbox" name="path" th:value="${line.path}">
 				<th:block th:insert="~{:: line(${line})}"></th:block></label></li></ul>
 			<p><button type="submit" title="Unstage selected"><i class="fa-solid fa-minus" aria-hidden="true"></i><span class="label">Unstage</span></button> <button type="submit" name="all" value="true" title="Unstage all"><i class="fa-solid fa-square-minus" aria-hidden="true"></i><span class="label">Unstage all</span></button></p>
 		</form>
 		<form th:unless="${git.staged.isEmpty()}" method="post" th:action="@{/{r}/.git/commit(r=${repository})}">
 			<h2>Commit</h2>
 			<p><label for="message">Message</label><br>
-				<textarea id="message" name="message" rows="3" cols="60" required></textarea></p>
+				<textarea id="message" name="message" rows="3" required></textarea></p>
 			<p><button type="submit" class="primary" title="Commit the staged changes"><i class="fa-solid fa-check" aria-hidden="true"></i><span class="label">Commit</span></button></p>
 		</form>
 		<form th:unless="${git.unstaged.isEmpty()}" method="post" th:action="@{/{r}/.git/stage(r=${repository})}">
 			<h2>Not staged</h2>
-			<ul><li th:each="line : ${git.unstaged}"><label><input type="checkbox" name="path" th:value="${line.path}">
+			<ul class="changes"><li th:each="line : ${git.unstaged}"><label><input type="checkbox" name="path" th:value="${line.path}">
 				<th:block th:insert="~{:: line(${line})}"></th:block></label></li></ul>
 			<p><button type="submit" title="Stage selected"><i class="fa-solid fa-plus" aria-hidden="true"></i><span class="label">Stage</span></button> <button type="submit" name="all" value="true" title="Stage all"><i class="fa-solid fa-square-plus" aria-hidden="true"></i><span class="label">Stage all</span></button></p>
 		</form>
 	</th:block>
 	<!-- one file: its kind, its name (a link where the user may read it), the old name of a rename or copy -->
-	<th:block th:if="false"><th:block th:fragment="line(line)"><span th:text="${line.kind}">modified</span>
+	<th:block th:if="false"><th:block th:fragment="line(line)"><span class="kind" th:text="${line.kind}">modified</span>
 		<a th:if="${line.href != null}" th:href="${line.href}" th:text="${line.path}">path</a><span
-			th:if="${line.href == null}" th:text="${line.path}">path</span><span th:if="${line.renamedFrom != null}"
+			th:if="${line.href == null}" class="path" th:text="${line.path}">path</span><span th:if="${line.renamedFrom != null}"
 			th:text="| (from ${line.renamedFrom})|"></span></th:block></th:block>
 </body>
 </html>

@@ -82,6 +82,7 @@ effect without a restart.
 | `mizoine.remember-me-key` | random per start | Secret that signs "Remember me" logins; set it (a long random value, e.g. from an environment variable) so they survive a restart ([Users](#users)) |
 | `mizoine.oauth.clients` | none (OAuth off) | One OAuth client per chat app ([Connect an AI agent](#connect-an-ai-agent-mcp)) |
 | `mizoine.inbox-folder` | `inbox` | The name of each repository's inbox, the folder directly below its root where new things arrive; every folder page offers "Move here from inbox" ([Inbox](#inbox)) |
+| `mizoine.thumbnails.dir` | `thumbnails` | Where the thumbnails of pictures and PDFs are kept, one folder per repository; a cache, safe to delete; never inside a repository ([Previews](#previews-of-pictures-and-pdfs)) |
 | `mizoine.git.timeout` | `60s` | How long one Git command may take ([Git in the browser](#git-in-the-browser)) |
 | `mizoine.search.enabled` | `true` | `false`: no search, no index ([Search](#search)) |
 | `mizoine.search.index-dir` | `search-index` | Where the search indexes are kept, one folder per repository; never inside a repository |
@@ -192,7 +193,9 @@ a screen reader gives the name). A busy button shows a spinner and takes no seco
 time zone, as "2026-11-30 14:05".
 
 The folder page shows its README as description, a preview card of each note and subfolder (side by side on a wide
-screen; a card opens as a whole), then the other files, each with the icon of its kind, its size and last change.
+screen; a card opens as a whole), its pictures and PDFs as
+previews of their pages (see [Previews](#previews-of-pictures-and-pdfs)), then the other files, each with the icon
+of its kind, its size and last change.
 Its heading is the folder's name; its tags are under it, each leading to its search. Where you may write, it also
 has:
 
@@ -402,6 +405,39 @@ curl -T photo.jpg https://mizoine.example.org/.upload/<token>/photo.jpg   # no l
 - **As the user who made it**, with that user's access checked again when the file comes; only where that user may
   write. The person who opens it needs no login: treat the link like a key while it is valid.
 - Needs `mizoine.public-url` (the address in the link).
+
+### Previews of pictures and PDFs
+
+A folder page shows its pictures and PDFs as previews: a card with the file's name, size and date, and its pages
+as thumbnails, all of one height (each page its own width, never stretched; a small picture keeps its size). A PDF
+shows its pages in a line that wraps, so the whole document is seen at a glance; each page opens the PDF at that
+page. A subfolder of only pictures (the scanned pages of a letter; a `.tags` file may be there too, a `README.md`
+may not) is shown the same way, as one document with its pictures as pages, in the order of their names.
+
+- **Which files:** pictures in JPEG, PNG, GIF, BMP and TIFF, and PDFs (the first 50 pages; the card says "The first
+  50 of 312 pages"). Phone photos are shown upright. WebP, HEIC and SVG pictures keep their icon.
+- **Made on the server ahead of time,** never while a page is shown, and kept in `mizoine.thumbnails.dir`, outside
+  the repositories: a cache, safe to delete.
+  - A picture or PDF uploaded through Mizoine (browser, upload link, agent) gets its thumbnails at once, in the
+    background.
+  - For files added or changed by hand or by `git pull`, the card says "No preview yet." or "Preview out of date."
+    (the file's size or date changed), and **Update previews** in the folder's bar makes the missing ones in the
+    background, with progress in the page's message; the page then shows them.
+  - One job runs at a time for the whole server, the others wait in order. A file that cannot be read says why
+    ("No preview: the PDF is protected by a password.").
+- **Access as for the file:** whoever may read a file sees its previews and may make them; nothing else is shown.
+- **Space:** a repository's search index page shows how much its thumbnails take and, with access to the whole
+  repository, **Remove unused** removes those of files that were moved, renamed or deleted (a moved file gets new
+  thumbnails at its new place).
+- Agents have no thumbnail tools (they read the files themselves). Over HTTP, see `.thumbnails` in
+  [docs/openapi.yaml](docs/openapi.yaml):
+
+```sh
+curl -u alice -H 'Accept: application/json' http://127.0.0.1:12013/notes/.thumbnails/scans/letter.pdf
+# {"state":"ready","pages":[{"page":1,"image":"/notes/.thumbnail/1/scans/letter.pdf","width":226,"height":320}],"total":1}
+curl -u alice -X POST -H 'Content-Type: application/json' http://127.0.0.1:12013/notes/.thumbnails/scans/
+# 202, Location: /notes/.thumbnail-jobs/<id>: {"id":"…","state":"queued","done":0,"total":12,"failed":[]}
+```
 
 ### Inbox
 

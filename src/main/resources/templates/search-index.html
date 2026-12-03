@@ -33,6 +33,14 @@
 	</table>
 	<p>Update after changes by hand or a pull: when the newest file is later than the last change. Reindex for a first
 		index, after an upgrade, or when the state says so.</p>
+	<!-- step 106: the space the repository's thumbnails take, and removing those of files that are gone -->
+	<section th:if="${thumbnailSpace != null}">
+		<h2>Thumbnails</h2>
+		<p th:text="${thumbnailSpace.words}">Thumbnails of 40 files, 3.2 MB. 5 of them for files that are gone.</p>
+		<div class="toolbar" th:if="${thumbnailSpace.removable}">
+			<form method="post" th:action="@{/{r}/.thumbnail-cache/cleanup(r=${repository})}"><button type="submit" title="Remove the thumbnails of files that are gone"><i class="fa-solid fa-broom" aria-hidden="true"></i><span class="label">Remove unused</span></button></form>
+		</div>
+	</section>
 	<th:block th:each="report : ${reports}" th:if="${report.unreadable.isPresent() and !report.unreadable.get().isEmpty()}">
 		<p th:text="|Not readable in ${report.repository}, left out:|">Not readable:</p>
 		<ul><li th:each="path : ${report.unreadable.get()}" th:text="${path}">locked/</li></ul>

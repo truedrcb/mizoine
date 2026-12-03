@@ -28,6 +28,8 @@
 		<mcp.version>2.2.0</mcp.version>
 		<!-- Search (DEV.md steps 55–60, T5): Apache Lucene, embedded -->
 		<lucene.version>10.5.1</lucene.version>
+		<!-- steps 99–106 (D135): the pages of a PDF as thumbnails -->
+		<pdfbox.version>3.0.8</pdfbox.version>
 		<!-- OpenAPI: keep in line (springdoc 3.2.0 is built on Spring Boot 4.1.2 and swagger 2.2.55) -->
 		<springdoc.version>3.2.0</springdoc.version>
 		<swagger-annotations.version>2.2.55</swagger-annotations.version>
@@ -58,6 +60,11 @@
 			<groupId>io.modelcontextprotocol.sdk</groupId>
 			<artifactId>mcp-json-jackson3</artifactId>
 			<version>${mcp.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.pdfbox</groupId>
+			<artifactId>pdfbox</artifactId>
+			<version>${pdfbox.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.commonmark</groupId>

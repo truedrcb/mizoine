@@ -83,7 +83,7 @@ class PageToolbarTest {
 
 	/** The page's toolbar: the first one after the frame, up to its end. */
 	private static String toolbar(final String page) {
-		final int start = page.indexOf("<div class=\"toolbar\"", page.indexOf("</header>"));
+		final int start = page.indexOf("<div class=\"toolbar", page.indexOf("</header>"));
 		assertThat(start).as("a toolbar").isNotNegative();
 		return page.substring(start, page.indexOf("</div>", start));
 	}
@@ -177,6 +177,22 @@ class PageToolbarTest {
 		assertThat(page.indexOf("</h1>")).isLessThan(page.indexOf(toolbar));
 		assertThat(labels(toolbar)).containsExactly("Pull", "Push");
 		assertThat(page).contains("<button type=\"submit\" class=\"primary\" title=\"Commit the staged changes\">");
+	}
+
+	/**
+	 * Checked on the phone (step 98): a bar of two actions has room for their words; the message field takes the
+	 * width there is, not a fixed one; the changed files are a list of lines, each box first, without bullets.
+	 */
+	@Test
+	void gitFitsThePhone() throws Exception {
+		final String page = page("/notes/.git/");
+
+		assertThat(toolbar(page)).startsWith("<div class=\"toolbar few\">");
+		assertThat(page).contains("<textarea id=\"message\" name=\"message\" rows=\"3\" required></textarea>")
+				.contains("<ul class=\"changes\"><li><label><input type=\"checkbox\" name=\"path\" value=\"projects/plan.md\">")
+				.contains("<span class=\"kind\">modified</span>");
+		// no plain bullet list below the frame
+		assertThat(page.substring(page.indexOf("</header>"))).doesNotContain("<ul><li");
 	}
 
 	@Test

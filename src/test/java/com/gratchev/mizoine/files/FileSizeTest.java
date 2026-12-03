@@ -1,4 +1,4 @@
-package com.gratchev.mizoine.repositories;
+package com.gratchev.mizoine.files;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -12,6 +12,6 @@ class FileSizeTest {
 	@CsvSource({"0, 0 B", "1023, 1023 B", "1024, 1 KB", "1536, 2 KB", "1048575, 1024 KB", "1048576, 1.0 MB",
 		"5767168, 5.5 MB"})
 	void sizes(final long bytes, final String shown) {
-		assertThat(RepositoryController.size(bytes)).isEqualTo(shown);
+		assertThat(FileSizes.words(bytes)).isEqualTo(shown);
 	}
 }

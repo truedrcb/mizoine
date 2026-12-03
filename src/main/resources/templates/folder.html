@@ -8,10 +8,11 @@
 	     to each its × and shows the place even without tags -->
 	<p th:if="${listing.writable or !listing.tags.isEmpty()}" class="tags" th:data-search="@{/{r}/.search(r=${listing.repository})}"
 		th:hidden="${listing.tags.isEmpty()}">Tags: <th:block th:each="tag, step : ${listing.tags}"><a class="tag" th:href="@{/{r}/.search(r=${listing.repository},q=${'#' + tag})}" th:text="${tag}">project</a><th:block th:unless="${step.last}"> </th:block></th:block></p>
-	<th:block th:if="${listing.writable}">
-		<!-- step 92 (D120): the actions in one bar under the heading, the main one first; shown by the script (without it
-		     nothing here acts); an action with a field opens its form under the bar, one at a time -->
-		<div class="toolbar" hidden>
+	<!-- step 92 (D120): the actions in one bar under the heading, the main one first; shown by the script (without it
+	     nothing here acts); an action with a field opens its form under the bar, one at a time. Step 103 (D132): a
+	     reader has a bar too where previews are missing -->
+	<div class="toolbar" hidden th:if="${listing.writable or (previews != null and previews.wanted())}">
+		<th:block th:if="${listing.writable}">
 			<button type="button" class="primary" data-opens="new-file" hidden title="Create a new text file and edit it"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i><span class="label">New file</span></button>
 			<button type="button" class="upload" title="Upload files from this device"><i class="fa-solid fa-upload" aria-hidden="true"></i><span class="label">Upload</span></button>
 			<button type="button" data-opens="new-folder" title="Create a new folder here"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i><span class="label">New folder</span></button>
@@ -20,7 +21,10 @@
 			<button type="button" id="add-description" th:if="${page.addDescription}" title="Add a description: creates README.md in this folder"><i class="fa-solid fa-file-pen" aria-hidden="true"></i><span class="label">Add description</span></button>
 			<!-- D130: for a computer (fine pointer, medium width): the phone scans the code; on the phone Upload opens the camera -->
 			<button type="button" class="phone-upload" data-opens="phone-upload" title="Upload from a phone: a link to scan as QR code"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i><span class="label">Upload from phone</span></button>
-		</div>
+		</th:block>
+		<button type="button" class="previews" th:if="${previews != null and previews.wanted()}" th:data-url="${previews.url}" title="Make the missing previews of this folder's pictures and documents"><i class="fa-solid fa-images" aria-hidden="true"></i><span class="label">Update previews</span></button>
+	</div>
+	<th:block th:if="${listing.writable}">
 		<!-- step 71 (D76): a new file only by this explicit action -->
 		<form id="new-file" hidden th:data-folder="${folderUrl}">
 			<input name="name" aria-label="Name of the new text file" placeholder="name.md" required>
@@ -61,7 +65,9 @@
 				<p class="expires"></p>
 			</div>
 		</section>
-		<p class="notice" role="status"></p>
+	</th:block>
+	<p class="notice" role="status" th:if="${listing.writable or (previews != null and previews.wanted())}"></p>
+	<th:block th:if="${listing.writable}">
 		<!-- step 93 (D126): the page's one dialog for Rename, Move, Delete and Replace, filled by the script for each;
 		     the field is checked while typing; Esc or Cancel closes it -->
 		<dialog id="ask" aria-labelledby="ask-heading">
@@ -78,6 +84,7 @@
 		</dialog>
 		<script type="module" src="/ui/folder/page.js"></script>
 	</th:block>
+	<script type="module" src="/ui/folder/previews.js" th:if="${previews != null and previews.wanted()}"></script>
 	<!-- steps 83–86 (BACKLOG §4, the default layout): description, previews of the notes and subfolders, the other files -->
 	<section class="description" th:if="${page.description}">
 		<p class="title" th:data-file="${listing.writable} ? ${page.description.link.name}"><a th:href="${page.description.link.href}" th:text="${page.description.link.name}">README.md</a><th:block
@@ -93,15 +100,27 @@
 			th:if="${note.link.edit}"> <a class="edit" th:href="${note.link.edit}" aria-label="Edit" title="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a></th:block></span>
 			<div class="excerpt" th:utext="${note.html}">first lines</div><a class="more" th:if="${note.more}" th:href="${note.link.href}">Read on</a></li>
 	</ul>
-	<ul class="folders" th:unless="${page.folders.isEmpty()}">
-		<li th:each="part : ${page.folders}" th:data-folder="${listing.writable} ? ${part.link.name}" class="card"><span class="title"><i th:class="|fa-solid ${part.link.icon()}|" aria-hidden="true"></i> <a th:href="${part.link.href}" th:text="${part.link.name}">folder</a><th:block
+	<ul class="folders" th:unless="${page.folders.isEmpty() or (previews != null and previews.folders() == page.folders.size())}">
+		<li th:each="part : ${page.folders}" th:unless="${previews != null and previews.folder(part.link.name)}" th:data-folder="${listing.writable} ? ${part.link.name}" class="card"><span class="title"><i th:class="|fa-solid ${part.link.icon()}|" aria-hidden="true"></i> <a th:href="${part.link.href}" th:text="${part.link.name}">folder</a><th:block
 			th:if="${part.title}"> <strong th:text="${part.title}">title</strong></th:block><th:block
 			th:each="tag : ${listing.folderTags.getOrDefault(part.link.name, {})}"> <span class="tag" th:text="${tag}">project</span></th:block></span><th:block
 			th:if="${part.html}">
 			<div class="excerpt" th:utext="${part.html}">first lines</div></th:block><a class="more" th:if="${part.more}" th:href="${part.link.href}">Read on</a></li>
 	</ul>
-	<ul class="files" th:unless="${page.files.isEmpty()}">
-		<li th:each="link : ${page.files}" th:data-file="${listing.writable} ? ${link.name}" th:class="${link.kind} ? |kind-${link.kind}|"><i th:class="|fa-solid ${link.icon()}|" aria-hidden="true"></i> <a th:href="${link.href}" th:text="${link.name}">file</a><th:block
+	<!-- step 103 (BACKLOG §4, D140): pictures, PDFs and folders of only pictures as previews: a line of page
+	     thumbnails, each opening its file (a PDF at its page); all of the same height, each page its own width -->
+	<ul class="documents" th:if="${previews != null and !previews.isEmpty()}">
+		<li th:each="link : ${page.files}" th:if="${previews.file(link.name)}" th:with="shown=${previews.of(link.name)}" th:data-file="${listing.writable} ? ${link.name}" class="card document"><span class="title"><i th:class="|fa-solid ${link.icon()}|" aria-hidden="true"></i> <a th:href="${link.href}" th:text="${link.name}">photo.jpg</a><th:block
+			th:if="${link.size}"> <small class="details"><th:block th:text="${link.size}">12 KB</th:block> · <time th:replace="~{fragments/time :: time(${link.modified})}"></time></small></th:block></span>
+			<p class="pages" th:unless="${shown.pages.isEmpty()}"><a th:each="image : ${shown.pages}" th:href="${link.kind == 'pdf'} ? |${link.href}#page=${image.page}| : ${link.href}"><img th:src="${image.image}" th:width="${image.width}" th:height="${image.height}" loading="lazy" th:alt="${link.kind == 'pdf'} ? |${link.name}, page ${image.page}| : ${link.name}"></a></p>
+			<p class="state" th:if="${shown.words()}" th:text="${shown.words()}">No preview yet.</p></li>
+		<li th:each="part : ${page.folders}" th:if="${previews.folder(part.link.name)}" th:with="pictures=${previews.pictures(part.link.name)}" th:data-folder="${listing.writable} ? ${part.link.name}" class="card document"><span class="title"><i th:class="|fa-solid ${part.link.icon()}|" aria-hidden="true"></i> <a th:href="${part.link.href}" th:text="${part.link.name}">scans</a><th:block
+			th:each="tag : ${listing.folderTags.getOrDefault(part.link.name, {})}"> <span class="tag" th:text="${tag}">letter</span></th:block></span>
+			<p class="pages"><th:block th:each="picture : ${pictures}"><a th:each="image : ${picture.value.pages}" th:href="${part.link.href + #uris.escapePathSegment(picture.key)}"><img th:src="${image.image}" th:width="${image.width}" th:height="${image.height}" loading="lazy" th:alt="${picture.key}"></a></th:block></p>
+			<p class="state" th:if="${previews.folderWords(part.link.name)}" th:text="${previews.folderWords(part.link.name)}">No preview yet.</p></li>
+	</ul>
+	<ul class="files" th:unless="${page.files.isEmpty() or (previews != null and previews.files() == page.files.size())}">
+		<li th:each="link : ${page.files}" th:unless="${previews != null and previews.file(link.name)}" th:data-file="${listing.writable} ? ${link.name}" th:class="${link.kind} ? |kind-${link.kind}|"><i th:class="|fa-solid ${link.icon()}|" aria-hidden="true"></i> <a th:href="${link.href}" th:text="${link.name}">file</a><th:block
 			th:if="${link.size}"> <small class="details"><th:block th:text="${link.size}">12 KB</th:block> · <time th:replace="~{fragments/time :: time(${link.modified})}"></time></small></th:block><th:block
 			th:if="${link.edit}"> <a class="edit" th:href="${link.edit}" aria-label="Edit" title="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a></th:block></li>
 	</ul>

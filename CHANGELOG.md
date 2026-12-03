@@ -2,6 +2,18 @@
 
 What changed in each release of Mizoine, newest first. Details of each feature are in the [README](README.md).
 
+## Unreleased
+
+### New
+
+- **Previews of pictures and PDFs** on the folder page: pictures as thumbnails, each PDF as a line of its pages
+  (the first 50), and a subfolder of only pictures, such as the scanned pages of a letter, as one document.
+  - Phone photos are shown upright.
+  - **Update previews** makes the missing ones in the background and shows its progress. Mizoine's own uploads
+    get theirs at once.
+  - The thumbnails are kept outside the repositories (`mizoine.thumbnails.dir`) and may be deleted at any time.
+    The search index page shows the space they take and removes those of files that are gone.
+
 ## 1.0.0.charlie (2026-12-02)
 
 Mizoine now does in the browser what needed `curl` or an agent before. It also searches, keeps tags on folders,

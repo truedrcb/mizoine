@@ -247,7 +247,7 @@ function newNames(items, rename) {
 
 const KB = 1024;
 
-/** A size as the folder page shows it (36e, RepositoryController.size): bytes, then KB, then MB with one decimal. */
+/** A size as the folder page shows it (36e, FileSizes.words on the server): bytes, then KB, then MB with one decimal. */
 function size(bytes) {
 	if (bytes < KB) {
 		return `${bytes} B`;
@@ -319,6 +319,52 @@ export async function whileBusy(button, work) {
 		button.classList.remove('busy');
 		shown.className = icon;
 	}
+}
+
+/**
+ * Step 103 (D132, D133): Update previews: starts the job that makes the folder's missing previews, then asks for its
+ * state every second until it is done. Each state is told as it comes.
+ * @param url the folder's thumbnails address (POST starts the job; its state is at the answer's Location)
+ * @param wait a pause of the given milliseconds
+ * @returns the last state of the job, or {state: 'error', status} (0: no answer)
+ */
+export async function makePreviews(fetch, url, wait, told) {
+	const asked = async (address, options) => {
+		try {
+			const response = await fetch(address, options);
+			return response.ok ? { job: await response.json(), response } : { error: { state: 'error', status: response.status } };
+		} catch {
+			return { error: { state: 'error', status: 0 } };
+		}
+	};
+	let answer = await asked(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' } });
+	const address = answer.response?.headers.get('Location');
+	while (!answer.error) {
+		told(answer.job);
+		if (answer.job.state === 'done') {
+			return answer.job;
+		}
+		await wait(1000);
+		answer = await asked(address, { headers: { Accept: 'application/json' } });
+	}
+	told(answer.error);
+	return answer.error;
+}
+
+/** Step 103: what the page's notice says about a thumbnail job, and whether it is over. */
+export function previewsSaid(job) {
+	if (job.state === 'error') {
+		const detail = job.status === 0 ? 'no answer from the server' : job.status;
+		return { text: `Previews could not be made (${detail}).`, kind: 'refused', over: true };
+	}
+	if (job.state === 'queued') {
+		return { text: 'Previews: waiting for other jobs …', kind: '', over: false };
+	}
+	if (job.state !== 'done') {
+		return { text: `Previews: ${job.done} of ${job.total} …`, kind: '', over: false };
+	}
+	return job.failed.length === 0 ? { text: 'Previews made.', kind: 'done', over: true }
+		: { text: `Previews made, none for: ${job.failed.join(', ')}.`, kind: 'refused', over: true };
 }
 
 /** What the folder page does in one folder: each action one request of the file API. */

@@ -6,7 +6,6 @@ import java.nio.file.Path;
 import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.core.io.Resource;
@@ -22,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriUtils;
 
 import com.gratchev.mizoine.ApiTexts;
+import com.gratchev.mizoine.files.FileSizes;
 import com.gratchev.mizoine.tags.TagsFile;
 
 import io.swagger.v3.oas.annotations.Hidden;
@@ -52,7 +52,6 @@ class RepositoryController {
 	private static final String RAW = "raw";
 	/** The editor page (step 39, D28): the file's URL path as parameter {@code file}. */
 	private static final String EDITOR = "/ui/editor.html?file=";
-	private static final long KB = 1024;
 	/** Step 36e: the last change, to the minute, in the server's time zone. */
 
 	// HTML and JSON on one URL: documented once, see ApiTexts
@@ -287,17 +286,9 @@ class RepositoryController {
 			final FolderListing.Entry entry = listing.details().get(name);
 			return new Link(name, href(name), listing.writable() && listing.editable().contains(name)
 					? editor(listing.repository(), RepositoryFiles.child(folder, name)) : null,
-					entry == null ? null : size(entry.size()), entry == null ? null : entry.modified(),
+					entry == null ? null : FileSizes.words(entry.size()), entry == null ? null : entry.modified(),
 					entry == null ? null : entry.kind());
 		}).toList();
-	}
-
-	/** Step 36e: the size as people read it. */
-	static String size(final long bytes) {
-		if (bytes < KB) {
-			return bytes + " B";
-		}
-		return bytes < KB * KB ? Math.round(bytes / (double) KB) + " KB" : String.format(Locale.ROOT, "%.1f MB", bytes / (double) (KB * KB));
 	}
 
 	private static String href(final String name) {

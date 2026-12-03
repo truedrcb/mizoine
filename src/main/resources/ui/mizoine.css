@@ -91,7 +91,8 @@ button.busy > i { animation: busy 1s linear infinite; }
 /* a button's name beside its icon; where its bar has no room it hides (below) */
 .label { white-space: nowrap; }
 a.edit { text-decoration: none; padding: 0 var(--space-1); }
-input[type="search"], input[type="text"], input[name="name"], input[name="tag"], input[name="rename"], input[name="folder"] {
+input[type="search"], input[type="text"], input[name="name"], input[name="tag"], input[name="rename"], input[name="folder"],
+textarea#message {
 	min-height: var(--control);
 	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--line);
@@ -111,7 +112,8 @@ input[type="search"], input[type="text"], input[name="name"], input[name="tag"],
  * tooltip. A bar in a table cell takes the room its words need (a container there would have no width of its own).
  */
 .toolbar, header.frame { container-type: inline-size; }
-td .toolbar { container-type: normal; }
+/* a bar of two or three actions (Git's Pull and Push) has room for their words on any phone: it keeps them */
+td .toolbar, .toolbar.few { container-type: normal; }
 @container (max-width: 36em) {
 	:is(button, a.button):not(.primary) > .label, header.frame :is(a, summary) > .label {
 		position: absolute;
@@ -249,6 +251,22 @@ details.actions[open] { display: block; flex-basis: 100%; margin: 0.3em 0 0.3em 
 }
 .tags .tag + button { min-height: auto; min-width: auto; padding: 0 var(--space-1); border: none; background: none; }
 
+/* the Git page's commit message: as wide as there is room, up to a line's length (checked on the phone, step 98) */
+textarea#message { width: 100%; max-width: 40em; }
+
+/* the Git page's changed files: one per line, its box first, the whole line a tap target; the kind muted */
+ul.changes { list-style: none; padding-left: 0; }
+ul.changes > li { margin: 0; border-bottom: 1px solid var(--line); }
+ul.changes > li, ul.changes label { display: flex; align-items: baseline; gap: var(--space-2); }
+ul.changes label { flex: 1; padding: var(--space-1) 0; }
+ul.changes input[type="checkbox"] { flex: none; margin: 0; }
+ul.changes .kind { flex: none; min-width: 5.5em; color: var(--muted); }
+ul.changes :is(a, .path) { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+	ul.changes label { min-height: 44px; align-items: center; }
+	ul.changes input[type="checkbox"] { width: 1.25em; height: 1.25em; }
+}
+
 /* step 80: "Move here from inbox": one item per line, the whole line a tap target */
 #from-inbox .items { list-style: none; padding-left: 0; }
 #from-inbox .items label { display: block; padding: 0.2em 0; }
@@ -272,7 +290,15 @@ ul.folders .title strong { color: var(--text); }
 /* step 95: a card opens as a whole (its name's link covers it); its other links and actions stay on top */
 .card { position: relative; }
 .card > .title > a:first-of-type::after { content: ""; position: absolute; inset: 0; }
-.card .excerpt a, .card a.edit, .card a.more, .card details, .card .tag { position: relative; z-index: 1; }
+.card .excerpt a, .card a.edit, .card a.more, .card details, .card .tag, .card .pages a { position: relative; z-index: 1; }
+/* step 103: previews of pictures and documents: each card as wide as its line of pages, wrapping at the page width;
+   the pages of one height, each its own width; a small picture is never enlarged */
+ul.documents { display: flex; flex-wrap: wrap; gap: var(--space-3); list-style: none; padding-left: 0; }
+ul.documents > li { margin: 0; max-width: 100%; }
+.document .title { overflow-wrap: anywhere; }
+.pages { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-2) 0 0; }
+.pages img { display: block; width: auto; height: auto; max-height: 10em; max-width: 100%; border: 1px solid var(--line); background: #fff; }
+.document .state { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--text-small); }
 a.more { display: inline-block; margin-top: var(--space-1); }
 /* the other files: a line each; on a phone the details on a second line, "⋯" at the end of the first */
 ul.files { list-style: none; padding-left: 0; }
