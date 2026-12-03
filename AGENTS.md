@@ -61,7 +61,7 @@ Act as an expert Java developer. Build with Java 25, Maven 3.9+ (`mvn`, no Maven
 - Where it differs, this file wins:
   - "Commit and Push" in ub-mode does not apply: agents never commit or push (Commit Policy above); the user commits.
   - "Keep a Log": report the actions and their reasons at the end of a step.
-  - "If an honest test is impractical, do not write a bad one" does not lift "No production code without a failing test": it covers only branches inside code that a failing test already requires (e.g. a `catch` for disk errors, a race). Name such untested branches and the reason in the step notes in DEV.md.
+  - "If an honest test is impractical, do not write a bad one" does not lift "No production code without a failing test": it covers only branches inside code that a failing test already requires (e.g. a `catch` for disk errors, a race). Name such untested branches and the reason in the step's Done note in its feature file (docs/dev/).
 - Its tools: crapper (CRAP < 10 per method), dryer (duplication ≥ 0.8 removed), mutator (survivors killed), Python, from github.com/unclebob, Java supported.
   - Installed 2026-11-25 in `~/.local/opt/ub-tools/{crapper,dryer,mutator}` (git clones; mutator needs crapper next to it). Each has its own `.venv`. This Ubuntu has no `pip`/`ensurepip`, so it was installed with PyPA's `pip.pyz` (`~/.local/opt/ub-tools/pip/`): `python3 -m venv --without-pip <tool>/.venv && <tool>/.venv/bin/python -I pip/pip.pyz install -e ./<tool>`.
   - Run from the project root, with coverage from `mvn verify` (`target/site/jacoco/jacoco.xml`, JaCoCo 0.8.16 for Java 25): `crapper --use-existing-coverage --changed`, `dryer --threshold 0.8 --changed`, `mutator --use-existing-coverage --changed`.
@@ -78,13 +78,17 @@ Act as an expert Java developer. Build with Java 25, Maven 3.9+ (`mvn`, no Maven
 - Every HTTP endpoint (HTML pages and JSON alike) is annotated for OpenAPI (springdoc): `@Tag` on the controller; `@Operation` with summary; `@Parameter` for path/query parameters; `@ApiResponse` for every status it can return (incl. 401, 404, 500) with media types.
 - Descriptions are for API users: what the endpoint does. No dev steps, decision ids (D…, T…), DEV.md, setting names or framework names; `OpenApiDocumentationTest.describesTheApiNotItsDevelopment` checks it. The links to steps and decisions belong in Javadoc and code comments.
 - Write the test first: `OpenApiDocumentationTest` checks only that each endpoint appears in `/v3/api-docs` with a summary (smoke test, no detailed checks; the details are reviewed in `docs/openapi.yaml`).
-- `mvn verify` writes the description to `docs/openapi.yaml` (in version control). The application itself does not serve it; springdoc is a test dependency only, no Swagger UI (DEV.md step 15, D9).
+- `mvn verify` writes the description to `docs/openapi.yaml` (in version control). The application itself does not serve it; springdoc is a test dependency only, no Swagger UI (f01 step 15, D9).
 
 ## Plan and status
 
-- [DEV.md](DEV.md) holds the numbered development steps. The user refers to them by number ("do step 4").
-- Work one step at a time. After a step: tick its checkbox (☐ → ☑) and update the status date in DEV.md.
-- Record decisions made during a step under that step or in "Open decisions" in DEV.md.
+- [DEV.md](DEV.md) is the entry point: status, the table of features, what is open, the glossary. Each feature has its
+  own file in [docs/dev/](docs/dev/) (`fNN-name.md`) with its steps, "Done" notes and decisions.
+- The user names steps and decisions with their feature ("f15 steps 107 to 112", "f03 D33"); older ones by number
+  alone ("step 103"), found through DEV.md's table.
+- How the files are kept (naming, the life of a feature, Done notes, fixes found in use): [docs/dev/README.md](docs/dev/README.md).
+- Work one step at a time. After a step: tick its checkbox (☐ → ☑) in the feature's file, add its Done note, and
+  update the status in DEV.md. Record decisions in the feature's "Decisions".
 - [BACKLOG.md](BACKLOG.md) holds long-term goals and principles (plain files are the source of truth, thin independent layers). Do not violate them.
 
 ## Repo notes

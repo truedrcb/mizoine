@@ -127,7 +127,7 @@ class OpenApiDocumentationTest {
 
 	/**
 	 * The description is for API users: what the API does, not how Mizoine is developed or configured. No dev
-	 * steps or decision ids (they live in DEV.md), no setting names, no frameworks.
+	 * steps or decision ids (they live in DEV.md and docs/dev/), no setting names, no frameworks.
 	 */
 	@Test
 	void describesTheApiNotItsDevelopment() throws Exception {
@@ -137,7 +137,8 @@ class OpenApiDocumentationTest {
 		assertThat(description)
 				.doesNotContainPattern("(?i)\\bsteps? \\d")
 				.doesNotContainPattern("\\b[DT]\\d+(\\.\\d+)?\\b")
-				.doesNotContain("DEV.md", "BACKLOG")
+				.doesNotContain("DEV.md", "docs/dev", "BACKLOG")
+				.doesNotContainPattern("\\bf\\d{2}\\b")
 				.doesNotContainPattern("\\bmizoine\\.[a-z]")
 				.doesNotContain("Spring", "springdoc", "Thymeleaf");
 	}
