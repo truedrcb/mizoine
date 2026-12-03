@@ -1,6 +1,6 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-03): steps 0–48, 55–81, 83–86, 88–97, 99–104, 106 done except 35 (1351 Java and 171 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting, folder page with description and previews, icons, logo, responsive UI: toolbars, labels by room, dialogs, frame by width, cards, local dates; previews of pictures and PDFs). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 98, 82 and 87 (live checks: the responsive UI, inbox sorting, folder page), 105 (live check of the previews), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
+**Status** (updated: 2026-12-03): steps 0–48, 55–81, 83–86, 88–97, 99–104, 106 done except 35 (1355 Java and 171 JavaScript tests green; file API, MCP for agents with OAuth, Markdown page, editor, search with index state and reindexing on request, folder tags and statuses, uploads and editable files, upload links, inbox sorting, folder page with description and previews, icons, logo, responsive UI: toolbars, labels by room, dialogs, frame by width, cards, local dates; previews of pictures and PDFs). Step 35: works from the phone; first Connect fixed at the root (the login ends on its own page, CSP form-action 'self' only, 2026-11-27), live re-check open; planned: 98, 82 and 87 (live checks: the responsive UI, inbox sorting, folder page), 105 (live check of the previews), 49–54 (stable URLs, postponed); 36 to check live in the browser and on the phone. Decided: T1 REST (implemented), T2 remote MCP, T3 small library without build, T3.1 CodeMirror 6 (step 39, done), T3.2 (commonmark-java), D10–D15, D20–D25, D27, D28. Open: D26, see [docs/technology-decisions.md](docs/technology-decisions.md).
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -2559,6 +2559,24 @@ cleanup of thumbnails of files that are gone (nice to have, step 106).
   "uncovered" sites in `ThumbnailsController` are its annotations' texts. JS: `folder.js` all killed except
   `checkMove`'s `??` → `||` (older code, equivalent). The tests that upload pictures without a thumbnails folder
   make them in `./thumbnails` (as `./search-index`): git-ignored.
+- *Review with the tools (2026-12-03, after commit 3a000ec):*
+  - crapper over all production code: all below 10 (highest 9: `ExifOrientation.transform` and five older methods).
+  - dryer over all production code found what the run above missed (it looked only at the changed files):
+    `ThumbnailCache` turned a cache folder into names as `IndexDocuments` turns an indexed file into names. Both
+    ways between a path and its names below a base are now one class, `files.PathSegments` (`below`, `resolve`),
+    used by `IndexDocuments`, `ThumbnailCache` and `RepositoryPaths.resolveFolder` (`PathSegmentsTest`). Left: the
+    four known pairs (`GitController`, step 48; `Tag`/`Tags`, step 65).
+  - By hand:
+    - `Thumbnails` had its own `".tags"`: it uses `TagsFile.NAME`, so the picture-folder rule (D140) follows the
+      tag file's name.
+    - `previewsSaid` in `folder.js` returned an `over` flag that only its tests read (the page stops on the job's
+      state in `makePreviews`): removed.
+    - README: the space and **Remove unused** are on the search index page, so without search the way is to delete
+      `mizoine.thumbnails.dir`. BACKLOG §4: the API as built (states, the folder's answer, job states) noted under
+      its table of D139.
+  - mutator (`PathSegments`, `Thumbnails`, `ThumbnailCache`, `ThumbnailMaker` with `PathSegmentsTest` and the
+    thumbnail test classes): 98 of 101 killed; left the known two of `ThumbnailMaker.scaled` (`>=` → `>`, equivalent)
+    and `Thumbnails.make`'s log branch (untested, above). `folder.js`: 109 of 110, the known `checkMove` `??` → `||`.
 
 ## Glossary
 

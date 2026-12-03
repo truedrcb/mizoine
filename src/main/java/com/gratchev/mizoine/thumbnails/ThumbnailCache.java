@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.gratchev.mizoine.files.FileVersion;
+import com.gratchev.mizoine.files.PathSegments;
 import com.gratchev.mizoine.search.ApiCode;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -145,7 +146,7 @@ public class ThumbnailCache {
 				}
 			}
 		}
-		final long unused = described.stream().filter(folder -> !exists.test(segments(base, folder))).count();
+		final long unused = described.stream().filter(folder -> !exists.test(PathSegments.below(base, folder))).count();
 		return new Usage(bytes, described.size(), (int) unused);
 	}
 
@@ -162,7 +163,7 @@ public class ThumbnailCache {
 		final List<Path> unused;
 		try (Stream<Path> all = Files.walk(base)) {
 			unused = all.filter(file -> DESCRIPTION.equals(file.getFileName().toString())).map(Path::getParent)
-					.filter(folder -> !exists.test(segments(base, folder))).toList();
+					.filter(folder -> !exists.test(PathSegments.below(base, folder))).toList();
 		}
 		for (final Path folder : unused) {
 			removeOwn(folder);
@@ -190,12 +191,6 @@ public class ThumbnailCache {
 		} catch (final DirectoryNotEmptyException e) {
 			// in use further up: it stays
 		}
-	}
-
-	private static List<String> segments(final Path base, final Path folder) {
-		final List<String> names = new ArrayList<>();
-		base.relativize(folder).forEach(name -> names.add(name.toString()));
-		return names;
 	}
 
 	private Optional<Description> description(final Path folder) {

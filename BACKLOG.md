@@ -231,6 +231,12 @@ API *(decided 2026-12-02, DEV.md D139)*:
 - **Access as for the file:** whoever may read the file sees its thumbnails; anything else is 404, as for the file
   (D2), checked on every request.
 - One request gives a folder page all its previews, then the images.
+- *Built 2026-12-02 (DEV.md steps 99–106), with these changes to the table above; the exact answers are in
+  [docs/openapi.yaml](docs/openapi.yaml):* a file's states are `missing`, `ready`, `out-of-date` (made from an
+  earlier version, shown until made again) and `failed` (with a `reason`), no `partial`; a document drawn only up to
+  its first pages says so by `total`. A folder's answer is `{"files": {…}, "folders": {"scans": {"001.jpg": {…}}}}`.
+  A job is `queued`, `running` or `done`; the files that failed are listed in a done job, not a state of their own.
+  Cleanup: `GET /{repo}/.thumbnail-cache` and `POST /{repo}/.thumbnail-cache/cleanup`.
 
 #### Still open (nothing decided)
 

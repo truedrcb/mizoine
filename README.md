@@ -428,7 +428,8 @@ may not) is shown the same way, as one document with its pictures as pages, in t
 - **Access as for the file:** whoever may read a file sees its previews and may make them; nothing else is shown.
 - **Space:** a repository's search index page shows how much its thumbnails take and, with access to the whole
   repository, **Remove unused** removes those of files that were moved, renamed or deleted (a moved file gets new
-  thumbnails at its new place).
+  thumbnails at its new place). Without search (`mizoine.search.enabled: false`) that page is not there: delete
+  `mizoine.thumbnails.dir` instead (then **Update previews** makes them again, folder by folder).
 - Agents have no thumbnail tools (they read the files themselves). Over HTTP, see `.thumbnails` in
   [docs/openapi.yaml](docs/openapi.yaml):
 

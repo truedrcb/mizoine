@@ -26,6 +26,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gratchev.mizoine.files.FileVersion;
+import com.gratchev.mizoine.files.PathSegments;
 import com.gratchev.mizoine.repositories.FolderNames;
 import com.gratchev.mizoine.repositories.TextFile;
 import com.gratchev.mizoine.tags.TagsFile;
@@ -93,7 +94,7 @@ final class IndexDocuments {
 		if (!indexable(root, start)) {
 			return;
 		}
-		final Path first = resolve(root, start);
+		final Path first = PathSegments.resolve(root, start);
 		try {
 			Files.walkFileTree(first, new SimpleFileVisitor<>() {
 				@Override
@@ -112,7 +113,7 @@ final class IndexDocuments {
 					// a folder's tags file is no entry of its own: its words are the folder's tags (step 70)
 					final String name = file.getFileName().toString();
 					if (attributes.isRegularFile() && !FolderNames.isHidden(name) && !TagsFile.NAME.equals(name)) {
-						FileVersion.of(file).ifPresent(version -> entries.accept(new Entry(segments(root, file), false,
+						FileVersion.of(file).ifPresent(version -> entries.accept(new Entry(PathSegments.below(root, file), false,
 								Optional.of(version))));
 					}
 					return FileVisitResult.CONTINUE;
@@ -121,7 +122,7 @@ final class IndexDocuments {
 				@Override
 				public FileVisitResult visitFileFailed(final Path file, final IOException e) {
 					log.warn("Search index: {} cannot be read, left out: {}", file, e.toString());
-					unreadable.accept(path(segments(root, file), Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)));
+					unreadable.accept(path(PathSegments.below(root, file), Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)));
 					return FileVisitResult.CONTINUE;
 				}
 			});
@@ -145,7 +146,7 @@ final class IndexDocuments {
 	}
 
 	private static Entry folder(final Path root, final Path dir) {
-		return new Entry(segments(root, dir), true, FileVersion.of(dir.resolve(TagsFile.NAME)));
+		return new Entry(PathSegments.below(root, dir), true, FileVersion.of(dir.resolve(TagsFile.NAME)));
 	}
 
 	/**
@@ -160,8 +161,8 @@ final class IndexDocuments {
 		try {
 			final Path root = repositoryRoot.toRealPath();
 			// a link to a folder is no folder here: the index follows no link
-			return indexable(root, segments) && Files.isDirectory(resolve(root, segments), LinkOption.NOFOLLOW_LINKS)
-					? Optional.of(folder(root, resolve(root, segments))) : Optional.empty();
+			return indexable(root, segments) && Files.isDirectory(PathSegments.resolve(root, segments), LinkOption.NOFOLLOW_LINKS)
+					? Optional.of(folder(root, PathSegments.resolve(root, segments))) : Optional.empty();
 		} catch (final IOException e) {
 			return Optional.empty();
 		}
@@ -173,30 +174,16 @@ final class IndexDocuments {
 			return false;
 		}
 		for (int i = 1; i < segments.size(); i++) {
-			if (Files.isSymbolicLink(resolve(root, segments.subList(0, i)))) {
+			if (Files.isSymbolicLink(PathSegments.resolve(root, segments.subList(0, i)))) {
 				return false;
 			}
 		}
-		return Files.exists(resolve(root, segments), LinkOption.NOFOLLOW_LINKS);
-	}
-
-	private static Path resolve(final Path root, final List<String> segments) {
-		Path path = root;
-		for (final String segment : segments) {
-			path = path.resolve(segment);
-		}
-		return path;
-	}
-
-	private static List<String> segments(final Path root, final Path path) {
-		final List<String> segments = new ArrayList<>();
-		root.relativize(path).forEach(part -> segments.add(part.toString()));
-		return segments;
+		return Files.exists(PathSegments.resolve(root, segments), LinkOption.NOFOLLOW_LINKS);
 	}
 
 	static Document document(final String repository, final Path root, final Entry entry, final SearchAnalysis analysis) {
 		final String name = entry.segments().getLast();
-		final Path path = resolve(root, entry.segments());
+		final Path path = PathSegments.resolve(root, entry.segments());
 		final Optional<String> text = entry.folder() ? Optional.empty() : TextFile.read(path);
 		final Document document = new Document();
 		document.add(new StringField(REPOSITORY, repository, Field.Store.YES));

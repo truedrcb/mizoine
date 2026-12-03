@@ -10,6 +10,8 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import com.gratchev.mizoine.files.PathSegments;
+
 /**
  * Turns folder segments (from a URL) into real paths below a repository root — never outside it — and lists
  * the subfolders and files there by the same rules.
@@ -32,11 +34,7 @@ public final class RepositoryPaths {
 		}
 		try {
 			final Path realRoot = root.toRealPath();
-			Path path = realRoot;
-			for (final String segment : segments) {
-				path = path.resolve(segment);
-			}
-			return safe(realRoot, path, Files::isDirectory);
+			return safe(realRoot, PathSegments.resolve(realRoot, segments), Files::isDirectory);
 		} catch (final IOException e) {
 			return Optional.empty();
 		}

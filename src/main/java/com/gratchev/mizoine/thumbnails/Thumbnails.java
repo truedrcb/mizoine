@@ -23,6 +23,7 @@ import com.gratchev.mizoine.repositories.RepositoryChange;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 import com.gratchev.mizoine.repositories.RepositoryFiles.NotVisibleException;
 import com.gratchev.mizoine.repositories.RepositoryFiles.RealFile;
+import com.gratchev.mizoine.tags.TagsFile;
 import com.gratchev.mizoine.thumbnails.ThumbnailCache.Page;
 import com.gratchev.mizoine.thumbnails.ThumbnailCache.Pages;
 import com.gratchev.mizoine.thumbnails.ThumbnailCache.State;
@@ -40,7 +41,6 @@ public class Thumbnails {
 
 	/** Pictures that Java reads itself (step 99); WebP, HEIC and SVG keep their icon. */
 	private static final Set<String> PICTURES = Set.of("jpg", "jpeg", "png", "gif", "bmp", "tif", "tiff");
-	private static final String TAGS_FILE = ".tags";
 
 	/** What a file's thumbnails are made from. */
 	enum Kind {
@@ -168,7 +168,7 @@ public class Thumbnails {
 		} catch (final NotVisibleException e) {
 			return Optional.empty();
 		}
-		final List<String> content = listing.files().stream().filter(name -> !TAGS_FILE.equals(name)).toList();
+		final List<String> content = listing.files().stream().filter(name -> !TagsFile.NAME.equals(name)).toList();
 		if (content.isEmpty() || !listing.folders().isEmpty()
 				|| !content.stream().allMatch(name -> kind(name).filter(Kind.PICTURE::equals).isPresent())) {
 			return Optional.empty();

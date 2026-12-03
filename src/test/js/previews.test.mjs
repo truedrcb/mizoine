@@ -71,13 +71,13 @@ test('no answer from the server is an error without a status', async () => {
 });
 
 test('what the notice says while it runs and when it ends', () => {
-	assert.deepEqual(previewsSaid(job('queued', 0, 3)), { text: 'Previews: waiting for other jobs …', kind: '', over: false });
-	assert.deepEqual(previewsSaid(job('running', 1, 3)), { text: 'Previews: 1 of 3 …', kind: '', over: false });
-	assert.deepEqual(previewsSaid(job('done', 3, 3)), { text: 'Previews made.', kind: 'done', over: true });
+	assert.deepEqual(previewsSaid(job('queued', 0, 3)), { text: 'Previews: waiting for other jobs …', kind: '' });
+	assert.deepEqual(previewsSaid(job('running', 1, 3)), { text: 'Previews: 1 of 3 …', kind: '' });
+	assert.deepEqual(previewsSaid(job('done', 3, 3)), { text: 'Previews made.', kind: 'done' });
 	assert.deepEqual(previewsSaid(job('done', 3, 3, ['broken.png', 'scans/x.png'])),
-		{ text: 'Previews made, none for: broken.png, scans/x.png.', kind: 'refused', over: true });
+		{ text: 'Previews made, none for: broken.png, scans/x.png.', kind: 'refused' });
 	assert.deepEqual(previewsSaid({ state: 'error', status: 404 }),
-		{ text: 'Previews could not be made (404).', kind: 'refused', over: true });
+		{ text: 'Previews could not be made (404).', kind: 'refused' });
 	assert.deepEqual(previewsSaid({ state: 'error', status: 0 }),
-		{ text: 'Previews could not be made (no answer from the server).', kind: 'refused', over: true });
+		{ text: 'Previews could not be made (no answer from the server).', kind: 'refused' });
 });

@@ -324,8 +324,10 @@ export async function whileBusy(button, work) {
 /**
  * Step 103 (D132, D133): Update previews: starts the job that makes the folder's missing previews, then asks for its
  * state every second until it is done. Each state is told as it comes.
+ * @param fetch the browser's fetch (a stand-in in the tests)
  * @param url the folder's thumbnails address (POST starts the job; its state is at the answer's Location)
  * @param wait a pause of the given milliseconds
+ * @param told called with each state as it comes, and with the error
  * @returns the last state of the job, or {state: 'error', status} (0: no answer)
  */
 export async function makePreviews(fetch, url, wait, told) {
@@ -351,20 +353,20 @@ export async function makePreviews(fetch, url, wait, told) {
 	return answer.error;
 }
 
-/** Step 103: what the page's notice says about a thumbnail job, and whether it is over. */
+/** Step 103: what the page's notice says about a thumbnail job, and in which colour (kind). */
 export function previewsSaid(job) {
 	if (job.state === 'error') {
 		const detail = job.status === 0 ? 'no answer from the server' : job.status;
-		return { text: `Previews could not be made (${detail}).`, kind: 'refused', over: true };
+		return { text: `Previews could not be made (${detail}).`, kind: 'refused' };
 	}
 	if (job.state === 'queued') {
-		return { text: 'Previews: waiting for other jobs …', kind: '', over: false };
+		return { text: 'Previews: waiting for other jobs …', kind: '' };
 	}
 	if (job.state !== 'done') {
-		return { text: `Previews: ${job.done} of ${job.total} …`, kind: '', over: false };
+		return { text: `Previews: ${job.done} of ${job.total} …`, kind: '' };
 	}
-	return job.failed.length === 0 ? { text: 'Previews made.', kind: 'done', over: true }
-		: { text: `Previews made, none for: ${job.failed.join(', ')}.`, kind: 'refused', over: true };
+	return job.failed.length === 0 ? { text: 'Previews made.', kind: 'done' }
+		: { text: `Previews made, none for: ${job.failed.join(', ')}.`, kind: 'refused' };
 }
 
 /** What the folder page does in one folder: each action one request of the file API. */
