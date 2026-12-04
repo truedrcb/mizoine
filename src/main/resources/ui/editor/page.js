@@ -1,6 +1,7 @@
 // The editor page (DEV.md step 37): connects editor.js to /ui/editor.html. All decisions are in editor.js
 // (tested); this file only shows them.
-import { parseFileParam, csrfToken, FileSession, textFormat, crumbs, isSaveKey, titleFor } from './editor.js';
+import { parseFileParam, csrfToken, FileSession, textFormat, crumbLinks, isSaveKey, titleFor } from './editor.js';
+import { offersHtmlPaste, pasteMode, keepPasteMode, pasteOf, toMarkdown, pasted } from './paste.js';
 
 /** The editing part, behind a small interface: step 39 replaces the textarea with CodeMirror. */
 export function textareaField(textarea) {
@@ -8,6 +9,11 @@ export function textareaField(textarea) {
 		getText: () => textarea.value,
 		setText: text => { textarea.value = text; },
 		onChange: listener => textarea.addEventListener('input', listener),
+		insert: text => {
+			textarea.setRangeText(text, textarea.selectionStart, textarea.selectionEnd, 'end');
+			textarea.dispatchEvent(new Event('input'));
+		},
+		onPaste: listener => textarea.addEventListener('paste', listener),
 	};
 }
 
@@ -53,12 +59,11 @@ function show(result) {
 
 /** Step 36h: the way to the file, as on the server pages. */
 function showCrumbs(file) {
-	const way = crumbs(file.url);
-	element('crumbs').replaceChildren(...way.flatMap((crumb, index) => {
+	element('crumbs').replaceChildren(...crumbLinks(file.url, (href, name) => {
 		const link = document.createElement('a');
-		link.href = crumb.href;
-		link.textContent = crumb.name;
-		return index < way.length - 1 ? [link, ' / '] : [link];
+		link.href = href;
+		link.textContent = name;
+		return link;
 	}));
 }
 
@@ -118,6 +123,41 @@ function refuse(message) {
 	element('text').hidden = true;
 }
 
+/**
+ * f18 step 3 (D4): the switch "Paste: Text | HTML" for Markdown files, and a paste in HTML mode converted by the
+ * server; the decisions are in paste.js.
+ */
+function pasteHtml(field) {
+	const group = element('paste-mode');
+	const buttons = [...group.querySelectorAll('button[data-mode]')];
+	let mode = pasteMode(window.localStorage);
+	const showMode = () => buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+	buttons.forEach(button => button.addEventListener('click', () => {
+		mode = button.dataset.mode;
+		keepPasteMode(window.localStorage, mode);
+		showMode();
+	}));
+	showMode();
+	group.hidden = false;
+
+	field.onPaste(async event => {
+		const paste = pasteOf(mode, event.clipboardData);
+		if (paste.kind === 'text') {
+			return;
+		}
+		if (paste.kind === 'no-html') {
+			// the browser pastes the text itself
+			element('status').textContent = pasted({ state: 'no-html' }, '').message;
+			return;
+		}
+		event.preventDefault();
+		element('status').textContent = 'Converting the HTML…';
+		const result = pasted(await toMarkdown((url, options) => fetch(url, options), paste.html), paste.text);
+		field.insert(result.insert);
+		element('status').textContent = result.message;
+	});
+}
+
 const file = parseFileParam(window.location.search);
 const formats = file ? await textFormats() : null;
 const language = formats ? textFormat(formats, file.name) : null;
@@ -130,5 +170,9 @@ if (!file) {
 	refuse(`Not a text format: ${file.name} is not opened in the editor. Open it from its folder.`);
 } else {
 	showCrumbs(file);
-	start(file, await editingField(element('text'), language), formats.maxBytes);
+	const field = await editingField(element('text'), language);
+	if (offersHtmlPaste(language)) {
+		pasteHtml(field);
+	}
+	start(file, field, formats.maxBytes);
 }

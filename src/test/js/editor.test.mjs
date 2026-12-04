@@ -4,7 +4,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { parseFileParam, csrfToken, restoreLineEndings, FileSession, textFormat, crumbs, isSaveKey, titleFor }
+import { parseFileParam, csrfToken, restoreLineEndings, FileSession, textFormat, crumbs, crumbLinks, isSaveKey, titleFor }
 	from '../../main/resources/ui/editor/editor.js';
 
 /** Step 68: the one list of text formats, as the page fetches it from /ui/editor/text-formats.json. */
@@ -301,6 +301,16 @@ test('the breadcrumbs are the way to the file, each a link to its URL', () => {
 		{ name: 'notes', href: '/notes/' },
 		{ name: 'a b', href: '/notes/a%20b/' },
 		{ name: 'plan ü.md', href: '/notes/a%20b/plan%20%C3%BC.md' },
+	]);
+});
+
+test('the breadcrumbs are links only: the frame draws the "/" between them, as on the server pages', () => {
+	const link = (href, name) => ({ href, name });
+
+	assert.deepEqual(crumbLinks('/notes/a/plan.md', link), [
+		{ href: '/notes/', name: 'notes' },
+		{ href: '/notes/a/', name: 'a' },
+		{ href: '/notes/a/plan.md', name: 'plan.md' },
 	]);
 });
 

@@ -43,8 +43,9 @@ search or the import themselves (f15), unpacking at import (f17 does it per file
   annotation's description text (no code that runs) and in f15's `mail.js` line 20 (`??` vs `||` on a string, the
   same).
 
-### 3. Live check  ☐
+### 3. Live check  ☑
 - Search, import, the way back, on the computer and the phone.
+- *Live check 2026-12-04 by the user:* "works well".
 
 ## Decisions
 

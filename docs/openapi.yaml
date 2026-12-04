@@ -823,6 +823,33 @@ paths:
         "500":
           description: Repository configured wrongly (e.g. missing root folder); or
             Git failed
+  /.markdown:
+    post:
+      tags:
+      - Markdown
+      summary: Convert HTML to Markdown
+      description: "The request body is HTML (UTF-8), for example what was copied\
+        \ from a web page or a mail; the answer is the same as Markdown: headings,\
+        \ paragraphs, line breaks, emphasis, links, lists, quotes, code and tables.\
+        \ Scripts, styles, event handlers and pictures are left out; text that Markdown\
+        \ would read as markup is escaped. Nothing is stored. Needs no CSRF token:\
+        \ it changes nothing. At most as large as a file upload."
+      operationId: convert
+      responses:
+        "200":
+          description: The Markdown
+          content:
+            text/markdown: {}
+        "400":
+          description: "An empty body: nothing to convert"
+        "401":
+          description: "Not logged in (non-browser clients): HTTP Basic challenge"
+        "413":
+          description: Larger than the server's maximum file size
+        "415":
+          description: Not text/html
+        "500":
+          description: The conversion failed
   /{repository}:
     get:
       tags:

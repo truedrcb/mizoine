@@ -16,6 +16,9 @@ import java.nio.file.Files;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,6 +110,23 @@ class EditorPageTest {
 		final String html = mockMvc.perform(get("/ui/editor.html")).andReturn().getResponse().getContentAsString();
 
 		assertThat(html).doesNotContainPattern("<script(?![^>]*\\ssrc=)").doesNotContain("style=").doesNotContain("<style");
+	}
+
+	/**
+	 * f18 step 3 (D4): the switch "Paste: Text | HTML", hidden until the script shows it for a Markdown file (the
+	 * page is the same for every file); Text pressed until the browser's kept choice says otherwise.
+	 */
+	@Test
+	void theSwitchForPastingHtmlWaitsForAMarkdownFile() throws Exception {
+		final Document page = Jsoup.parse(mockMvc.perform(get("/ui/editor.html")).andReturn().getResponse()
+				.getContentAsString());
+
+		final Element paste = page.selectFirst(".toolbar #paste-mode[role=group][hidden]");
+		assertThat(paste).isNotNull();
+		assertThat(paste.select("button[data-mode]")).extracting(button -> button.attr("data-mode") + " "
+				+ button.attr("aria-pressed") + " " + button.text()).containsExactly("text true Text", "html false HTML");
+		mockMvc.perform(get("/ui/editor/paste.js")).andExpect(status().isOk())
+				.andExpect(content().contentTypeCompatibleWith("text/javascript"));
 	}
 
 	// D27: a CSRF token the page can read, sent back in a header

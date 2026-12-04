@@ -119,7 +119,8 @@ class OpenApiDocumentationTest {
 			"put /.upload/{token}/{name}", "get /{repository}/.thumbnails/{path}", "post /{repository}/.thumbnails/{path}",
 			"get /{repository}/.thumbnail/{page}/{path}", "get /{repository}/.thumbnail-jobs/{id}",
 			"get /{repository}/.thumbnail-cache", "post /{repository}/.thumbnail-cache/cleanup",
-			"get /{repository}/.mail", "post /{repository}/.mail/import", "get /{repository}/.mail/"})
+			"get /{repository}/.mail", "post /{repository}/.mail/import", "get /{repository}/.mail/",
+			"post /.markdown"})
 	void everyEndpointIsDocumented(final String endpoint) throws Exception {
 		final String[] methodAndPath = endpoint.split(" ");
 		mockMvc.perform(apiDocs(API_DOCS_PATH))

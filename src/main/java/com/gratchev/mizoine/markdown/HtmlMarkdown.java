@@ -1,4 +1,4 @@
-package com.gratchev.mizoine.mail;
+package com.gratchev.mizoine.markdown;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,8 +17,10 @@ import org.jsoup.nodes.TextNode;
  * quotes, code and tables (a line per row). Our own on jsoup, which reads any HTML as a browser would: the libraries
  * for this were not maintained (checked 2026-12-04). Everything else of the HTML is left out or kept as its text;
  * text Markdown would read as markup is escaped.
+ * <p>
+ * f18 step 1 (D1): the one converter, in a package of its own, for the unpacked mail and for HTML pasted in the editor.
  */
-final class HtmlMarkdown {
+public final class HtmlMarkdown {
 
 	private static final Set<String> LEFT_OUT = Set.of("head", "script", "style", "title", "noscript", "template");
 	private static final Set<String> BLOCKS = Set.of("p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol",
@@ -60,7 +62,7 @@ final class HtmlMarkdown {
 	 * @param pictures the file of a picture of the mail, by its content ID ({@code cid:…}); empty: left out
 	 * @return the Markdown, ending with a line break; empty when nothing is readable
 	 */
-	static String of(final String html, final Function<String, String> pictures) {
+	public static String of(final String html, final Function<String, String> pictures) {
 		final List<String> blocks = new HtmlMarkdown(pictures).blocks(Jsoup.parse(html).body());
 		return blocks.isEmpty() ? "" : String.join("\n\n", blocks) + "\n";
 	}
@@ -187,7 +189,7 @@ final class HtmlMarkdown {
 		return written.strip().replaceAll("[<>\\r\\n]", "");
 	}
 
-	static String escaped(final String text) {
+	public static String escaped(final String text) {
 		return SPECIAL.matcher(text).replaceAll(match -> "\\\\\\" + match.group());
 	}
 }

@@ -23,6 +23,10 @@
 	<div class="toolbar">
 		<button id="save" type="button" class="primary" disabled title="Save"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span class="label">Save</span></button>
 		<button id="reload" type="button" hidden title="Reload"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span class="label">Reload</span></button>
+		<!-- f18 step 3 (D4): how a paste is taken; shown by the script for Markdown files only -->
+		<span id="paste-mode" class="paste-mode" role="group" aria-label="Paste" hidden>Paste:
+			<button type="button" data-mode="text" aria-pressed="true" title="Paste as text"><i class="fa-solid fa-font" aria-hidden="true"></i><span class="label">Text</span></button><button type="button" data-mode="html" aria-pressed="false" title="Paste HTML as Markdown"><i class="fa-solid fa-code" aria-hidden="true"></i><span class="label">HTML</span></button>
+		</span>
 		<span id="status" role="status"></span>
 		<a id="login-link" href="/login" target="_blank" rel="noopener" hidden>Log in</a>
 	</div>

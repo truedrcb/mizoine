@@ -1,6 +1,6 @@
 // Entry of the CodeMirror 6 bundle (DEV.md step 39, T3.1). Built by `npm run build` (see README.md) into
 // src/main/resources/ui/vendor/codemirror.js. It offers the same field interface as the textarea of step 37:
-// { getText, setText, onChange }. Which language a file gets is decided in ui/editor/editor.js (textFormat, from ui/editor/text-formats.json, tested).
+// { getText, setText, onChange }, and for pasting (f18 step 3) { insert, onPaste }. Which language a file gets is decided in ui/editor/editor.js (textFormat, from ui/editor/text-formats.json, tested).
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorState } from '@codemirror/state';
 import { StreamLanguage } from '@codemirror/language';
@@ -37,6 +37,7 @@ const LANGUAGES = {
  */
 export function codeMirrorField(host, language) {
 	const listeners = [];
+	const pasteListeners = [];
 	const shadow = host.attachShadow({ mode: 'open' });
 	const parent = document.createElement('div');
 	shadow.appendChild(parent);
@@ -50,6 +51,13 @@ export function codeMirrorField(host, language) {
 				EditorView.lineWrapping,
 				EditorView.theme({ '&': { height: '75vh', border: '1px solid #ccc' }, '.cm-scroller': { overflow: 'auto' } }),
 				...(LANGUAGES[language] ? [LANGUAGES[language]()] : []),
+				// f18: a listener that prevents the default takes the paste over; CodeMirror then pastes nothing
+				EditorView.domEventHandlers({
+					paste: event => {
+						pasteListeners.forEach(listener => listener(event));
+						return event.defaultPrevented;
+					},
+				}),
 				EditorView.updateListener.of(update => {
 					if (update.docChanged) {
 						listeners.forEach(listener => listener());
@@ -62,5 +70,8 @@ export function codeMirrorField(host, language) {
 		getText: () => view.state.doc.toString(),
 		setText: text => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }),
 		onChange: listener => listeners.push(listener),
+		// at the cursor, over the selection, as one step of Undo
+		insert: text => view.dispatch(view.state.replaceSelection(text), { scrollIntoView: true, userEvent: 'input.paste' }),
+		onPaste: listener => pasteListeners.push(listener),
 	};
 }

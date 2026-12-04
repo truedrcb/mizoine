@@ -287,6 +287,11 @@ What Claude's "custom connector" (and other chat apps) need to log in.
   - **36f:** the Markdown page shows its folder's tags (read from the file's real folder: a readable file lies inside a grant, D68); the folder page's `#tags`: chips with ×, Add with the tags in use as a `datalist` (`/{repo}/.tags/`, none without search), every change a `PUT ?tags` with `If-Match` (`loadTags`, `saveTags`, `withTag`, `withoutTag`).
   - **36g:** `ui/vendor/qrcode.mjs` (qrcode-generator 2.0.4, MIT, copied unchanged, `qrcode.LICENSE.txt`; served as `text/javascript`); `createUploadLink`, `qrPath` (the code as one SVG path, drawn as elements: the CSP allows no `data:` images); `#phone-upload` with the link, Copy link and the expiry.
   - **36h:** editor: the frame's breadcrumbs (`crumbs`) instead of Page and Folder, Ctrl+S / ⌘S (`isSaveKey`), "• " in the title while changed (`titleFor`).
+    - *Reported 2026-12-04 by the user:* the editor's breadcrumbs showed every "/" twice. Cause: the script put a
+      " / " of its own between the links, and the frame's CSS draws one too (`.crumbs a + a::before`, step 92), as
+      on the server pages, which have links only. Fix: `crumbLinks` (`editor.js`) makes the links only; `page.js`
+      shows them. Test: `editor.test.mjs` "the breadcrumbs are links only". Check again: the editor's breadcrumbs
+      on the computer and the phone (there the middle steps become "…").
   - **36i:** `mizoine.css`: colours as variables, light and dark by `prefers-color-scheme`, tap-sized buttons and fields, the frame, the "⋯" menus, tag chips, the QR code.
   - Written with their code, not run red on their own first: the Markdown page's tags, the tag form, the phone upload section (page markup).
   - *Tools:*

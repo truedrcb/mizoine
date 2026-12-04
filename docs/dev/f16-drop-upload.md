@@ -61,6 +61,9 @@ This changes f07 D77 ("no drag and drop") for computers; the upload itself stays
 - On a computer, in a folder and in the inbox: drop one file, several, a folder with subfolders, a folder that
   exists, a name that exists (Replace? both answers), a file too large, a folder with hidden files; drop beside
   the field (the page stays). On the phone: no field. Both colour schemes. Chrome and Firefox.
+- *Live check 2026-12-04 by the user, in part:* "drop for one large file worked". Not yet reported: several files,
+  folders (with subfolders, one that exists, hidden files), a name that exists (Replace?), a file too large, a drop
+  beside the field, the phone, the colour schemes and browsers.
 
 ## Decisions
 

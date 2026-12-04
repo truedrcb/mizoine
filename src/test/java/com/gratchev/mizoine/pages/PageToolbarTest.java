@@ -177,7 +177,8 @@ class PageToolbarTest {
 		final String toolbar = toolbar(page);
 
 		assertThat(page.indexOf("</h1>")).isLessThan(page.indexOf(toolbar));
-		assertThat(labels(toolbar)).containsExactly("Save", "Reload");
+		// f18 step 3: then the switch for pasting (shown for Markdown files only)
+		assertThat(labels(toolbar)).containsExactly("Save", "Reload", "Text", "HTML");
 		assertThat(toolbar).contains("<button id=\"save\" type=\"button\" class=\"primary\"");
 	}
 

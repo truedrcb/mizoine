@@ -26,10 +26,14 @@ What changed in each release of Mizoine, newest first. Details of each feature a
   itself and the tag `unpacked:email`. All or nothing.
 - **The mail import has a page of its own:** **Mail** on the inbox page opens it, with only the search, the list and
   **Import**. When every chosen mail is imported, the inbox opens at once.
+- **Paste HTML as Markdown** in the editor of Markdown files: a switch **Paste: Text | HTML**; with HTML, what is
+  copied from a web page or a mail keeps its headings, lists, links and tables, as Markdown. The same conversion is
+  `POST /.markdown` for scripts (HTML in, Markdown out; nothing stored).
 
 ### Fixed
 
 - Links in Markdown to other websites open in a new window; links within Mizoine stay in the same one.
+- The editor's breadcrumbs showed every "/" twice.
 
 ## 1.0.0.charlie (2026-12-02)
 

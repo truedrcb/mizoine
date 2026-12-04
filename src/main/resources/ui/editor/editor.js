@@ -181,6 +181,15 @@ export function crumbs(fileUrl) {
 	}));
 }
 
+/**
+ * The breadcrumbs' content: links only, as on the server pages (fragments/frame.html); the frame's CSS draws the "/"
+ * between them (a separator of its own showed it twice).
+ * @param link makes one link from its href and name (the page: an <a> element)
+ */
+export function crumbLinks(fileUrl, link) {
+	return crumbs(fileUrl).map(crumb => link(crumb.href, crumb.name));
+}
+
 /** Step 36h (D96): Ctrl+S, or ⌘S on a Mac, is Save. */
 export function isSaveKey(event) {
 	return (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's';

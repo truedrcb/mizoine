@@ -1,9 +1,9 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-04): 1524 Java and 208 JavaScript tests green. Done: f00–f03, f05–f17, f20, except the live
-checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03; f17, unpacking mails, on
-2026-12-04). Planned: f18 (paste HTML as
-Markdown; decisions open), f19 (paste files into the editor; decided). Postponed: f04, stable URLs.
+**Status** (updated: 2026-12-04): 1537 Java and 216 JavaScript tests green. Done: f00–f03, f05–f18, f20, except the live
+checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03; f17, unpacking mails, f18, pasting
+HTML as Markdown, and f20, the mail page, on 2026-12-04). Planned: f19 (paste files into the editor; decided),
+f21 (a page shown large from its preview; decided). Postponed: f04, stable URLs.
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -37,9 +37,10 @@ How the plan is kept (one file per feature, naming steps and decisions, Done not
 | [f15](docs/dev/f15-mail-import.md) | Mail import into the inbox | 107–113 | D142–D151 | done |
 | [f16](docs/dev/f16-drop-upload.md) | Drop files and folders onto a folder page | f16 1–3 | f16 D1–D5 | done, live check open |
 | [f17](docs/dev/f17-unpack-mail.md) | Unpack a mail into a folder | f17 1–6 | f17 D1–D9 | done |
-| [f18](docs/dev/f18-paste-html.md) | Paste HTML as Markdown in the editor | f18 1–4 | f18 D1–D4 | planned |
+| [f18](docs/dev/f18-paste-html.md) | Paste HTML as Markdown in the editor | f18 1–4 | f18 D1–D5 | done |
 | [f19](docs/dev/f19-paste-files.md) | Paste pictures and files into the editor | f19 1–3 | f19 D1–D5 | planned |
-| [f20](docs/dev/f20-mail-page.md) | A page of its own for the mail import | f20 1–3 | f20 D1–D3 | done, live check open |
+| [f20](docs/dev/f20-mail-page.md) | A page of its own for the mail import | f20 1–3 | f20 D1–D3 | done |
+| [f21](docs/dev/f21-lightbox.md) | A page shown large from its preview | f21 1–4 | f21 D1–D5 | planned |
 
 Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-decisions.md).
 
@@ -51,7 +52,7 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
   - f02 step 36: the browser UI, in the browser and on the phone.
   - f10 step 82 (inbox sorting), f11 step 87 (folder page), f13 step 98 (the responsive UI; the Git page and the
     frame's band fixed 2026-12-03), f14 step 105 (previews of pictures and PDFs), f16 step 3 (dropping files and
-    folders), f20 step 3 (the mail page).
+    folders; one large file checked 2026-12-04).
 - **Postponed:** f04 steps 49–54 (stable URLs; proposals D39–D46 kept as a draft); f02 D101 (the Git count in the
   frame).
 - **Open decisions:** D26 (which small UI library), in [docs/technology-decisions.md](docs/technology-decisions.md);
@@ -102,5 +103,6 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
 | Mail account | One IMAP mailbox a user may import from: a line in their own file `<username>.yaml` in `mizoine.mail.accounts-dir` (outside every repository), with its password; TLS or STARTTLS only (D143, D144). |
 | Drop field | On a folder page where the user may write, on a computer: files and folders dropped on it are uploaded into the folder as with Upload (f16). |
 | Mail import | **Mail** on the inbox page opens the mail page (f20): the user's mails of all their accounts in one list; the chosen ones are written into the inbox as `.eml` files, named by date and subject; all imported, the inbox opens. The mailbox stays unchanged (D147–D150). |
+| Paste HTML | The editor's switch **Paste: Text \| HTML** (Markdown files): with HTML, a paste is converted to Markdown by the server (`POST /.markdown`, the converter of unpacked mails) and inserted at the cursor (f18). |
 | Unpack | The action on an `.eml` file: the mail becomes a folder beside it, named as the mail without `.eml`, with `README.md` (the text as Markdown), `headers.yaml`, the attachments as files, the mail moved in and the tag `unpacked:email`; all or nothing (f17). |
 | Thumbnail job | Making the missing thumbnails of a file or folder in the background, one job at a time for the server; "Update previews" starts one (D133). |

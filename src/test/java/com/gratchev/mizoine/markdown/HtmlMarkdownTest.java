@@ -1,4 +1,4 @@
-package com.gratchev.mizoine.mail;
+package com.gratchev.mizoine.markdown;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

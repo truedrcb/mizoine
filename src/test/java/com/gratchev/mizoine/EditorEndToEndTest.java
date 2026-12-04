@@ -92,11 +92,25 @@ class EditorEndToEndTest {
 		assertThat(file).doesNotExist();
 	}
 
+	/** f18 step 3: pasted HTML becomes Markdown with the browser's session alone (no CSRF token, D5). */
+	@Test
+	void pastedHtmlBecomesMarkdown() throws Exception {
+		final List<String> steps = runEditor("http://127.0.0.1:" + port, "paste", "/tree/notes/plan.md",
+				"<h2>Grüße</h2><p>A <em>word</em></p>", "");
+
+		assertThat(steps).containsExactly("login 302", "paste converted \"## Grüße\\n\\nA *word*\\n\"", "done");
+	}
+
 	/** @return the lines the script printed */
 	private static List<String> runEditor(final String baseUrl, final String scenario, final String file)
 			throws IOException, InterruptedException {
+		return runEditor(baseUrl, scenario, file, "# Plan\nfirst\n", "# Plan\nsecond ü\n");
+	}
+
+	private static List<String> runEditor(final String baseUrl, final String scenario, final String file,
+			final String first, final String second) throws IOException, InterruptedException {
 		final Process node = new ProcessBuilder("node", "src/test/js/e2e/editor-flow.mjs", baseUrl, ARTEM, password(ARTEM),
-				scenario, file, "# Plan\nfirst\n", "# Plan\nsecond ü\n")
+				scenario, file, first, second)
 				.redirectErrorStream(true)
 				.start();
 		if (!node.waitFor(60, TimeUnit.SECONDS)) {

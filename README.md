@@ -299,6 +299,15 @@ the browser that loads and saves through the same file API.
 
 - **Save** (or Ctrl+S / ⌘S) writes only if nobody changed the file since it was opened; otherwise it says so and
   keeps your text (Reload shows the other version). The title shows • while there are unsaved changes.
+- **Paste: Text | HTML** (Markdown files only): with **HTML**, text copied from a web page, a mail or a document
+  is pasted as Markdown (headings, lists, links, emphasis, tables); scripts, styles and pictures are left out. The
+  browser remembers the choice; **Text** is the default. Without HTML in the clipboard, or when the conversion fails,
+  the text is pasted and the editor says why. The conversion is also an API for scripts, it stores nothing:
+
+  ```sh
+  curl -u alice -H 'Content-Type: text/html' --data-binary @page.html http://127.0.0.1:12013/.markdown
+  ```
+
 - The editor only edits files that exist; it never creates one. A link to a path that does not exist shows
   "does not exist", with nothing to save. Create a file with **New file** on the folder page, the API (`PUT`,
   above) or MCP `write_file`.

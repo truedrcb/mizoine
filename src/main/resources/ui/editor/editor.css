@@ -4,3 +4,7 @@ h1 { font-size: 1.1em; }
 .toolbar { position: sticky; top: 0; z-index: 1; margin: 0; padding: var(--space-2) 0; background: var(--background); }
 textarea { width: 100%; height: calc(100dvh - 12em); min-height: 12em; box-sizing: border-box; font-family: monospace; font-size: 1em; }
 [hidden] { display: none; }
+/* f18 step 3: the switch "Paste: Text | HTML", two buttons joined; the pressed one filled */
+.paste-mode { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.paste-mode button + button { margin-left: -1px; }
+.paste-mode button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }

@@ -15,7 +15,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -29,6 +28,7 @@ import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
+import com.gratchev.mizoine.MediaTypes;
 import com.gratchev.mizoine.MizoineProperties;
 import com.gratchev.mizoine.WebConfig;
 import com.gratchev.mizoine.mcp.McpPaths;
@@ -51,6 +51,8 @@ public class SecurityConfig {
 
 	/** Step 76: the upload links' addresses (D86, D88). */
 	private static final String UPLOAD_LINKS = "/.upload/**";
+	/** f18 step 2 (D2): HTML in, Markdown out; reads and writes nothing. */
+	public static final String HTML_TO_MARKDOWN = "/.markdown";
 
 	/**
 	 * The policy of Mizoine's pages: only own resources, no plugins, no framing; forms post only to Mizoine itself.
@@ -105,7 +107,10 @@ public class SecurityConfig {
 						// step 76: an upload through a link needs no CSRF token: a session allows nothing there, and a page
 						// elsewhere would need the link's token, which is the permission
 						.ignoringRequestMatchers(SecurityConfig::isApiClientWrite,
-								PathPatternRequestMatcher.withDefaults().matcher(UPLOAD_LINKS)))
+								PathPatternRequestMatcher.withDefaults().matcher(UPLOAD_LINKS),
+								// f18 D5: a conversion changes nothing and its answer cannot be read cross-site, so a
+								// forged request gains nothing; API clients (Basic, curl) can use it without a token
+								PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, HTML_TO_MARKDOWN)))
 				.formLogin(form -> form.permitAll().successHandler(new LoginSuccessHandler(requestCache())))
 				// step 79: "Remember me" on the login page (D98, D99); never enough for an OAuth Connect (D100, OAuthConfig)
 				.rememberMe(remember -> remember.rememberMeServices(rememberMe(properties, users)))
@@ -144,16 +149,8 @@ public class SecurityConfig {
 	 * the 401 that leads it to the OAuth login (step 34), not a 403 from CSRF. A form POST stays CSRF-protected.
 	 */
 	private static boolean isJsonPost(final HttpServletRequest request) {
-		return HttpMethod.POST.matches(request.getMethod()) && isJson(request.getContentType());
-	}
-
-	/** JSON itself, with or without parameters; not a wildcard JSON fits into, and not a type that cannot be read. */
-	private static boolean isJson(final String contentType) {
-		try {
-			return contentType != null && MediaType.APPLICATION_JSON.equalsTypeAndSubtype(MediaType.parseMediaType(contentType));
-		} catch (final InvalidMediaTypeException e) {
-			return false;
-		}
+		// JSON itself, with or without parameters; not a wildcard JSON fits into, and not a type that cannot be read
+		return HttpMethod.POST.matches(request.getMethod()) && MediaTypes.is(MediaType.APPLICATION_JSON, request.getContentType());
 	}
 
 	/** D27: readable by the pages' JavaScript; {@code SameSite=Lax} like the session cookie; Secure behind HTTPS. */
