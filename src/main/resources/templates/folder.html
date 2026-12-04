@@ -17,8 +17,8 @@
 			<button type="button" class="upload" title="Upload files from this device"><i class="fa-solid fa-upload" aria-hidden="true"></i><span class="label">Upload</span></button>
 			<button type="button" data-opens="new-folder" title="Create a new folder here"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i><span class="label">New folder</span></button>
 			<button type="button" data-opens="from-inbox" th:if="${inbox}" title="Move items from the inbox into this folder"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span class="label">From inbox</span></button>
-			<!-- f15 step 112: only on the inbox page of a user with mail accounts; shown by its script -->
-			<button type="button" class="mail" hidden th:if="${mail}" title="Search your mail and import mails into the inbox"><i class="fa-solid fa-envelope" aria-hidden="true"></i><span class="label">Mail</span></button>
+			<!-- f15 step 112, f20 step 1: only on the inbox page of a user with mail accounts; the mail page -->
+			<a class="button mail" th:if="${mail}" th:href="${mail}" href="/notes/.mail/" title="Search your mail and import mails into the inbox"><i class="fa-solid fa-envelope" aria-hidden="true"></i><span class="label">Mail</span></a>
 			<button type="button" data-opens="tags" title="Add or remove this folder's tags"><i class="fa-solid fa-tags" aria-hidden="true"></i><span class="label">Tags</span></button>
 			<button type="button" id="add-description" th:if="${page.addDescription}" title="Add a description: creates README.md in this folder"><i class="fa-solid fa-file-pen" aria-hidden="true"></i><span class="label">Add description</span></button>
 			<!-- D130: for a computer (fine pointer, medium width): the phone scans the code; on the phone Upload opens the camera -->
@@ -87,24 +87,6 @@
 				</div>
 			</form>
 		</dialog>
-		<!-- f15 step 112 (D145, D147, D150): the user's mails, newest first, to import into the inbox; Esc or Close
-		     closes it -->
-		<dialog id="mail" aria-labelledby="mail-heading" th:if="${mail}" th:data-url="${mail}">
-			<h2 id="mail-heading">Mail</h2>
-			<form class="search" role="search">
-				<input type="search" name="q" aria-label="Words to search for in your mail" placeholder="words; none: the newest">
-				<button type="submit" title="Search all your mail accounts"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="label">Search</span></button>
-			</form>
-			<p class="failed notice refused" role="status"></p>
-			<p><label><input type="checkbox" class="select-all"> Select all</label></p>
-			<ul class="mails"></ul>
-			<p class="said" role="status"></p>
-			<div class="toolbar few">
-				<button type="button" class="primary import" title="Import the selected mails into the inbox"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span class="label">Import</span></button>
-				<button type="button" class="close" title="Close the list"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span class="label">Close</span></button>
-			</div>
-		</dialog>
-		<script type="module" src="/ui/mail/page.js" th:if="${mail}"></script>
 		<script type="module" src="/ui/folder/page.js"></script>
 	</th:block>
 	<script type="module" src="/ui/folder/previews.js" th:if="${previews != null and previews.wanted()}"></script>

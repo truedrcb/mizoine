@@ -462,9 +462,9 @@ It uses the file API like any client (the inbox's listing, a new folder, one mov
 
 ### Mail into the inbox
 
-On the inbox page, **Mail** lists the user's mails and imports the chosen ones into the inbox, each as an `.eml`
-file (the mail exactly as stored, to open with any mail program). It is there for a user who has mail accounts and
-may write in the inbox.
+On the inbox page, **Mail** opens the mail page (`/<repository>/.mail/`), which lists the user's mails and imports the
+chosen ones into the inbox, each as an `.eml` file (the mail exactly as stored, to open with any mail program). It is
+there for a user who has mail accounts and may write in the inbox.
 
 - **Search:** one field over all the user's accounts at once (IMAP). Empty, it lists the newest 50 mails; with words,
   the newest 50 that hold every word, in a sender, a recipient, the subject or the body. Each line: date, sender,
@@ -475,7 +475,8 @@ may write in the inbox.
   Linux or Windows, such as `/` or `:`, become spaces), an upload like any other: the same file
   size limit (`mizoine.max-file-size`), found by search at once, counted in **Inbox (n)**. A name already in the
   inbox is kept and that mail skipped ("in the inbox already"); after the file is moved away, the mail can be
-  imported again. Each line says its result; the page then shows the inbox.
+  imported again. When every chosen mail was imported, the inbox opens at once; otherwise each line says its result,
+  and **Back to the inbox** leads on.
 - **Nothing changes in the mailbox:** it is opened read-only, so no mail is marked as read, moved or deleted.
 - **Only secure connections:** TLS (port 993) or STARTTLS made mandatory (port 143); the server's certificate and
   name are checked. A plain connection is not possible.
@@ -486,7 +487,7 @@ named after the user, e.g. `mail-accounts/alice.yaml` (an example with made-up a
 
 ```yaml
 accounts:
-  - name: gmail                 # shown next to each of its mails in the Mail dialog; letters, digits, '-' or '_'
+  - name: gmail                 # shown next to each of its mails on the mail page; letters, digits, '-' or '_'
     host: imap.gmail.com
     login: alice@gmail.com
     password: "abcdefghijklmnop" # for Gmail an app password, see below
@@ -516,6 +517,34 @@ curl -u alice -H 'Accept: application/json' 'http://127.0.0.1:12013/notes/.mail?
 curl -u alice -X POST -H 'Content-Type: application/json' -d '{"mails":[{"account":"gmail","id":"1764000000-42"}]}' \
   http://127.0.0.1:12013/notes/.mail/import
 # {"mails":[{"account":"gmail","id":"1764000000-42","result":"imported","name":"2026-11-30 1015 Your invoice.eml","url":"/notes/inbox/2026-11-30%201015%20Your%20invoice.eml"}]}
+```
+
+### Unpack a mail
+
+Any `.eml` file in a folder where you may write offers **Unpack** in its **⋯** menu. It turns the mail into a
+folder beside it, named as the mail without `.eml`, and opens it:
+
+- `README.md`: the subject as heading; from, to, cc, the date (the server's time zone), links to the attachments;
+  then the mail's text: the plain text as written, or, when the mail has only HTML, the HTML turned into Markdown
+  (headings, lists, links, emphasis, tables as a line per row), with pictures of the mail leading to their files;
+  pictures from the web (often tracking pixels) are left out, and text is escaped only where Markdown would read it
+  as markup.
+  It is shown as every Markdown file: nothing from the mail runs.
+- `mail.html`: the HTML as sent, when the text came from it (a download; the conversion may lose things).
+- `headers.yaml`: all headers, decoded, in order; a header that occurs several times as a list.
+- every attachment and inline picture as a file. Names are made plain (no `/`, `%`, control or
+  Windows-forbidden characters, no dot first, at most 80 characters); a name taken gets ` (2)`, ` (3)`; a part
+  without a name is `part-N` with the extension of its type; a mail inside the mail becomes its own `.eml`, which can
+  be unpacked in turn.
+- the mail itself, moved in last, and the tag `unpacked:email`.
+
+All or nothing: if the folder's name is taken, the mail cannot be read, it would make more than 100 files or
+anything fails on the way, nothing is left changed and the reason is said. A part that cannot be decoded is listed in
+`README.md` as "could not be read", and the rest is unpacked.
+
+```sh
+curl -u alice -X POST -H 'Content-Type: application/json' 'http://127.0.0.1:12013/notes/inbox/2026-11-30%201015%20Your%20invoice.eml?unpack'
+# 201 {"url":"/notes/inbox/2026-11-30%201015%20Your%20invoice/"}; refused: {"message":"… is there already (a folder or a file of that name): nothing unpacked."}
 ```
 
 ### Search

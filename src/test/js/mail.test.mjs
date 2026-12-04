@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { listUrl, listMail, importMail, line, listSaid, failedSaid, resultSaid, errorSaid, afterImport }
+import { listUrl, listMail, importMail, line, listSaid, failedSaid, resultSaid, errorSaid, backToInbox }
 	from '../../main/resources/ui/mail/mail.js';
 
 /** A fake fetch: answers with the given responses (status, JSON body) in turn, records every request. */
@@ -95,10 +95,12 @@ test('a request that failed as a whole says why', () => {
 	assert.equal(errorSaid({ state: 'error', status: 0 }), 'Error (no answer from the server).');
 });
 
-test('all imported: the page shows the inbox at once; some: the results stay, and closing shows it', () => {
+test('all imported: back to the inbox at once; otherwise the results stay to be read', () => {
 	const imported = { result: 'imported' };
 	const exists = { result: 'exists' };
-	assert.deepEqual(afterImport([imported, imported]), { now: true, onClose: true });
-	assert.deepEqual(afterImport([imported, exists]), { now: false, onClose: true });
-	assert.deepEqual(afterImport([exists]), { now: false, onClose: false });
+	assert.equal(backToInbox([imported, imported]), true);
+	assert.equal(backToInbox([imported]), true);
+	assert.equal(backToInbox([imported, exists]), false);
+	assert.equal(backToInbox([exists]), false);
+	assert.equal(backToInbox([]), false);
 });

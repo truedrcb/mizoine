@@ -274,6 +274,11 @@ export function describe(item) {
 }
 
 /** The editor of a file (D28): the file's URL path as the one parameter. */
+/** f17 (D1): a mail file, which can be unpacked into a folder. */
+export function unpacks(name) {
+	return /.\.eml$/i.test(name);
+}
+
 export function editorUrl(fileUrl) {
 	return '/ui/editor.html?file=' + encodeURIComponent(fileUrl);
 }
@@ -487,6 +492,27 @@ export class FolderActions {
 			return { state: 'created', url: link.url, expires: link.expires };
 		}
 		return result(response, { ...ANSWERS, 409: 'no-public-url', 429: 'too-many' });
+	}
+
+	/**
+	 * f17 step 5 (D1): a mail unpacked into a new folder beside it; the folder's address, or the server's reason
+	 * (a folder of that name, not a mail, too large).
+	 */
+	async unpack(name) {
+		const response = await send(this.#fetch, this.fileUrl(name) + '?unpack', {
+			method: 'POST',
+			headers: this.#headers({ 'Content-Type': 'application/json' }),
+		});
+		if (response.status === 201) {
+			return { state: 'unpacked', url: (await response.json()).url };
+		}
+		if ([400, 409, 413, 500].includes(response.status)) {
+			const reason = await response.json().then(body => body?.message, () => undefined);
+			if (reason) {
+				return { state: 'refused', error: reason };
+			}
+		}
+		return result(response, ANSWERS);
 	}
 
 	/** Step 36c: an empty folder, only if nothing has that name yet; then it opens. */

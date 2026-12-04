@@ -172,7 +172,13 @@ class FileWriteController {
 					+ "'?upload-link' on a folder makes an upload link instead: 201 with {\"url\", \"expires\"}, an address "
 					+ "that takes files into this folder without login, for 15 minutes and up to 10 files; send "
 					+ "Content-Type: application/json, the body may be empty or {\"name\": …} for one file of that name; 400 for a file or a name that is no file name, 404 where the "
-					+ "user may not write, 409 without a public address, 429 with too many open links.")
+					+ "user may not write, 409 without a public address, 429 with too many open links. "
+					+ "'?unpack' on a mail (.eml) unpacks it instead into a new folder beside it, named as the mail without "
+					+ "'.eml': README.md (subject, people, date, attachments, the text as Markdown), headers.yaml, every "
+					+ "attachment as a file, the tag unpacked:email, and the mail moved in; all or nothing. Send "
+					+ "Content-Type: application/json, no body: 201 with {\"url\"} of the folder; 400 not a mail, 404 where "
+					+ "the user may not write, 409 a folder of that name exists, 413 too large or more than 100 files, "
+					+ "500 failed (nothing left of it); refusals as {\"message\"}.")
 	@ApiResponse(responseCode = "201", description = "Moved; Location of the new place", content = @Content)
 	@ApiResponse(responseCode = "400", description = "No Destination, or not a path in this repository, or a folder URL "
 			+ "for a file (or the other way round)", content = @Content)
@@ -184,6 +190,8 @@ class FileWriteController {
 			content = @Content)
 	@ApiResponse(responseCode = "412", description = "The destination exists (never overwritten), or If-Match not met",
 			content = @Content)
+	@ApiResponse(responseCode = "413", description = "?unpack: the mail too large, or more than 100 files",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
 	@ApiResponse(responseCode = "429", description = "?upload-link: too many open upload links",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
 	@ApiResponse(responseCode = "500", description = "Repository configured wrongly", content = @Content)

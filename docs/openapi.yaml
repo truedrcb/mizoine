@@ -194,7 +194,15 @@ paths:
         \ for 15 minutes and up to 10 files; send Content-Type: application/json,\
         \ the body may be empty or {\"name\": …} for one file of that name; 400 for\
         \ a file or a name that is no file name, 404 where the user may not write,\
-        \ 409 without a public address, 429 with too many open links."
+        \ 409 without a public address, 429 with too many open links. '?unpack' on\
+        \ a mail (.eml) unpacks it instead into a new folder beside it, named as the\
+        \ mail without '.eml': README.md (subject, people, date, attachments, the\
+        \ text as Markdown), headers.yaml, every attachment as a file, the tag unpacked:email,\
+        \ and the mail moved in; all or nothing. Send Content-Type: application/json,\
+        \ no body: 201 with {\"url\"} of the folder; 400 not a mail, 404 where the\
+        \ user may not write, 409 a folder of that name exists, 413 too large or more\
+        \ than 100 files, 500 failed (nothing left of it); refusals as {\"message\"\
+        }."
       operationId: move
       parameters:
       - name: repository
@@ -241,6 +249,10 @@ paths:
         "412":
           description: "The destination exists (never overwritten), or If-Match not\
             \ met"
+        "413":
+          description: "?unpack: the mail too large, or more than 100 files"
+          content:
+            application/json: {}
         "429":
           description: "?upload-link: too many open upload links"
           content:
@@ -1143,6 +1155,34 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Listed"
+        "401":
+          description: "Not logged in (non-browser clients): HTTP Basic challenge"
+        "404":
+          description: "Unknown repository, a repository without an inbox or with\
+            \ one the user may not write in, or a user without mail accounts"
+  /{repository}/.mail/:
+    get:
+      tags:
+      - Mail
+      summary: The page to import mails into the inbox
+      description: "A page with a search over all the user's mail accounts, the list\
+        \ of mails to choose from, Import, and the way back to the inbox. When every\
+        \ chosen mail was imported, it goes back to the inbox at once."
+      operationId: mailPage
+      parameters:
+      - name: repository
+        in: path
+        description: Repository name
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The page
+          content:
+            text/html: {}
+        "302":
+          description: "Browser not logged in: redirect to the login page"
         "401":
           description: "Not logged in (non-browser clients): HTTP Basic challenge"
         "404":

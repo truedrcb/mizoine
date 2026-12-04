@@ -27,9 +27,13 @@ final class MailFileName {
 	}
 
 	static String of(final Instant date, final String subject, final ZoneId zone) {
-		final String plain = NOT_PLAIN.matcher(subject).replaceAll(" ").strip();
-		final String cut = plain.codePoints().limit(SUBJECT_LENGTH)
+		final String cut = plain(subject).codePoints().limit(SUBJECT_LENGTH)
 				.collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString().strip();
 		return MINUTE.format(date.atZone(zone)) + " " + (cut.isEmpty() ? "(no subject)" : cut) + ".eml";
+	}
+
+	/** A text as a name: each run of the characters a name keeps not is one space; stripped. */
+	static String plain(final String text) {
+		return NOT_PLAIN.matcher(text).replaceAll(" ").strip();
 	}
 }

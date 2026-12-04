@@ -216,16 +216,14 @@ class MailWebTest {
 				.andReturn().getResponse().getContentAsString();
 	}
 
-	// step 112: the Mail dialog on the inbox page
+	// step 112, f20 step 1: Mail on the inbox page leads to the mail page
 
 	@Test
-	void theInboxPageOffersMailToAUserWithAccounts() throws Exception {
+	void theInboxPageLeadsToTheMailPage() throws Exception {
 		final String html = page(ARTEM, "/notes/inbox/");
 
-		// shown by its script: without JavaScript no Mail
-		assertThat(html).contains("<button type=\"button\" class=\"mail\" hidden title=")
-				.contains("<dialog id=\"mail\" aria-labelledby=\"mail-heading\" data-url=\"/notes/.mail\">")
-				.contains("<script type=\"module\" src=\"/ui/mail/page.js\"></script>");
+		assertThat(html).contains("<a class=\"button mail\" href=\"/notes/.mail/\" title=")
+				.doesNotContain("<dialog id=\"mail\"").doesNotContain("/ui/mail/page.js");
 	}
 
 	@Test
@@ -234,7 +232,32 @@ class MailWebTest {
 		for (final String[] userAndUrl : new String[][] {{ARTEM, "/notes/inbox/sub/"}, {ARTEM, "/notes/"},
 				{GUEST, "/notes/inbox/"}, {ARTEM, "/bare/projects/"}, {ARTEM, "/nobox/inbox/sub/"}}) {
 			assertThat(page(userAndUrl[0], userAndUrl[1])).as(userAndUrl[1]).contains("<h1")
-					.doesNotContain("class=\"mail\"").doesNotContain("/ui/mail/page.js");
+					.doesNotContain("class=\"button mail\"").doesNotContain("/.mail/");
+		}
+	}
+
+	@Test
+	void theMailPageHasOnlyTheImportAndTheWayBack() throws Exception {
+		final String html = page(ARTEM, "/notes/.mail/");
+
+		assertThat(html).contains("<h1>Mail</h1>")
+				// the frame: the repository, then this page
+				.contains("<a href=\"/notes/.mail/\">Mail</a>")
+				.contains("<section id=\"mail\" data-url=\"/notes/.mail\" data-inbox=\"/notes/inbox/\">")
+				.contains("<form class=\"search\" role=\"search\">").contains("class=\"select-all\"")
+				.contains("<ul class=\"mails\"></ul>").contains("class=\"primary import\"")
+				.contains("<a class=\"button\" href=\"/notes/inbox/\" title=\"Back to the inbox\">")
+				.contains("<script type=\"module\" src=\"/ui/mail/page.js\"></script>")
+				// only the import: no folder of its own, no upload or new file
+				.doesNotContain("id=\"new-file\"").doesNotContain("/ui/folder/page.js");
+	}
+
+	@Test
+	void theMailPageOnlyForAUserWithAccountsWhoMayWriteInTheInbox() throws Exception {
+		for (final String[] userAndUrl : new String[][] {{GUEST, "/notes/.mail/"}, {ARTEM, "/bare/.mail/"},
+				{ARTEM, "/nobox/.mail/"}, {ARTEM, "/unknown/.mail/"}}) {
+			mockMvc.perform(get(URI.create(userAndUrl[1])).with(loggedInAs(userAndUrl[0])).accept(MediaType.TEXT_HTML))
+					.andExpect(status().isNotFound());
 		}
 	}
 

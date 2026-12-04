@@ -1,4 +1,4 @@
-// The Mail dialog on the inbox page (f15 steps 111–112): the user's mails, to import into the inbox. Requests and
+// The mail page (f15 steps 111–112; a page of its own since f20): the user's mails, to import into the inbox. Requests and
 // what is said about their answers are decided here; page.js only shows them.
 // Tests: src/test/js/mail.test.mjs (node --test).
 import { localTime } from '../dates.js';
@@ -91,11 +91,7 @@ export function errorSaid(answer) {
 	return `Error (${answer.status === 0 ? 'no answer from the server' : answer.status}).`;
 }
 
-/**
- * After an import the page shows the inbox as it is now: at once when every mail was imported; otherwise the results
- * stay to be read, and closing the dialog shows it (if anything was imported).
- */
-export function afterImport(results) {
-	const imported = results.filter(({ result }) => result === 'imported').length;
-	return { now: imported === results.length, onClose: imported > 0 };
+/** f20 (D2): when every chosen mail was imported, back to the inbox at once; otherwise the results stay to be read. */
+export function backToInbox(results) {
+	return results.length > 0 && results.every(({ result }) => result === 'imported');
 }

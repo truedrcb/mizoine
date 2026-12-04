@@ -119,7 +119,7 @@ class OpenApiDocumentationTest {
 			"put /.upload/{token}/{name}", "get /{repository}/.thumbnails/{path}", "post /{repository}/.thumbnails/{path}",
 			"get /{repository}/.thumbnail/{page}/{path}", "get /{repository}/.thumbnail-jobs/{id}",
 			"get /{repository}/.thumbnail-cache", "post /{repository}/.thumbnail-cache/cleanup",
-			"get /{repository}/.mail", "post /{repository}/.mail/import"})
+			"get /{repository}/.mail", "post /{repository}/.mail/import", "get /{repository}/.mail/"})
 	void everyEndpointIsDocumented(final String endpoint) throws Exception {
 		final String[] methodAndPath = endpoint.split(" ");
 		mockMvc.perform(apiDocs(API_DOCS_PATH))
@@ -158,6 +158,8 @@ class OpenApiDocumentationTest {
 				// the same for ?upload-link on the move's POST (step 77)
 				.andExpect(jsonPath("$.paths['/{repository}/{path}'].post.operationId").value("move"))
 				.andExpect(jsonPath("$.paths['/{repository}/{path}'].post.description").value(containsString("?upload-link")))
+				// and ?unpack on a mail (f17 step 4)
+				.andExpect(jsonPath("$.paths['/{repository}/{path}'].post.description").value(containsString("?unpack")))
 				.andExpect(jsonPath("$.paths['/{repository}/.search'].get.operationId").value("searchRepository"))
 				.andExpect(jsonPath("$.paths['/.search'].get.operationId").value("searchAllRepositories"))
 				.andExpect(jsonPath("$.paths['/{repository}/.search/reindex'].post.operationId").value("searchReindex"));

@@ -1,0 +1,18 @@
+From: bob@example.com
+To: alice@example.com
+Subject: Logo
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="rel"
+
+--rel
+Content-Type: text/html; charset=UTF-8
+
+<p>Our logo: <img src="cid:logo@example.com" alt="Logo"></p>
+--rel
+Content-Type: image/png
+Content-ID: <logo@example.com>
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgo=
+--rel--

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(|Mizoine – mail into ${repository}|)}"></head>
+<body>
+	<header th:replace="~{fragments/frame :: frame}"></header>
+	<!-- f20 (D1, D2): the mail import on its own page (f15 step 112: D145, D147, D150): the user's mails, newest
+	     first, to import into the inbox; when every chosen mail is imported, back to the inbox at once -->
+	<h1>Mail</h1>
+	<section id="mail" th:data-url="${list}" th:data-inbox="${inbox}" data-url="/notes/.mail" data-inbox="/notes/inbox/">
+		<form class="search" role="search">
+			<input type="search" name="q" aria-label="Words to search for in your mail" placeholder="words; none: the newest">
+			<button type="submit" title="Search all your mail accounts"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="label">Search</span></button>
+		</form>
+		<p class="failed notice refused" role="status"></p>
+		<p><label><input type="checkbox" class="select-all"> Select all</label></p>
+		<ul class="mails"></ul>
+		<p class="said" role="status"></p>
+		<div class="toolbar few">
+			<button type="button" class="primary import" disabled title="Import the selected mails into the inbox"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span class="label">Import</span></button>
+			<a class="button" th:href="${inbox}" href="/notes/inbox/" title="Back to the inbox"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span class="label">Back to the inbox</span></a>
+		</div>
+	</section>
+	<script type="module" src="/ui/mail/page.js"></script>
+</body>
+</html>

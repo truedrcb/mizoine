@@ -36,7 +36,7 @@ import jakarta.validation.constraints.Size;
 class MailController {
 
 	private static final String REPOSITORY = "repository";
-	private static final String NOT_FOUND = "Unknown repository, a repository without an inbox or with one the user "
+	static final String NOT_FOUND = "Unknown repository, a repository without an inbox or with one the user "
 			+ "may not write in, or a user without mail accounts";
 
 	/** The mails to import: at most as many as one list shows. */

@@ -1,21 +1,19 @@
-// The Mail dialog on the inbox page (f15 step 112): connects mail.js to the page. All decisions are in mail.js
-// (tested); this file only shows them. Without JavaScript there is no Mail.
+// The mail page (f15 step 112, its own page since f20): connects mail.js to the page. All decisions are in mail.js
+// (tested); this file only shows them.
 import { whileBusy } from '../folder/folder.js';
-import { listMail, importMail, line, listSaid, failedSaid, resultSaid, errorSaid, afterImport } from './mail.js';
+import { listMail, importMail, line, listSaid, failedSaid, resultSaid, errorSaid, backToInbox } from './mail.js';
 
-const dialog = document.getElementById('mail');
-const opener = document.querySelector('.toolbar button.mail');
-if (dialog && opener) {
-	const url = dialog.dataset.url;
+const page = document.getElementById('mail');
+if (page) {
+	const url = page.dataset.url;
 	const send = (address, options) => fetch(address, options);
-	const search = dialog.querySelector('form.search');
-	const list = dialog.querySelector('ul.mails');
-	const all = dialog.querySelector('.select-all');
-	const said = dialog.querySelector('p.said');
-	const failed = dialog.querySelector('p.failed');
-	const importer = dialog.querySelector('button.import');
+	const search = page.querySelector('form.search');
+	const list = page.querySelector('ul.mails');
+	const all = page.querySelector('.select-all');
+	const said = page.querySelector('p.said');
+	const failed = page.querySelector('p.failed');
+	const importer = page.querySelector('button.import');
 	let listed = [];
-	let reloadOnClose = false;
 	const boxes = () => [...list.querySelectorAll('input[type="checkbox"]')];
 	const chosen = () => listed.filter((mail, index) => boxes()[index].checked);
 	const onChange = () => {
@@ -73,24 +71,9 @@ if (dialog && opener) {
 			lines[index].querySelector('input').checked = false;
 		});
 		said.textContent = '';
-		const after = afterImport(answer.results);
-		reloadOnClose = reloadOnClose || after.onClose;
-		if (after.now) {
-			window.location.reload();
+		if (backToInbox(answer.results)) {
+			window.location.assign(page.dataset.inbox);
 		}
 	}).then(onChange));
-	dialog.querySelector('button.close').addEventListener('click', () => dialog.close());
-	// Esc closes it too; the inbox then shows what was imported
-	dialog.addEventListener('close', () => {
-		if (reloadOnClose) {
-			window.location.reload();
-		}
-	});
-	opener.addEventListener('click', () => {
-		dialog.showModal();
-		if (listed.length === 0) {
-			load();
-		}
-	});
-	opener.hidden = false;
+	load();
 }

@@ -22,36 +22,110 @@ YAML, and a folder tag saying it was unpacked. Later the same for other document
 **Scope now:** `.eml` files, the folder page and HTTP. **Not now:** MCP (as f15 D151), other kinds of documents,
 unpacking a whole folder of mails at once, "pack" back.
 
-### 1. A mail read into its parts  ☐
+### 1. A mail read into its parts  ☑
 - A pure reader (Jakarta Mail's `MimeMessage`, already used by f15, D142): headers, the text part, the HTML part,
   the attachments (name, type, bytes), inline pictures with their `Content-ID`, a mail inside the mail.
 - Tests with sample mails in the test resources: plain text; HTML only; both (multipart/alternative); attachments
   with names in other alphabets (RFC 2231 / encoded words); an inline picture; a forwarded mail; an unknown
   character set; a part that cannot be decoded.
+- *Done 2026-12-04:* `mail/MailReader` reads the bytes into `MailParts` (headers in order, decoded; subject,
+  people, date; the first plain-text and HTML body parts; every other part with its decoded name, type,
+  `Content-ID` and bytes; the types of parts that could not be read). Not a mail: no header at all. A body part is
+  one without a file name and not marked as an attachment, so an attached `.txt` stays a file. The decoding of
+  header texts is shared with f15 (`MailText`). Six sample mails in `src/test/resources/mails/`. Tests:
+  `MailReaderTest`.
 
-### 2. HTML to Markdown, `README.md` and `headers.yaml`  ☐
+### 2. HTML to Markdown, `README.md` and `headers.yaml`  ☑
 - Choose the converter (D6): check its licence, size, dependencies and last release first; record it in the Done
   note.
 - The text of `README.md` and `headers.yaml` from the parts (pure). `cid:` pictures lead to their files. The
   Markdown is then shown as every Markdown file (f02 D24: HTML in it as text), so nothing from the mail runs.
+- *Done 2026-12-04:* D6 checked on 2026-12-04: flexmark-html2md-converter's last release is 0.64.8 (May 2023), and
+  it brings flexmark's core, its emoji extension and an old jsoup; copy-down's last release is 1.1 (August 2022).
+  Both are unmaintained, so the converter is D6's own alternative: `mail/HtmlMarkdown`, our own on **jsoup 1.24.1**
+  (MIT, no runtime dependencies, November 2026). It converts headings, paragraphs, line breaks, emphasis, code,
+  links (`[t](<url>)`), pictures, lists (nested), quotes, `pre`, rules, and tables (as a line per row). Script, style
+  and head are left out, and text Markdown would read as markup is escaped. `mail/MailFolder` makes the files
+  (pure): `README.md`, `headers.yaml` (Jackson YAML, quoted values) and `mail.html` (only when the text came from the
+  HTML). Every part gets a plain name: `MailFileName.plain`, no dot first, at most 80 characters with the extension
+  kept, a clash numbered case-insensitively, `part-N.ext` by its type, a nameless forwarded mail named by its
+  subject. `cid:` pictures lead to their files. Tests: `HtmlMarkdownTest`, `MailFolderTest`.
+- *Reported 2026-12-04 by the user:* pictures from the web (`![](<https://…>)`) were kept, and the Markdown had
+  too many backslashes. Cause: every `src` was taken as a picture, and every character Markdown might use was
+  escaped everywhere. Fix: only the mail's own (`cid:`) pictures; a link that held only a picture from elsewhere is
+  left out with it. A character is escaped only where Markdown would read it as markup (`*`, `~` unless between
+  spaces, `_` unless inside a word, `]` before `(`, `[` or `:`, `<` before a letter, `&` of an entity, a backslash
+  before punctuation, a backtick), and at a line's start only a list, rule, underline, quote or heading mark. Tests:
+  `HtmlMarkdownTest.linksAndNoPicturesFromElsewhere`, `plainTextKeepsItsCharactersWithoutBackslashes`,
+  `whatALineStartsWithStaysText`. To check again: unpack a newsletter.
 
-### 3. Unpacking in the repository  ☐
+### 3. Unpacking in the repository  ☑
 - `RepositoryFiles`: the new folder, the files through the one writer (size limit, change events, search index),
   the tag (f06), the mail moved in last; access as for writing in the mail's folder.
 - Refusals: not an `.eml`, the folder exists, the mail cannot be read, too large; a failure halfway leaves no
   half-made folder (D8).
+- *Done 2026-12-04:* `mail/MailUnpack` checks write access beside the mail and that the file can be read. A mail
+  larger than the largest file is refused before it is read; more than 100 files are refused (D7). Then it makes
+  the folder (create only), writes each file create-only through `RepositoryFiles.write` (size limit, change
+  events), sets the tag and moves the mail in last. On any failure it sets the tags empty, deletes what was written
+  and then the folder (D8). Tests: `MailUnpackTest`, including the rollback (a change event that fails after a file
+  is on disk). Untested (no honest test without breaking the disk or racing another writer): a read error of the
+  mail; the folder's parent gone between the check and the creation; a file appearing in the new folder, or the mail
+  moved away, while it is filled; a failure of the rollback itself (it is logged). Mutation testing: two survivors are
+  equivalent: creating the folder create-only or not (an existing folder is "not created" either way), and
+  `dot > 0` vs `>= 0` in a part name's ending (a plain name never starts with a dot).
 
-### 4. HTTP  ☐
+### 4. HTTP  ☑
 - `POST /{repository}/…/name.eml?unpack`: the new folder's address, or the reason; OpenAPI as everywhere.
+- *Done 2026-12-04:* `MailUnpackController`: `POST …/name.eml?unpack` (JSON). It answers 201 with
+  `Location` and `{"url"}`, else `{"message"}`: 400 not a mail (also for a folder URL), 404 where the user may not
+  write, 409 a folder of that name exists, 413 too large or too many files, 500 failed. The operation is hidden and
+  described on the move, as `?upload-link`. Tests: `MailUnpackWebTest`, `MailUnpackControllerTest` (every
+  outcome), `OpenApiDocumentationTest` (the move's description names `?unpack`).
 
-### 5. The Unpack action on the folder page  ☐
+### 5. The Unpack action on the folder page  ☑
 - On `.eml` items where the user may write, beside the other actions; after it, the new folder opens.
 - Tests: page test (only on `.eml`, only where writable), JS for the pure part.
+- *Done 2026-12-04:* `folder.js`: `unpacks(name)` (`.eml`, any case) and `FolderActions.unpack` (the server's
+  reason as the message). `page.js`: **Unpack** (`fa-box-open`) in an `.eml` item's **⋯** menu, after a question;
+  then the new folder opens. The menus are made only on pages where the user may write (as Rename, Move, Delete),
+  which `RepositoryListingTest` already covers, so no new page test was needed: the page holds no markup of its
+  own for it. Tests: `src/test/js/folder.test.mjs`, `IconButtonsTest` (the icon exists). Untested (browser only):
+  the menu entry and opening the folder.
 
-### 6. Live check  ☐
+### 6. Live check  ☑
 - With mails from the f15 import: plain, HTML newsletter, with photos, with a PDF, a forwarded mail, names in
   other alphabets; on the phone.
 - A security review (`/security-review`) before committing: the mail is untrusted (names, HTML, attachments).
+- *Live check 2026-12-04 by the user:* several mails unpacked, among them mails with PDF attachments: "works well".
+  The problems of the HTML conversion were the ones reported under step 2 (pictures from the web, backslashes),
+  fixed there.
+- *Security review 2026-12-04 (`/security-review`):* no finding. Checked: names from the mail (no separator,
+  dot first, `%` or control character; the writer refuses any other name again), no file overwritten (the folder
+  and every file created only), the checks of reading the mail and writing beside it, CSRF on `POST ?unpack`, the
+  mail page only for a user with accounts who may write in the inbox, `README.md` rendered with HTML escaped and
+  unsafe links removed, `mail.html` and HTML or SVG attachments downloaded in a sandbox and never shown,
+  `textContent` in the page scripts, `headers.yaml` only written, no XML parsed (no XXE).
+- *Review with the tools (2026-12-04):*
+  - The mail is untrusted and up to 100 MB. Parts nested deeper than 50 levels are listed as "could not be read"
+    (the reader had recursed without a limit: a stack overflow). The number of files is counted before any part is
+    named: a flood of parts of one name had made the numbering take minutes. Both have a test.
+  - `<pre>` holding three backticks keeps its fence, a longer one. `1. `, `- `, `#` and the like at a line's start
+    stay text. `&copy;` written as text stays text.
+  - A *file* of the folder's name is refused as a folder is, and the message says "a folder or a file of that name".
+  - crapper: all under 10 (`MailReader.Walk.part` split, the multipart part in `nested`). dryer: nothing in the new
+    code; old duplicates in `Tag`/`Tags` and `GitController` are left for their own review.
+  - mutator (each file with its own test classes): `MailReader` 100 %; `HtmlMarkdown` 97.6 %; `MailFolder` with
+    `MailUnpackController` 91.9 % before `MailFolderTest.theCountIsKnownBeforeTheFilesAreMade`, which kills the
+    four survivors in `count` (only `MailUnpackTest` had checked it). Equivalent, left: `HtmlMarkdown.fenced`'s
+    `orElse(0)` → `1` (the fence is at least three backticks either way) and `MailFolder.extension`'s `dot > 0` →
+    `>=` (no name reaches it with a dot first: `plain` strips it, or it is `part-N`).
+  - `MailUnpack` 88.2 %: the mail's folder as the write check's folder survived (every test user could write at the
+    root); `MailUnpackTest.aUserWhoMayWriteOnlyInTheMailsFolder` kills it (checked by hand with the mutant).
+    Equivalent: `createFolder`'s `createOnly` `true` → `false` (an existing folder is then `Exists`, not
+    `PreconditionFailed`; both are "is there already"). Untested: the message of a part the writer refuses (line
+    141): the folder is new and no part is larger than the mail, which is within the limit, so only a disk error or
+    a race reaches it.
 
 ## Decisions
 

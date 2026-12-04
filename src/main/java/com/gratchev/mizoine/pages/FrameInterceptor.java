@@ -30,7 +30,8 @@ import jakarta.servlet.http.HttpServletResponse;
 class FrameInterceptor implements HandlerInterceptor {
 
 	/** The technical pages directly below a repository (or below {@code /}), by their name in the URL. */
-	private static final Map<String, String> TECHNICAL = Map.of(".search", "Search", ".git", "Git", ".tags", "Tags");
+	private static final Map<String, String> TECHNICAL = Map.of(".search", "Search", ".git", "Git", ".tags", "Tags",
+			".mail", "Mail");
 	private static final String UPLOAD_LINKS = "/.upload/";
 
 	private final RepositoryFiles files;

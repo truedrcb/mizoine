@@ -77,10 +77,9 @@
 		<li><span class="kind">deleted</span> <span class="path">old/notes.md</span></li>
 	</ul>
 
-	<h2>Mail dialog</h2>
-	<!-- f15 step 112: shown in place here (open, not modal); on the inbox page it opens over the page -->
-	<dialog id="mail" open aria-labelledby="mail-heading">
-		<h2 id="mail-heading">Mail</h2>
+	<h2>Mail page</h2>
+	<!-- f15 step 112, f20: the mail page's content, below its heading "Mail" -->
+	<section id="mail">
 		<form class="search" role="search">
 			<input type="search" name="q" aria-label="Words to search for in your mail" placeholder="words; none: the newest">
 			<button type="button" title="Search all your mail accounts"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="label">Search</span></button>
@@ -97,8 +96,8 @@
 		<p role="status">The newest 3 of 120 mails: search to find others.</p>
 		<div class="toolbar few">
 			<button type="button" class="primary" title="Import the selected mails into the inbox"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span class="label">Import</span></button>
-			<button type="button" title="Close the list"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span class="label">Close</span></button>
+			<a class="button" href="#" title="Back to the inbox"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span class="label">Back to the inbox</span></a>
 		</div>
-	</dialog>
+	</section>
 </body>
 </html>

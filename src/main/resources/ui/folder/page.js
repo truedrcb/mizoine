@@ -2,7 +2,7 @@
 // folder.js (tested); this file only shows them. Without JavaScript the page still lists and links everything.
 import { csrfToken } from '../editor/editor.js';
 import { readDropped, dropPlan, uploadDropped, asksFirst } from './drop.js';
-import { checkNewFileName, editorUrl, FolderActions, renameCheck, moveCheck, itemHere, dialogState, checkFolderName, reloads, uploadOne, withTag, withoutTag, qrPath, moveFromInbox, describe, whileBusy, opened, tagSearchUrl } from './folder.js';
+import { checkNewFileName, editorUrl, FolderActions, renameCheck, moveCheck, itemHere, dialogState, checkFolderName, reloads, uploadOne, withTag, withoutTag, qrPath, moveFromInbox, describe, whileBusy, opened, tagSearchUrl, unpacks } from './folder.js';
 
 const MESSAGES = {
 	uploaded: 'uploaded.',
@@ -398,6 +398,23 @@ function itemActions(item, actions, folderUrl, folder) {
 			return message(result);
 		},
 	}))));
+	// f17 step 5 (D1): a mail becomes a folder beside it, which then opens
+	if (!folder && unpacks(name)) {
+		menu.append(button('fa-box-open', 'Unpack', closing(() => ask({
+			heading: `Unpack ${shown}?`,
+			text: 'A folder of the same name is made beside it, with the text, the attachments and the mail itself.',
+			ok: 'Unpack',
+			okIcon: 'fa-box-open',
+			run: async () => {
+				const result = await actions.unpack(name);
+				if (result.state === 'unpacked') {
+					window.location.assign(result.url);
+					return '';
+				}
+				return message(result);
+			},
+		}))));
+	}
 	// a preview (steps 84–85): in its title line, not after its text
 	(item.querySelector(':scope > .title') ?? item).append(' ', menu);
 }

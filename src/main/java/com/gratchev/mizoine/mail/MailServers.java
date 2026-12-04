@@ -2,7 +2,6 @@ package com.gratchev.mizoine.mail;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
 import java.net.ConnectException;
 import java.net.NoRouteToHostException;
 import java.net.SocketTimeoutException;
@@ -284,11 +283,11 @@ public class MailServers {
 
 	/** The sender as written ({@code Jürgen Müller <jm@example.com>}), also where it is no valid address. */
 	private static String from(final Message message) throws MessagingException {
-		return header(message, FROM).map(MailServers::decoded).orElse("");
+		return header(message, FROM).map(MailText::decoded).orElse("");
 	}
 
 	private static String subject(final Message message) throws MessagingException {
-		return header(message, SUBJECT).map(MailServers::decoded).orElse("");
+		return header(message, SUBJECT).map(MailText::decoded).orElse("");
 	}
 
 	/** A header's first value, on one line. */
@@ -296,12 +295,4 @@ public class MailServers {
 		return Optional.ofNullable(message.getHeader(name)).map(values -> MimeUtility.unfold(values[0]).strip());
 	}
 
-	/** Encoded words ({@code =?UTF-8?Q?Gr=C3=BC=C3=9Fe?=}) decoded; as written where they cannot be. */
-	private static String decoded(final String text) {
-		try {
-			return MimeUtility.decodeText(text);
-		} catch (final UnsupportedEncodingException e) {
-			return text;
-		}
-	}
 }

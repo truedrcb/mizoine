@@ -13,8 +13,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * f15 step 112: gives the inbox page the address of the mail list ({@code mail}), where the user may import mail
- * (D151), as the folder page gets its previews: the folder page knows nothing of mail.
+ * f15 step 112, f20 step 1: gives the inbox page the address of the mail page ({@code mail}), where the user may
+ * import mail (D151), as the folder page gets its previews: the folder page knows nothing of mail.
  */
 class MailInterceptor implements HandlerInterceptor {
 
@@ -31,7 +31,7 @@ class MailInterceptor implements HandlerInterceptor {
 		if (modelAndView != null && principal != null && "folder".equals(modelAndView.getViewName())
 				&& modelAndView.getModel().get("listing") instanceof final FolderListing listing
 				&& mailImport.offeredIn(principal.getName(), listing.repository(), RepositoryFiles.segments(listing.path()))) {
-			modelAndView.addObject("mail", RepositoryFiles.url(listing.repository(), List.of(".mail"), false));
+			modelAndView.addObject("mail", RepositoryFiles.url(listing.repository(), List.of(".mail"), true));
 		}
 	}
 }

@@ -21,6 +21,11 @@ What changed in each release of Mizoine, newest first. Details of each feature a
 
 - **Drop files and folders** from the computer onto a field on any folder page where you may write, the inbox
   too: uploaded as with **Upload**, folders with everything in them.
+- **Unpack a mail:** an `.eml` file becomes a folder beside it, with a `README.md` to read (subject, people,
+  date, attachments, the text as Markdown), every attachment as a file, all headers in `headers.yaml`, the mail
+  itself and the tag `unpacked:email`. All or nothing.
+- **The mail import has a page of its own:** **Mail** on the inbox page opens it, with only the search, the list and
+  **Import**. When every chosen mail is imported, the inbox opens at once.
 
 ### Fixed
 

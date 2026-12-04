@@ -54,4 +54,10 @@ class MailConfig implements WebMvcConfigurer {
 			final Inbox inbox, final MizoineProperties properties) {
 		return new MailImport(accounts, servers, files, inbox, properties.maxFileSize().toBytes(), ZoneId.systemDefault());
 	}
+
+	/** f17 step 3: as every upload, each file at most the largest; the date in README.md in the server's time zone. */
+	@Bean
+	MailUnpack mailUnpack(final RepositoryFiles files, final MizoineProperties properties) {
+		return new MailUnpack(files, properties.maxFileSize().toBytes(), ZoneId.systemDefault());
+	}
 }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { checkName, checkNewFileName, checkFolderName, editorUrl, FolderActions, moveTarget, renameCheck, moveCheck, itemHere, dialogState, uploadOne, reloads, withTag, withoutTag, qrPath, moveFromInbox, describe, whileBusy, opened, tagSearchUrl }
+import { checkName, checkNewFileName, checkFolderName, editorUrl, FolderActions, moveTarget, renameCheck, moveCheck, itemHere, dialogState, uploadOne, reloads, withTag, withoutTag, qrPath, moveFromInbox, describe, whileBusy, opened, tagSearchUrl, unpacks }
 	from '../../main/resources/ui/folder/folder.js';
 
 const FORMATS = JSON.parse(readFileSync(new URL('../../main/resources/ui/editor/text-formats.json', import.meta.url), 'utf8'));
@@ -593,3 +593,51 @@ test('a tag leads to its search in the repository, as the server links it', () =
 	assert.equal(tagSearchUrl('/notes/.search', 'status:open'), '/notes/.search?q=%23status:open');
 	assert.equal(tagSearchUrl('/notes/.search', 'a&b'), '/notes/.search?q=%23a%26b');
 });
+
+// f17 step 5 (D1): Unpack on a mail: POST …name.eml?unpack, then the new folder opens
+
+test('only a mail is offered for unpacking', () => {
+	assert.equal(unpacks('2026-11-30 0915 Holiday photos.eml'), true);
+	assert.equal(unpacks('OLD.EML'), true);
+	assert.equal(unpacks('notes.md'), false);
+	assert.equal(unpacks('eml'), false);
+	assert.equal(unpacks('mail.eml.txt'), false);
+});
+
+test('unpacking is one POST, as JSON with the CSRF header; the answer is the new folder', async () => {
+	const fetch = fakeFetch({ status: 201 });
+	fetch.bodies = [{ url: '/notes/projects/Holiday%20photos/' }];
+
+	assert.deepEqual(await actions(jsonFetch(fetch)).unpack('Holiday photos.eml'),
+		{ state: 'unpacked', url: '/notes/projects/Holiday%20photos/' });
+	const post = fetch.calls[0];
+	assert.equal(post.method, 'POST');
+	assert.equal(post.url, '/notes/projects/Holiday%20photos.eml?unpack');
+	assert.equal(post.headers['Content-Type'], 'application/json');
+	assert.equal(post.headers['X-XSRF-TOKEN'], 'token');
+});
+
+for (const status of [400, 409, 413, 500]) {
+	test(`unpacking refused with ${status} says the server's reason`, async () => {
+		const fetch = fakeFetch({ status });
+		fetch.bodies = [{ message: 'A folder named x is there already: nothing unpacked.' }];
+		assert.deepEqual(await actions(jsonFetch(fetch)).unpack('x.eml'),
+			{ state: 'refused', error: 'A folder named x is there already: nothing unpacked.' });
+	});
+}
+
+for (const [status, state] of [[404, 'not-found'], [401, 'login'], [502, 'error']]) {
+	test(`unpacking answered with ${status} is ${state}`, async () => {
+		const fetch = fakeFetch({ status });
+		fetch.bodies = [null];
+		assert.equal((await actions(jsonFetch(fetch)).unpack('x.eml')).state, state);
+	});
+}
+
+for (const body of [{}, null]) {
+	test(`a refusal without a reason (${JSON.stringify(body)}) is an error`, async () => {
+		const fetch = fakeFetch({ status: 500 });
+		fetch.bodies = [body];
+		assert.deepEqual(await actions(jsonFetch(fetch)).unpack('x.eml'), { state: 'error', status: 500 });
+	});
+}
