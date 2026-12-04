@@ -109,11 +109,12 @@ class FolderPreviewsPageTest {
 		final String documents = part(page, "<ul class=\"documents\">", "</ul>");
 		assertThat(documents).contains("<li data-file=\"beach.jpg\" class=\"card document\">",
 				"<a href=\"beach.jpg\"><img src=\"/notes/.thumbnail/1/photos/beach.jpg\" width=\"400\" "
-						+ "height=\"200\" loading=\"lazy\" alt=\"beach.jpg\"></a>");
+						+ "height=\"200\" loading=\"lazy\" alt=\"beach.jpg\" "
+						+ "data-large=\"/notes/.thumbnail/1/photos/beach.jpg?size=large\"></a>");
 		// a PDF: each page opens the document at that page
 		assertThat(documents).contains("<a href=\"letter.pdf#page=2\"><img "
 				+ "src=\"/notes/.thumbnail/2/photos/letter.pdf\" width=\"226\" height=\"320\" loading=\"lazy\" "
-				+ "alt=\"letter.pdf, page 2\"></a>");
+				+ "alt=\"letter.pdf, page 2\" data-large=\"/notes/.thumbnail/2/photos/letter.pdf?size=large\"></a>");
 		// D140: the folder of only pictures as one document, each picture a page
 		assertThat(documents).contains("<li data-folder=\"scans\" class=\"card document\">",
 				"<a href=\"scans/002.png\"><img src=\"/notes/.thumbnail/1/photos/scans/002.png\"");
@@ -123,6 +124,11 @@ class FolderPreviewsPageTest {
 		assertThat(documents).doesNotContain("class=\"state\"");
 		// nothing to make: no Update previews
 		assertThat(page).doesNotContain("Update previews");
+		// f21: a page's thumbnail shows it large, over the page, for readers too
+		assertThat(page).contains("<dialog id=\"lightbox\" class=\"lightbox\"",
+				"<script type=\"module\" src=\"/ui/folder/lightbox.js\"></script>");
+		assertThat(part(page, "<dialog id=\"lightbox\"", "</dialog>")).contains("data-go=\"previous\"",
+				"data-go=\"next\"", "data-go=\"close\"", "<a class=\"button\" data-open", "Open the file");
 	}
 
 	@Test
@@ -156,7 +162,7 @@ class FolderPreviewsPageTest {
 	void aFolderWithoutPicturesOrDocumentsHasNoPreviewsNorTheirAction() throws Exception {
 		final String page = page(ARTEM, "/notes/texts/");
 
-		assertThat(page).doesNotContain("class=\"documents\"", "Update previews", "previews.js");
+		assertThat(page).doesNotContain("class=\"documents\"", "Update previews", "previews.js", "lightbox");
 	}
 
 	@Test
@@ -165,9 +171,9 @@ class FolderPreviewsPageTest {
 		final Thumbnails.FileThumbnails failed = new Thumbnails.FileThumbnails(ThumbnailCache.State.FAILED, List.of(), 0,
 				"the PDF is protected by a password");
 		final Thumbnails.FileThumbnails partly = new Thumbnails.FileThumbnails(ThumbnailCache.State.READY,
-				List.of(new Thumbnails.PageImage(1, "/x", 1, 1)), 312, null);
+				List.of(new Thumbnails.PageImage(1, "/x", 1, 1, "/x?size=large")), 312, null);
 		final Thumbnails.FileThumbnails ready = new Thumbnails.FileThumbnails(ThumbnailCache.State.READY,
-				List.of(new Thumbnails.PageImage(1, "/x", 1, 1)), 1, null);
+				List.of(new Thumbnails.PageImage(1, "/x", 1, 1, "/x?size=large")), 1, null);
 
 		assertThat(out.words()).isEqualTo("Preview out of date.");
 		assertThat(failed.words()).isEqualTo("No preview: the PDF is protected by a password.");

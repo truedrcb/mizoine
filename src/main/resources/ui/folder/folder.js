@@ -378,6 +378,54 @@ export function previewsSaid(job) {
 }
 
 /** What the folder page does in one folder: each action one request of the file API. */
+/** f21 step 3: what the lightbox says when the large image is not there (made by Update previews, D4). */
+export const NO_LARGE_VIEW = 'No large view yet: Update previews makes it.';
+
+/** f21: a plain click on a thumbnail opens the lightbox; with a key held or another button, the link opens the file. */
+export function opensLightbox(event) {
+	return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+}
+
+/**
+ * f21: the pages of one document, from the links of its line of thumbnails (each `{ href, image }`, the image an
+ * <img>): those with a large image (`data-large`), in order.
+ */
+export function lightboxPages(links) {
+	return links.filter(link => link.image.dataset.large).map(link => ({
+		file: link.href, small: link.image.src, large: link.image.dataset.large, alt: link.image.alt,
+	}));
+}
+
+/** f21: the previous (-1) or next (+1) page, stopping at the ends. */
+export function steppedPage(index, total, step) {
+	return Math.min(total - 1, Math.max(0, index + step));
+}
+
+/** f21: where the lightbox is ("Page 3 of 12", nothing for a single page), and that the large image is missing. */
+export function pageSaid(index, total, noLargeView) {
+	return [total > 1 ? `Page ${index + 1} of ${total}` : '', noLargeView ? NO_LARGE_VIEW : '']
+		.filter(Boolean).join(' · ');
+}
+
+const LIGHTBOX_KEYS = { ArrowLeft: -1, ArrowRight: 1 };
+
+/** f21: ← back, → on; 0 for every other key (Esc closes the dialog by itself). */
+export function lightboxKey(key) {
+	return LIGHTBOX_KEYS[key] ?? 0;
+}
+
+/** The least distance a finger moves sideways for a swipe, in CSS pixels. */
+const SWIPE = 50;
+
+/** f21: a swipe to the left goes on (+1), to the right back (-1); short or mostly upright moves are none (0). */
+export function swiped(start, end) {
+	const across = end.x - start.x;
+	if (Math.abs(across) <= SWIPE || Math.abs(across) <= Math.abs(end.y - start.y)) {
+		return 0;
+	}
+	return across < 0 ? 1 : -1;
+}
+
 export class FolderActions {
 
 	#folderUrl;

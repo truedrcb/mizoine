@@ -1,4 +1,4 @@
-# f21 — A page shown large from its preview (planned 2026-12-04)
+# f21 — A page shown large from its preview (planned and implemented 2026-12-04)
 
 *Part of the development plan: [DEV.md](../../DEV.md) has the status and the index of features. Steps and decisions keep their numbers; name them with the feature: "f21 step N", "f21 D…".*
 
@@ -18,13 +18,19 @@ document page: show bigger version of the preview (sized about the web page size
 **Scope now:** the previews of f14 on folder pages (pictures, PDFs, picture documents). **Not now:** zoom and pan
 inside the lightbox, a slideshow, going on from one document to the next, pictures inside Markdown pages.
 
-### 1. A large image of a page (pure)  ☐
+### 1. A large image of a page (pure)  ☑
 - f14's thumbnail maker with the size as a parameter: the long side at most D2's size, never enlarged; the phone
   photo upright (f14 D136) and the limits against bombs (f14 D138) as for a thumbnail. A PDF page drawn at that
   size.
 - Tests: a large picture, a small one (stays small), a landscape and a portrait page, a turned phone photo.
+- *Done 2026-12-04:* `ThumbnailMaker` gained `largeSide` (1600) and makes `PageImages` (thumbnail and large) for
+  each page. A picture is read once (limits of D138 as before) and scaled twice, upright (D136), never enlarged; the
+  large one at JPEG quality 0.85. A PDF page is drawn once, at the larger of the two scales, and both images are
+  resized from that drawing (in halving steps, on white, so transparency never turns black). Tests in
+  `PictureThumbnailTest` (large photo to its long side, a small picture stays small, a panorama, a phone photo upright)
+  and `DocumentThumbnailTest` (portrait and landscape pages drawn large; a very narrow page at least 1 px wide).
 
-### 2. Made with the thumbnails, and the address  ☐
+### 2. Made with the thumbnails, and the address  ☑
 - The thumbnail job (f14: **Update previews**, and after Mizoine's own uploads, D141) makes each page's large image
   together with its thumbnail (D4), from one drawing of the page: a PDF page is drawn once, at the large size, and
   the thumbnail scaled from it. Kept in the cache beside the thumbnail (`.1.large.jpg`, f14 D137); the file's
@@ -36,8 +42,15 @@ inside the lightbox, a slideshow, going on from one document to the next, pictur
   step 106) takes them too.
 - OpenAPI as everywhere; tests: the job makes both; an older description without them is out of date; served;
   404 when missing, without read access, or for a page beyond the document's pages; cleanup removes both.
+- *Done 2026-12-04:* `ThumbnailCache.store` writes `.N.jpg` and `.N.large.jpg` and marks the description
+  (`"large": true`); a description without the mark counts as out of date (`pages()`), so **Update previews** remakes
+  it; a failure stays a failure. `ThumbnailCache.Size` names the two files; remaking and cleanup remove both
+  (`\.\d+(\.large)?\.jpg`). `ThumbnailsController`: `?size=large` serves the large file with the thumbnail's access,
+  ETag and caching; any other size is 400; nothing is made by the request (404). The JSON of a file's pages and the
+  folder page carry each page's `large` address. Tests in `ThumbnailCacheTest` and `ThumbnailsApiTest` (served
+  1600×800 from a 4000×2000 picture; 404 before it is made, beyond the pages, and for a guest; 400 for another size).
 
-### 3. The lightbox  ☐
+### 3. The lightbox  ☑
 - Pure JS (`node --test`): from the document's thumbnails, the list of pages (large address, file address, number);
   the next and previous page (stopping at the ends); the words; which keys do what; a swipe from the touch points.
 - `ui/folder/page.js`: a `<dialog>` (modal: focus stays inside, Esc closes, the page behind cannot be scrolled);
@@ -46,6 +59,24 @@ inside the lightbox, a slideshow, going on from one document to the next, pictur
 - The thumbnails stay links to the file (`href`); only a plain click opens the lightbox.
 - Tests: JS for the pure part; page test (the dialog's markup, the thumbnails still links); the gallery shows the
   lightbox open.
+- *Done 2026-12-04:* the decisions in `ui/folder/folder.js` (`opensLightbox`, `lightboxPages`, `steppedPage`,
+  `pageSaid`, `lightboxKey`, `swiped`, `NO_LARGE_VIEW`), tested in `src/test/js/lightbox.test.mjs`. The page wiring
+  is a module of its own, `ui/folder/lightbox.js`, not `page.js`: page.js is loaded only where the user may write,
+  and the lightbox is for every reader. `folder.html` gives each thumbnail `data-large` and, when there are previews,
+  the `<dialog id="lightbox">` with **Previous**, **Next**, **Close** (icon and label, as every button), a status
+  line and **Open the file**. Styles in `mizoine.css` (the whole window, dark; the page behind does not scroll); the
+  gallery shows it. Tests: `FolderPreviewsPageTest` (the `data-large` addresses, the dialog and script only where there
+  are previews, the thumbnails still links), `GalleryPageTest`.
+  - **Not tested automatically:** `lightbox.js` itself (the DOM events, `showModal`, the preload of the large image,
+    the touch events): it holds no decision and needs a browser; the live check (step 4) covers it.
+- *Review with the tools (2026-12-04), steps 1–3:* crapper: all below 10 (highest `ThumbnailMaker.drawn` 6.4);
+  dryer: no candidates. mutator: `ThumbnailCache` 34 killed of 34; `ThumbnailMaker` 33 of 35; `Thumbnails` and
+  `ThumbnailsController`, with every thumbnail test class, all killed but one, which the new test
+  `ThumbnailsAfterUploadTest.onlyAWrittenPictureOrPdfThatIsThereStartsAJob` kills (f14 code: a text file written
+  would have started a job that fails); `folder.js` 141 of 145, after a new case (a diagonal move is no swipe).
+  - Left, equivalent: `ThumbnailMaker.resized` `>=` → `>` (halving exactly to the size, then drawing at the same
+    size, gives the same pixels); `lightboxKey` and f16's `checked` `??` → `||` (the values are never falsy);
+    `swiped`'s last comparison (`across` is beyond ±50 there). The annotations' text constants count as uncovered.
 
 ### 4. Live check  ☐
 - A photo, a scanned letter (a picture document), a PDF of many pages; on the computer and on the phone (swipe,

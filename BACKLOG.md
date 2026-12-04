@@ -87,6 +87,18 @@ Rules:
 - Automated **import** of files of various types with text extraction:
   - Email → text (simplified Markdown) + all attachments + text from attached documents
   - PDF, DOCX, images (OCR when necessary) and other formats
+  - *Idea for the future (2026-12-04, from the user):* the text of a picture or PDF as a Markdown file next to it.
+    - **OCR** for pictures and PDFs that are only screenshots or scans (no text of their own): a `.md` with all the
+      text read from them, next to the source.
+    - **Unpack a PDF** (as f17 unpacks a mail): its own text converted to Markdown and saved next to the PDF.
+    - *Two buttons (the user, 2026-12-04):*
+      - **Unpack** on a PDF or a picture does as for mails (f17): a folder named as the file, the file moved into it,
+        a `README.md` made. For a PDF the README holds its text as Markdown; for a picture, the text read by OCR.
+      - **OCR** on a PDF already unpacked: reads its pages by OCR (a scan, or a PDF with little text of its own).
+    - Open: the OCR engine (local such as Tesseract, or an AI model) and its languages; where OCR's text of an
+      unpacked PDF goes (into the README, or a file beside it); the tag, such as `unpacked:pdf` and
+      `unpacked:picture` (f17 D3); a picture document (a folder of scans, f14 D140); headings and tables; running in
+      the background like the thumbnail jobs. The search index then finds the text.
   - **HTML → Markdown** (see the current first step)
 - Automatic **naming** of folders/files (short ID based on date and time, as in the current mizoine version). Easy to sort and quick to type by hand.
 - Convenient **display**: not just a single `.md` file, but also related markdown files (comments, additional notes, etc.) — as mizoine already partially does.

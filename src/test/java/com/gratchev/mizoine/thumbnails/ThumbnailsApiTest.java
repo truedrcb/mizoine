@@ -143,6 +143,30 @@ class ThumbnailsApiTest {
 		mockMvc.perform(get("/notes/.thumbnail/2/other/sea.jpg").with(loggedInAs(ARTEM))).andExpect(status().isNotFound());
 	}
 
+	/** f21 step 2 (D3, D4): the large image, made with the thumbnail; its address in the description. */
+	@Test
+	void eachPageHasItsLargeImageToo() throws Exception {
+		Files.write(REPOSITORIES.path("notes/other/wave.jpg"), encode(marked(4000, 2000), "jpg"));
+		mockMvc.perform(get("/notes/.thumbnail/1/other/wave.jpg?size=large").with(loggedInAs(ARTEM)))
+				.andExpect(status().isNotFound());
+
+		made(ARTEM, "/notes/.thumbnails/other/wave.jpg");
+
+		read(ARTEM, "/notes/.thumbnails/other/wave.jpg")
+				.andExpect(jsonPath("$.pages[0].large").value("/notes/.thumbnail/1/other/wave.jpg?size=large"));
+		final byte[] large = mockMvc.perform(get("/notes/.thumbnail/1/other/wave.jpg?size=large").with(loggedInAs(ARTEM)))
+				.andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_JPEG))
+				.andExpect(header().exists("ETag"))
+				.andReturn().getResponse().getContentAsByteArray();
+		final java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(large));
+		assertThat(image.getWidth()).isEqualTo(1600);
+		assertThat(image.getHeight()).isEqualTo(800);
+		mockMvc.perform(get("/notes/.thumbnail/2/other/wave.jpg?size=large").with(loggedInAs(ARTEM)))
+				.andExpect(status().isNotFound());
+		mockMvc.perform(get("/notes/.thumbnail/1/other/wave.jpg?size=huge").with(loggedInAs(ARTEM)))
+				.andExpect(status().isBadRequest());
+	}
+
 	@Test
 	void aFileChangedAfterwardsIsOutOfDate() throws Exception {
 		final Path file = REPOSITORIES.path("notes/other/dune.jpg");
@@ -188,6 +212,8 @@ class ThumbnailsApiTest {
 		read(GUEST, "/notes/.thumbnails/private/secret.jpg").andExpect(status().isNotFound());
 		read(GUEST, "/notes/.thumbnails/private/").andExpect(status().isNotFound());
 		mockMvc.perform(get("/notes/.thumbnail/1/private/secret.jpg").with(loggedInAs(GUEST))).andExpect(status().isNotFound());
+		mockMvc.perform(get("/notes/.thumbnail/1/private/secret.jpg?size=large").with(loggedInAs(GUEST)))
+				.andExpect(status().isNotFound());
 		start(GUEST, "/notes/.thumbnails/private/secret.jpg").andExpect(status().isNotFound());
 		read(GUEST, "/notes/.thumbnails/photos/missing.jpg").andExpect(status().isNotFound());
 		read(ARTEM, "/notes/.thumbnails/photos/plan.md").andExpect(status().isNotFound());

@@ -26,6 +26,9 @@ import tools.jackson.databind.json.JsonMapper;
  * repository and the file's real path, readable by eye: {@code <dir>/<repository>/<path of the file>/.1.jpg}, …, and
  * {@code .pages.json} with the version of the file they were made from. The cache's own names start with a dot, as no
  * name in a repository does (D3), so a folder of the same name as a file once was never clashes with them.
+ * <p>
+ * f21 step 2 (D4): each page's large image beside its thumbnail ({@code .1.large.jpg}), made with it; the description
+ * says so, and pages made before without them count as out of date.
  */
 public class ThumbnailCache {
 
@@ -40,6 +43,24 @@ public class ThumbnailCache {
 		OUT_OF_DATE,
 		/** Could not be made from this version of the file; the reason is given. */
 		FAILED
+	}
+
+	/** The two images of a page (f21). */
+	public enum Size {
+		/** The thumbnail (D134). */
+		THUMBNAIL(".jpg"),
+		/** The large image for the lightbox (f21 D2). */
+		LARGE(".large.jpg");
+
+		private final String ending;
+
+		Size(final String ending) {
+			this.ending = ending;
+		}
+
+		String name(final int page) {
+			return "." + page + ending;
+		}
 	}
 
 	/** @param page from 1 */
@@ -57,9 +78,14 @@ public class ThumbnailCache {
 		static final Pages MISSING = new Pages(State.MISSING, List.of(), 0, null);
 	}
 
-	/** The description on disk. @param version the file's {@link FileVersion#etag()} when they were made */
+	/**
+	 * The description on disk.
+	 *
+	 * @param version the file's {@link FileVersion#etag()} when they were made
+	 * @param large whether each page's large image was made with it (f21); missing in descriptions made before
+	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Description(String version, List<Page> pages, int total, String failed) {
+	record Description(String version, List<Page> pages, int total, String failed, Boolean large) {
 	}
 
 	/**
@@ -94,31 +120,35 @@ public class ThumbnailCache {
 	}
 
 	private static Pages pages(final Description known, final FileVersion version) {
-		if (!known.version().equals(version.etag())) {
-			return new Pages(State.OUT_OF_DATE, known.pages(), known.total(), null);
+		if (known.failed() != null && known.version().equals(version.etag())) {
+			return new Pages(State.FAILED, known.pages(), known.total(), known.failed());
 		}
-		return new Pages(known.failed() == null ? State.READY : State.FAILED, known.pages(), known.total(), known.failed());
+		// a changed file, or pages made before the large images (f21): made again, shown meanwhile
+		final boolean ready = known.version().equals(version.etag()) && Boolean.TRUE.equals(known.large());
+		return new Pages(ready ? State.READY : State.OUT_OF_DATE, known.pages(), known.total(), null);
 	}
 
-	/** The image of a page, if made (a failure or fewer pages made since removed the images). */
-	public Optional<Path> image(final String repository, final List<String> file, final int page) {
+	/** An image of a page, if made (a failure or fewer pages made since removed the images). */
+	public Optional<Path> image(final String repository, final List<String> file, final int page, final Size size) {
 		final Path folder = folder(repository, file);
-		return description(folder).map(known -> folder.resolve("." + page + ".jpg")).filter(Files::isRegularFile);
+		return description(folder).map(known -> folder.resolve(size.name(page))).filter(Files::isRegularFile);
 	}
 
-	/** Keeps the pages made from this version of the file, instead of any made before. */
+	/** Keeps the pages made from this version of the file, each with its large image, instead of any made before. */
 	public void store(final String repository, final List<String> file, final FileVersion version,
-			final List<Thumbnail> thumbnails, final int total) throws IOException {
+			final List<ThumbnailMaker.PageImages> drawn, final int total) throws IOException {
 		final Path folder = folder(repository, file);
 		Files.createDirectories(folder);
 		removeImages(folder);
-		for (int page = 1; page <= thumbnails.size(); page++) {
-			Files.write(folder.resolve("." + page + ".jpg"), thumbnails.get(page - 1).jpeg());
+		for (int page = 1; page <= drawn.size(); page++) {
+			Files.write(folder.resolve(Size.THUMBNAIL.name(page)), drawn.get(page - 1).thumbnail().jpeg());
+			Files.write(folder.resolve(Size.LARGE.name(page)), drawn.get(page - 1).large().jpeg());
 		}
-		final List<Page> pages = IntStream.rangeClosed(1, thumbnails.size())
-				.mapToObj(page -> new Page(page, thumbnails.get(page - 1).width(), thumbnails.get(page - 1).height()))
+		final List<Page> pages = IntStream.rangeClosed(1, drawn.size())
+				.mapToObj(page -> new Page(page, drawn.get(page - 1).thumbnail().width(),
+						drawn.get(page - 1).thumbnail().height()))
 				.toList();
-		describe(folder, new Description(version.etag(), pages, total, null));
+		describe(folder, new Description(version.etag(), pages, total, null, true));
 	}
 
 	/** Keeps that this version of the file failed, and why; the pages made before are removed. */
@@ -127,7 +157,7 @@ public class ThumbnailCache {
 		final Path folder = folder(repository, file);
 		Files.createDirectories(folder);
 		removeImages(folder);
-		describe(folder, new Description(version.etag(), List.of(), 0, reason));
+		describe(folder, new Description(version.etag(), List.of(), 0, reason, null));
 	}
 
 	/** @param exists whether a file, by its real path below the root, is still there */
@@ -214,7 +244,7 @@ public class ThumbnailCache {
 
 	private static void removeImages(final Path folder) throws IOException {
 		try (Stream<Path> files = Files.list(folder)) {
-			for (final Path image : files.filter(path -> path.getFileName().toString().matches("\\.\\d+\\.jpg")).toList()) {
+			for (final Path image : files.filter(path -> path.getFileName().toString().matches("\\.\\d+(\\.large)?\\.jpg")).toList()) {
 				Files.delete(image);
 			}
 		}

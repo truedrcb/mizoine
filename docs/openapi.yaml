@@ -881,7 +881,9 @@ paths:
       summary: The image of a page's thumbnail
       description: "A JPEG of the page, as made for the file; its address is in the\
         \ file's thumbnails. The browser may keep it, asking each time whether it\
-        \ changed (ETag)."
+        \ changed (ETag). With size=large the page's large image instead, made together\
+        \ with the thumbnail: at most 1600 pixels on its longer side, never larger\
+        \ than the picture."
       operationId: thumbnailImage
       parameters:
       - name: repository
@@ -903,6 +905,12 @@ paths:
         required: true
         schema:
           type: string
+      - name: size
+        in: query
+        description: '''large'' for the page''s large image; without it the thumbnail'
+        required: false
+        schema:
+          type: string
       - name: If-None-Match
         in: header
         required: false
@@ -915,6 +923,8 @@ paths:
             image/jpeg: {}
         "304":
           description: Not changed (If-None-Match)
+        "400":
+          description: A size other than 'large'
         "401":
           description: "Not logged in (non-browser clients): HTTP Basic challenge"
         "404":
@@ -1849,6 +1859,10 @@ components:
           type: integer
           format: int32
           description: Height in pixels
+        large:
+          type: string
+          description: "The address of the page's large image, at most 1600 pixels\
+            \ on its longer side, to show the page about as large as the window"
     FolderThumbnails:
       type: object
       description: The previews of a folder's page

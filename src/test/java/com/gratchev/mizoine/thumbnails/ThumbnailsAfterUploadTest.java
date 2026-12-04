@@ -10,6 +10,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -22,6 +25,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.gratchev.mizoine.TestRepositories;
+import com.gratchev.mizoine.repositories.RepositoryChange;
 import com.jayway.jsonpath.JsonPath;
 
 /**
@@ -48,9 +52,11 @@ class ThumbnailsAfterUploadTest {
 	}
 
 	private final MockMvc mockMvc;
+	private final Thumbnails thumbnails;
 
-	ThumbnailsAfterUploadTest(@Autowired final MockMvc mockMvc) {
+	ThumbnailsAfterUploadTest(@Autowired final MockMvc mockMvc, @Autowired final Thumbnails thumbnails) {
 		this.mockMvc = mockMvc;
+		this.thumbnails = thumbnails;
 	}
 
 	private String state(final String file) throws Exception {
@@ -77,5 +83,17 @@ class ThumbnailsAfterUploadTest {
 
 		Thread.sleep(200);
 		assertThat(REPOSITORIES.path("thumbnails/notes/inbox/note.md")).doesNotExist();
+	}
+
+	@Test
+	void onlyAWrittenPictureOrPdfThatIsThereStartsAJob() throws IOException {
+		final Path root = REPOSITORIES.path("notes");
+		Files.writeString(root.resolve("inbox/todo.txt"), "text");
+		Files.write(root.resolve("inbox/scan.jpg"), encode(marked(40, 20), "jpg"));
+
+		assertThat(thumbnails.written(new RepositoryChange("notes", root, List.of("inbox", "scan.jpg")))).isPresent();
+		assertThat(thumbnails.written(new RepositoryChange("notes", root, List.of("inbox", "todo.txt")))).isEmpty();
+		assertThat(thumbnails.written(new RepositoryChange("notes", root, List.of("inbox", "gone.jpg")))).isEmpty();
+		assertThat(thumbnails.written(new RepositoryChange("notes", root, List.of()))).isEmpty();
 	}
 }

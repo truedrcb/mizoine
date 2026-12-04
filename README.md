@@ -429,6 +429,14 @@ shows its pages in a line that wraps, so the whole document is seen at a glance;
 page. A subfolder of only pictures (the scanned pages of a letter; a `.tags` file may be there too, a `README.md`
 may not) is shown the same way, as one document with its pictures as pages, in the order of their names.
 
+**A page shown large:** a click on a thumbnail shows that page over the folder page, as large as the window allows
+(at once the thumbnail, enlarged; sharp when the large image has arrived). **Previous** / **Next**, the arrow keys
+or a swipe on the phone go through the pages of the same document ("Page 3 of 12"); **Esc**, **Close** or a click
+beside the page close it; **Open the file** opens the file (a PDF at its page). Ctrl+click or the middle button
+still opens the file in a new tab. The large image (at most 1600 px on its longer side, never larger than the
+picture) is made with the thumbnail; previews made before it existed count as out of date, and **Update previews**
+makes them again ("No large view yet: Update previews makes it.").
+
 - **Which files:** pictures in JPEG, PNG, GIF, BMP and TIFF, and PDFs (the first 50 pages; the card says "The first
   50 of 312 pages"). Phone photos are shown upright. WebP, HEIC and SVG pictures keep their icon.
 - **Made on the server ahead of time,** never while a page is shown, and kept in `mizoine.thumbnails.dir`, outside
@@ -450,7 +458,7 @@ may not) is shown the same way, as one document with its pictures as pages, in t
 
 ```sh
 curl -u alice -H 'Accept: application/json' http://127.0.0.1:12013/notes/.thumbnails/scans/letter.pdf
-# {"state":"ready","pages":[{"page":1,"image":"/notes/.thumbnail/1/scans/letter.pdf","width":226,"height":320}],"total":1}
+# {"state":"ready","pages":[{"page":1,"image":"/notes/.thumbnail/1/scans/letter.pdf","width":226,"height":320,"large":"/notes/.thumbnail/1/scans/letter.pdf?size=large"}],"total":1}
 curl -u alice -X POST -H 'Content-Type: application/json' http://127.0.0.1:12013/notes/.thumbnails/scans/
 # 202, Location: /notes/.thumbnail-jobs/<id>: {"id":"…","state":"queued","done":0,"total":12,"failed":[]}
 ```

@@ -117,13 +117,29 @@
 	<ul class="documents" th:if="${previews != null and !previews.isEmpty()}">
 		<li th:each="link : ${page.files}" th:if="${previews.file(link.name)}" th:with="shown=${previews.of(link.name)}" th:data-file="${listing.writable} ? ${link.name}" class="card document"><span class="title"><i th:class="|fa-solid ${link.icon()}|" aria-hidden="true"></i> <a th:href="${link.href}" th:text="${link.name}">photo.jpg</a><th:block
 			th:if="${link.size}"> <small class="details"><th:block th:text="${link.size}">12 KB</th:block> · <time th:replace="~{fragments/time :: time(${link.modified})}"></time></small></th:block></span>
-			<p class="pages" th:unless="${shown.pages.isEmpty()}"><a th:each="image : ${shown.pages}" th:href="${link.kind == 'pdf'} ? |${link.href}#page=${image.page}| : ${link.href}"><img th:src="${image.image}" th:width="${image.width}" th:height="${image.height}" loading="lazy" th:alt="${link.kind == 'pdf'} ? |${link.name}, page ${image.page}| : ${link.name}"></a></p>
+			<p class="pages" th:unless="${shown.pages.isEmpty()}"><a th:each="image : ${shown.pages}" th:href="${link.kind == 'pdf'} ? |${link.href}#page=${image.page}| : ${link.href}"><img th:src="${image.image}" th:width="${image.width}" th:height="${image.height}" loading="lazy" th:alt="${link.kind == 'pdf'} ? |${link.name}, page ${image.page}| : ${link.name}" th:data-large="${image.large}"></a></p>
 			<p class="state" th:if="${shown.words()}" th:text="${shown.words()}">No preview yet.</p></li>
 		<li th:each="part : ${page.folders}" th:if="${previews.folder(part.link.name)}" th:with="pictures=${previews.pictures(part.link.name)}" th:data-folder="${listing.writable} ? ${part.link.name}" class="card document"><span class="title"><i th:class="|fa-solid ${part.link.icon()}|" aria-hidden="true"></i> <a th:href="${part.link.href}" th:text="${part.link.name}">scans</a><th:block
 			th:each="tag : ${listing.folderTags.getOrDefault(part.link.name, {})}"> <span class="tag" th:text="${tag}">letter</span></th:block></span>
-			<p class="pages"><th:block th:each="picture : ${pictures}"><a th:each="image : ${picture.value.pages}" th:href="${part.link.href + #uris.escapePathSegment(picture.key)}"><img th:src="${image.image}" th:width="${image.width}" th:height="${image.height}" loading="lazy" th:alt="${picture.key}"></a></th:block></p>
+			<p class="pages"><th:block th:each="picture : ${pictures}"><a th:each="image : ${picture.value.pages}" th:href="${part.link.href + #uris.escapePathSegment(picture.key)}"><img th:src="${image.image}" th:width="${image.width}" th:height="${image.height}" loading="lazy" th:alt="${picture.key}" th:data-large="${image.large}"></a></th:block></p>
 			<p class="state" th:if="${previews.folderWords(part.link.name)}" th:text="${previews.folderWords(part.link.name)}">No preview yet.</p></li>
 	</ul>
+	<!-- f21 (D5): a page shown large, over the page: a click on a thumbnail opens it (it stays the link to the file:
+	     with Ctrl or the middle button the file opens); ← / → and a swipe go through the document's pages, Esc or
+	     Close closes it -->
+	<th:block th:if="${previews != null and !previews.isEmpty()}">
+		<dialog id="lightbox" class="lightbox" aria-label="A page shown large">
+			<img alt="">
+			<div class="toolbar">
+				<button type="button" data-go="previous" title="Previous page"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span class="label">Previous</span></button>
+				<span role="status"></span>
+				<button type="button" data-go="next" title="Next page"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span class="label">Next</span></button>
+				<a class="button" data-open href="#" title="Open the file"><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i><span class="label">Open the file</span></a>
+				<button type="button" data-go="close" title="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span class="label">Close</span></button>
+			</div>
+		</dialog>
+		<script type="module" src="/ui/folder/lightbox.js"></script>
+	</th:block>
 	<ul class="files" th:unless="${page.files.isEmpty() or (previews != null and previews.files() == page.files.size())}">
 		<li th:each="link : ${page.files}" th:unless="${previews != null and previews.file(link.name)}" th:data-file="${listing.writable} ? ${link.name}" th:class="${link.kind} ? |kind-${link.kind}|"><i th:class="|fa-solid ${link.icon()}|" aria-hidden="true"></i> <a th:href="${link.href}" th:text="${link.name}">file</a><th:block
 			th:if="${link.size}"> <small class="details"><th:block th:text="${link.size}">12 KB</th:block> · <time th:replace="~{fragments/time :: time(${link.modified})}"></time></small></th:block><th:block

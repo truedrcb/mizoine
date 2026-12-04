@@ -10,6 +10,7 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -27,7 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class DocumentThumbnailTest {
 
-	private static final ThumbnailMaker MAKER = new ThumbnailMaker(80, 50_000_000L, 3, Duration.ofSeconds(30));
+	private static final ThumbnailMaker MAKER = new ThumbnailMaker(80, 200, 50_000_000L, 3, Duration.ofSeconds(30));
 
 	private final Path dir;
 
@@ -62,8 +63,8 @@ class DocumentThumbnailTest {
 
 		assertThat(document.total()).isEqualTo(2);
 		assertThat(document.pages()).hasSize(2);
-		final Thumbnail portrait = document.pages().get(0);
-		final Thumbnail landscape = document.pages().get(1);
+		final Thumbnail portrait = document.pages().get(0).thumbnail();
+		final Thumbnail landscape = document.pages().get(1).thumbnail();
 		assertThat(portrait.height()).isEqualTo(80);
 		assertThat(portrait.width()).isEqualTo(57);
 		assertThat(landscape.height()).isEqualTo(80);
@@ -77,7 +78,7 @@ class DocumentThumbnailTest {
 	/** 80.6 × 80 points at 80 px: 80.6 px wide, rounded as for a picture (the drawing itself rounds down). */
 	@Test
 	void aPageIsAsWideAsItsRoundedWidth() throws Exception {
-		final Thumbnail page = MAKER.document(pdf("odd.pdf", new PDRectangle(80.6f, 80))).pages().getFirst();
+		final Thumbnail page = MAKER.document(pdf("odd.pdf", new PDRectangle(80.6f, 80))).pages().getFirst().thumbnail();
 
 		assertThat(page.width()).isEqualTo(81);
 		assertThat(decode(page.jpeg()).getWidth()).isEqualTo(81);
@@ -87,7 +88,7 @@ class DocumentThumbnailTest {
 	@Test
 	void aPageIsAsHighAsSet() throws Exception {
 		final Thumbnail page = MAKER.document(pdf("high.pdf", new PDRectangle(200, PDRectangle.A4.getHeight()))).pages()
-				.getFirst();
+				.getFirst().thumbnail();
 
 		assertThat(page.height()).isEqualTo(80);
 		assertThat(decode(page.jpeg()).getHeight()).isEqualTo(80);
@@ -96,7 +97,7 @@ class DocumentThumbnailTest {
 
 	@Test
 	void aVeryNarrowPageIsAtLeastOnePixelWide() throws Exception {
-		final Thumbnail page = MAKER.document(pdf("strip.pdf", new PDRectangle(0.5f, 100))).pages().getFirst();
+		final Thumbnail page = MAKER.document(pdf("strip.pdf", new PDRectangle(0.5f, 100))).pages().getFirst().thumbnail();
 
 		assertThat(page.width()).isEqualTo(1);
 		assertThat(page.height()).isEqualTo(80);
@@ -110,10 +111,33 @@ class DocumentThumbnailTest {
 			document.save(file.toFile());
 		}
 
-		final Thumbnail page = MAKER.document(file).pages().getFirst();
+		final Thumbnail page = MAKER.document(file).pages().getFirst().thumbnail();
 
 		assertThat(page.height()).isEqualTo(80);
 		assertThat(page.width()).isEqualTo(113);
+	}
+
+	/** f21 (D1, D2): each page also large, its long side as set, from the same drawing. */
+	@Test
+	void eachPageIsAlsoDrawnLarge() throws Exception {
+		final ThumbnailMaker.Document document = MAKER.document(pdf("letter.pdf", PDRectangle.A4, LANDSCAPE));
+
+		final Thumbnail portrait = document.pages().get(0).large();
+		final Thumbnail landscape = document.pages().get(1).large();
+		assertThat(List.of(portrait.width(), portrait.height(), landscape.width(), landscape.height()))
+				.containsExactly(141, 200, 200, 141);
+		final BufferedImage image = decode(portrait.jpeg());
+		assertThat(image.getHeight()).isEqualTo(200);
+		assertThat(red(image, 10, 10)).isTrue();
+		assertThat(white(image, 130, 190)).isTrue();
+	}
+
+	@Test
+	void aVeryNarrowPageIsLargeAtLeastOnePixelWide() throws Exception {
+		final Thumbnail page = MAKER.document(pdf("strip.pdf", new PDRectangle(0.5f, 100))).pages().getFirst().large();
+
+		assertThat(page.width()).isEqualTo(1);
+		assertThat(page.height()).isEqualTo(200);
 	}
 
 	@Test
@@ -149,7 +173,7 @@ class DocumentThumbnailTest {
 	/** D138: a page may take its time, then the file fails and the job goes on with the next one. */
 	@Test
 	void aPageThatTakesTooLongFailsTheFile() throws Exception {
-		final ThumbnailMaker impatient = new ThumbnailMaker(80, 50_000_000L, 3, Duration.ofNanos(1));
+		final ThumbnailMaker impatient = new ThumbnailMaker(80, 200, 50_000_000L, 3, Duration.ofNanos(1));
 
 		assertThatThrownBy(() -> impatient.document(pdf("slow.pdf", PDRectangle.A4))).isInstanceOf(ThumbnailException.class)
 				.hasMessage("a page took too long to draw");

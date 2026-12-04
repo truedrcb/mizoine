@@ -29,6 +29,9 @@ What changed in each release of Mizoine, newest first. Details of each feature a
 - **Paste HTML as Markdown** in the editor of Markdown files: a switch **Paste: Text | HTML**; with HTML, what is
   copied from a web page or a mail keeps its headings, lists, links and tables, as Markdown. The same conversion is
   `POST /.markdown` for scripts (HTML in, Markdown out; nothing stored).
+- **A page shown large from its preview:** a click on a thumbnail on the folder page shows the page about as large as
+  the window, with previous and next (keys, buttons, a swipe on the phone) through the pages of the document, and
+  **Open the file**. Previews made earlier count as out of date: **Update previews** makes the large images too.
 
 ### Fixed
 

@@ -13,6 +13,7 @@ import java.awt.image.BufferedImage;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,7 +27,16 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class PictureThumbnailTest {
 
-	private static final ThumbnailMaker MAKER = new ThumbnailMaker(80, 50_000_000L, 50, java.time.Duration.ofSeconds(30));
+	/** Thumbnails 80 px high, large images at most 200 px on the long side (f21). */
+	private static final ThumbnailMaker MAKER = new ThumbnailMaker(80, 200, 50_000_000L, 50, java.time.Duration.ofSeconds(30));
+
+	private static Thumbnail thumbnail(final Path file) throws ThumbnailException {
+		return MAKER.picture(file).thumbnail();
+	}
+
+	private static Thumbnail large(final Path file) throws ThumbnailException {
+		return MAKER.picture(file).large();
+	}
 
 	private final Path dir;
 
@@ -41,7 +51,7 @@ class PictureThumbnailTest {
 	@ParameterizedTest
 	@ValueSource(strings = {"png", "jpg", "gif", "bmp", "tiff"})
 	void aPictureBecomesAJpegOfTheSetHeightWithItsRatioKept(final String format) throws Exception {
-		final Thumbnail thumbnail = MAKER.picture(file("photo." + format, encode(marked(400, 200), format)));
+		final Thumbnail thumbnail = thumbnail(file("photo." + format, encode(marked(400, 200), format)));
 
 		assertThat(thumbnail.height()).isEqualTo(80);
 		assertThat(thumbnail.width()).isEqualTo(160);
@@ -56,7 +66,7 @@ class PictureThumbnailTest {
 
 	@Test
 	void aPortraitPictureKeepsItsRatioToo() throws Exception {
-		final Thumbnail thumbnail = MAKER.picture(file("page.png", encode(marked(200, 800), "png")));
+		final Thumbnail thumbnail = thumbnail(file("page.png", encode(marked(200, 800), "png")));
 
 		assertThat(thumbnail.width()).isEqualTo(20);
 		assertThat(thumbnail.height()).isEqualTo(80);
@@ -64,7 +74,7 @@ class PictureThumbnailTest {
 
 	@Test
 	void aSmallPictureIsNeverEnlarged() throws Exception {
-		final Thumbnail thumbnail = MAKER.picture(file("icon.png", encode(marked(40, 20), "png")));
+		final Thumbnail thumbnail = thumbnail(file("icon.png", encode(marked(40, 20), "png")));
 
 		assertThat(thumbnail.width()).isEqualTo(40);
 		assertThat(thumbnail.height()).isEqualTo(20);
@@ -72,21 +82,63 @@ class PictureThumbnailTest {
 
 	@Test
 	void aVeryWidePictureIsAtLeastOnePixelHigh() throws Exception {
-		final Thumbnail thumbnail = MAKER.picture(file("strip.png", encode(marked(4000, 1), "png")));
+		final Thumbnail thumbnail = thumbnail(file("strip.png", encode(marked(4000, 1), "png")));
 
 		assertThat(thumbnail.height()).isEqualTo(1);
 		assertThat(thumbnail.width()).isEqualTo(4000);
-		assertThat(MAKER.picture(file("line.png", encode(marked(1, 4000), "png")))).satisfies(line -> {
+		assertThat(thumbnail(file("line.png", encode(marked(1, 4000), "png")))).satisfies(line -> {
 			assertThat(line.width()).isEqualTo(1);
 			assertThat(line.height()).isEqualTo(80);
 		});
+	}
+
+	/** f21 (D1, D2): the large image of the same picture: its long side at most as set, the ratio kept. */
+	@Test
+	void theLargeImageFitsItsLongSide() throws Exception {
+		final Thumbnail wide = large(file("photo.png", encode(marked(400, 200), "png")));
+		final Thumbnail high = large(file("page.png", encode(marked(200, 800), "png")));
+
+		assertThat(List.of(wide.width(), wide.height(), high.width(), high.height())).containsExactly(200, 100, 50, 200);
+		final BufferedImage image = decode(wide.jpeg());
+		assertThat(image.getWidth()).isEqualTo(200);
+		assertThat(red(image, 10, 5)).isTrue();
+		assertThat(white(image, 190, 95)).isTrue();
+	}
+
+	@Test
+	void aSmallPictureStaysSmallInTheLargeImage() throws Exception {
+		final Thumbnail small = large(file("icon.png", encode(marked(40, 20), "png")));
+
+		assertThat(small.width()).isEqualTo(40);
+		assertThat(small.height()).isEqualTo(20);
+	}
+
+	/** A wide picture: its thumbnail is as high as set even where the large image is lower. */
+	@Test
+	void aPanoramaHasItsThumbnailAtFullHeight() throws Exception {
+		final ThumbnailMaker.PageImages both = MAKER.picture(file("panorama.png", encode(marked(1000, 100), "png")));
+
+		assertThat(both.large().width()).isEqualTo(200);
+		assertThat(both.large().height()).isEqualTo(20);
+		assertThat(both.thumbnail().width()).isEqualTo(800);
+		assertThat(both.thumbnail().height()).isEqualTo(80);
+	}
+
+	@Test
+	void aPhonePhotoIsLargeUprightToo() throws Exception {
+		final Thumbnail photo = large(file("photo.jpg", jpegWithOrientation(marked(400, 200), 6, ByteOrder.BIG_ENDIAN)));
+		final BufferedImage image = decode(photo.jpeg());
+
+		assertThat(photo.width()).isEqualTo(100);
+		assertThat(photo.height()).isEqualTo(200);
+		assertThat(red(image, 97, 2)).isTrue();
 	}
 
 	@Test
 	void transparencyBecomesWhite() throws Exception {
 		final BufferedImage clear = new BufferedImage(100, 100, BufferedImage.TYPE_INT_ARGB);
 
-		assertThat(white(decode(MAKER.picture(file("clear.png", encode(clear, "png"))).jpeg()), 50, 50)).isTrue();
+		assertThat(white(decode(thumbnail(file("clear.png", encode(clear, "png"))).jpeg()), 50, 50)).isTrue();
 	}
 
 	/**
@@ -100,7 +152,7 @@ class PictureThumbnailTest {
 	void aPhonePhotoIsShownUpright(final int orientation, final String corner, final int width, final int height)
 			throws Exception {
 		for (final ByteOrder order : new ByteOrder[] {ByteOrder.BIG_ENDIAN, ByteOrder.LITTLE_ENDIAN}) {
-			final Thumbnail thumbnail = MAKER.picture(file("photo.jpg", jpegWithOrientation(marked(400, 200), orientation, order)));
+			final Thumbnail thumbnail = thumbnail(file("photo.jpg", jpegWithOrientation(marked(400, 200), orientation, order)));
 			final BufferedImage image = decode(thumbnail.jpeg());
 
 			assertThat(thumbnail.width()).as(order.toString()).isEqualTo(width);
@@ -142,7 +194,7 @@ class PictureThumbnailTest {
 
 	@Test
 	void aLongSidewaysPhotoIsAtLeastOnePixelWide() throws Exception {
-		final Thumbnail thumbnail = MAKER.picture(file("pole.jpg", jpegWithOrientation(marked(4000, 1), 6, ByteOrder.BIG_ENDIAN)));
+		final Thumbnail thumbnail = thumbnail(file("pole.jpg", jpegWithOrientation(marked(4000, 1), 6, ByteOrder.BIG_ENDIAN)));
 
 		assertThat(thumbnail.width()).isEqualTo(1);
 		assertThat(thumbnail.height()).isEqualTo(80);
@@ -161,7 +213,7 @@ class PictureThumbnailTest {
 			}
 		}
 
-		final BufferedImage image = decode(MAKER.picture(file("stripes.png", encode(stripes, "png"))).jpeg());
+		final BufferedImage image = decode(thumbnail(file("stripes.png", encode(stripes, "png"))).jpeg());
 
 		assertThat(image.getWidth()).isEqualTo(160);
 		for (int x = 0; x < image.getWidth(); x++) {
@@ -176,14 +228,14 @@ class PictureThumbnailTest {
 	void aPictureClaimingAHugeSizeIsNeverReadWhole() throws Exception {
 		final Path bomb = file("bomb.png", TestPictures.pngClaiming(100_000, 100_000));
 
-		assertThatThrownBy(() -> MAKER.picture(bomb)).isInstanceOf(ThumbnailException.class);
+		assertThatThrownBy(() -> thumbnail(bomb)).isInstanceOf(ThumbnailException.class);
 	}
 
 	@Test
 	void aPictureOverThePixelLimitIsReadSubsampledWithItsRatioKept() throws Exception {
-		final ThumbnailMaker small = new ThumbnailMaker(80, 80_000L, 50, java.time.Duration.ofSeconds(30));
+		final ThumbnailMaker small = new ThumbnailMaker(80, 200, 80_000L, 50, java.time.Duration.ofSeconds(30));
 
-		final Thumbnail thumbnail = small.picture(file("big.png", encode(marked(800, 400), "png")));
+		final Thumbnail thumbnail = small.picture(file("big.png", encode(marked(800, 400), "png"))).thumbnail();
 
 		assertThat(thumbnail.height()).isEqualTo(80);
 		assertThat(thumbnail.width()).isEqualTo(160);
@@ -193,9 +245,9 @@ class PictureThumbnailTest {
 	/** Read with every 29th pixel (√(80,000 / 100) rounded up): what is read is all there is, so the thumbnail is small. */
 	@Test
 	void whatIsReadOfAPictureOverTheLimitIsAllItsThumbnailShows() throws Exception {
-		final ThumbnailMaker tiny = new ThumbnailMaker(80, 100L, 50, java.time.Duration.ofSeconds(30));
+		final ThumbnailMaker tiny = new ThumbnailMaker(80, 200, 100L, 50, java.time.Duration.ofSeconds(30));
 
-		final Thumbnail thumbnail = tiny.picture(file("wide.png", encode(marked(400, 200), "png")));
+		final Thumbnail thumbnail = tiny.picture(file("wide.png", encode(marked(400, 200), "png"))).thumbnail();
 
 		assertThat(thumbnail.width()).isEqualTo(14);
 		assertThat(thumbnail.height()).isEqualTo(7);
@@ -217,8 +269,8 @@ class PictureThumbnailTest {
 		final Path broken = file("broken.jpg", new byte[] {(byte) 0xFF, (byte) 0xD8, 1, 2, 3});
 		final Path text = file("notes.png", "not a picture".getBytes());
 
-		assertThatThrownBy(() -> MAKER.picture(broken)).isInstanceOf(ThumbnailException.class).hasMessageNotContaining(dir.toString());
-		assertThatThrownBy(() -> MAKER.picture(text)).isInstanceOf(ThumbnailException.class)
+		assertThatThrownBy(() -> thumbnail(broken)).isInstanceOf(ThumbnailException.class).hasMessageNotContaining(dir.toString());
+		assertThatThrownBy(() -> thumbnail(text)).isInstanceOf(ThumbnailException.class)
 				.hasMessage("not a picture this server can read");
 	}
 }

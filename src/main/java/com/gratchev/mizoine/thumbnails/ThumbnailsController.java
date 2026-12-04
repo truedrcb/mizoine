@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.view.RedirectView;
 
@@ -76,9 +78,12 @@ class ThumbnailsController {
 	@GetMapping("/{repository}/.thumbnail/{page}/{*path}")
 	@Operation(operationId = "thumbnailImage", summary = "The image of a page's thumbnail",
 			description = "A JPEG of the page, as made for the file; its address is in the file's thumbnails. The "
-					+ "browser may keep it, asking each time whether it changed (ETag).")
+					+ "browser may keep it, asking each time whether it changed (ETag). With size=large the page's "
+					+ "large image instead, made together with the thumbnail: at most 1600 pixels on its longer side, "
+					+ "never larger than the picture.")
 	@ApiResponse(responseCode = "200", description = "The image", content = @Content(mediaType = MediaType.IMAGE_JPEG_VALUE))
 	@ApiResponse(responseCode = "304", description = "Not changed (If-None-Match)", content = @Content)
+	@ApiResponse(responseCode = "400", description = "A size other than 'large'", content = @Content)
 	@ApiResponse(responseCode = "401", description = ApiTexts.NOT_LOGGED_IN, content = @Content)
 	@ApiResponse(responseCode = "404", description = NOT_FOUND + "; or no image made of that page", content = @Content)
 	@ApiResponse(responseCode = "500", description = "The repository is configured wrongly", content = @Content)
@@ -86,10 +91,12 @@ class ThumbnailsController {
 			@PathVariable(REPOSITORY) @Parameter(description = "Repository name") final String repository,
 			@PathVariable("page") @Parameter(description = "The page, from 1") final int page,
 			@PathVariable(PATH) @Parameter(description = "The file below the repository root") final String path,
+			@RequestParam(name = "size", required = false)
+			@Parameter(description = "'large' for the page's large image; without it the thumbnail") final String size,
 			@RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) final String ifNoneMatch,
 			final Principal principal) {
 		final List<String> segments = RepositoryFiles.segments(path);
-		final Thumbnails.Image image = thumbnails.image(principal.getName(), repository, page, segments)
+		final Thumbnails.Image image = thumbnails.image(principal.getName(), repository, page, segments, size(size))
 				.orElseThrow(() -> RepositoryFiles.notVisible(repository, segments));
 		final ResponseEntity.BodyBuilder response = ResponseEntity.status(
 				image.etag().equals(ifNoneMatch) ? HttpStatus.NOT_MODIFIED : HttpStatus.OK)
@@ -183,5 +190,16 @@ class ThumbnailsController {
 		final RedirectView page = new RedirectView("/" + repository + "/.search/index");
 		page.setStatusCode(HttpStatus.SEE_OTHER);
 		return page;
+	}
+
+	/** f21 (D3): none for the thumbnail, {@code large} for the large image. */
+	private static ThumbnailCache.Size size(final String size) {
+		if (size == null) {
+			return ThumbnailCache.Size.THUMBNAIL;
+		}
+		if ("large".equals(size)) {
+			return ThumbnailCache.Size.LARGE;
+		}
+		throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "size: only 'large'");
 	}
 }

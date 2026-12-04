@@ -312,6 +312,16 @@ ul.documents > li { margin: 0; max-width: 100%; }
 .document .title { overflow-wrap: anywhere; }
 .pages { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-2) 0 0; }
 .pages img { display: block; width: auto; height: auto; max-height: 10em; max-width: 100%; border: 1px solid var(--line); background: #fff; }
+/* f21 (D5): a page shown large, over the page: as large as the window allows, its ratio kept, on dark; the bar
+   under it. The dialog covers the window; the page behind does not scroll while it is open */
+.lightbox { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
+	box-sizing: border-box; padding: var(--space-2); background: rgb(0 0 0 / 0.9); color: #fff; }
+.lightbox img { flex: 1 1 auto; min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; }
+.lightbox .toolbar { flex: none; justify-content: center; align-items: center; }
+dialog.lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; }
+dialog.lightbox:not([open]) { display: none; }
+dialog.lightbox::backdrop { background: rgb(0 0 0 / 0.6); }
+html:has(dialog.lightbox[open]) { overflow: hidden; }
 .document .state { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--text-small); }
 a.more { display: inline-block; margin-top: var(--space-1); }
 /* the other files: a line each; on a phone the details on a second line, "⋯" at the end of the first */

@@ -51,7 +51,9 @@ public class Thumbnails {
 	public record PageImage(@Schema(description = "From 1") int page,
 			@Schema(description = "The image's address") String image,
 			@Schema(description = "Width in pixels") int width,
-			@Schema(description = "Height in pixels") int height) {
+			@Schema(description = "Height in pixels") int height,
+			@Schema(description = "The address of the page's large image, at most 1600 pixels on its longer side, to "
+					+ "show the page about as large as the window") String large) {
 	}
 
 	@Schema(description = "The thumbnails of a file: a picture has one page, a PDF one per page up to a limit")
@@ -134,7 +136,9 @@ public class Thumbnails {
 
 	private static PageImage image(final String repository, final List<String> segments, final Page page) {
 		final List<String> address = Stream.concat(Stream.of(".thumbnail", Integer.toString(page.page())), segments.stream()).toList();
-		return new PageImage(page.page(), RepositoryFiles.url(repository, address, false), page.width(), page.height());
+		final String image = RepositoryFiles.url(repository, address, false);
+		// f21 (D3): the large image at the thumbnail's address
+		return new PageImage(page.page(), image, page.width(), page.height(), image + "?size=large");
 	}
 
 	/** All previews of a folder's page: its pictures and PDFs, and its subfolders of only pictures (D140). */
@@ -180,10 +184,11 @@ public class Thumbnails {
 		return Optional.of(pictures);
 	}
 
-	/** The image of a page, if made from the file and not failed since. */
-	public Optional<Image> image(final String user, final String repository, final int page, final List<String> segments) {
+	/** An image of a page (its thumbnail, or its large image, f21), if made from the file and not failed since. */
+	public Optional<Image> image(final String user, final String repository, final int page, final List<String> segments,
+			final ThumbnailCache.Size size) {
 		final RealFile real = thumbnailed(user, repository, segments);
-		return cache.image(repository, real.segments(), page)
+		return cache.image(repository, real.segments(), page, size)
 				.flatMap(path -> FileVersion.of(path).map(version -> new Image(path, version.etag())));
 	}
 

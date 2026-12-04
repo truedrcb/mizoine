@@ -61,6 +61,19 @@
 			<p class="state">No preview yet.</p></li>
 	</ul>
 
+	<h2>Lightbox</h2>
+	<!-- f21: a page's thumbnail clicked shows it large; on the folder page over the whole window (a dialog) -->
+	<div class="lightbox">
+		<img src="/ui/mizoine.svg" width="226" height="320" alt="letter.pdf, page 2">
+		<div class="toolbar">
+			<button type="button" title="Previous page"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span class="label">Previous</span></button>
+			<span role="status">Page 2 of 3</span>
+			<button type="button" title="Next page"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span class="label">Next</span></button>
+			<a class="button" href="#" title="Open the file"><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i><span class="label">Open the file</span></a>
+			<button type="button" title="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span class="label">Close</span></button>
+		</div>
+	</div>
+
 	<h2>Field</h2>
 	<p><input type="text" name="name" aria-label="Name" placeholder="name.md"></p>
 	<p><textarea id="message" rows="3" aria-label="Message"></textarea></p>

@@ -1,9 +1,10 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-04): 1537 Java and 216 JavaScript tests green. Done: f00–f03, f05–f18, f20, except the live
-checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03; f17, unpacking mails, f18, pasting
-HTML as Markdown, and f20, the mail page, on 2026-12-04). Planned: f19 (paste files into the editor; decided),
-f21 (a page shown large from its preview; decided). Postponed: f04, stable URLs.
+**Status** (updated: 2026-12-04): 1548 Java and 222 JavaScript tests green. Done: f00–f03, f05–f18, f20, f21, except
+the live checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03; f17, unpacking mails, f18,
+pasting HTML as Markdown, and f20, the mail page, on 2026-12-04; f21, a page shown large from its preview, waits for
+its live check). Planned: f19 (paste files into the editor; decided), f22 (recent
+commits and diffs on the Git page; decided). Postponed: f04, stable URLs.
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -40,7 +41,8 @@ How the plan is kept (one file per feature, naming steps and decisions, Done not
 | [f18](docs/dev/f18-paste-html.md) | Paste HTML as Markdown in the editor | f18 1–4 | f18 D1–D5 | done |
 | [f19](docs/dev/f19-paste-files.md) | Paste pictures and files into the editor | f19 1–3 | f19 D1–D5 | planned |
 | [f20](docs/dev/f20-mail-page.md) | A page of its own for the mail import | f20 1–3 | f20 D1–D3 | done |
-| [f21](docs/dev/f21-lightbox.md) | A page shown large from its preview | f21 1–4 | f21 D1–D5 | planned |
+| [f21](docs/dev/f21-lightbox.md) | A page shown large from its preview | f21 1–4 | f21 D1–D5 | done, live check open |
+| [f22](docs/dev/f22-git-history-diff.md) | Recent commits and the diff of a changed file on the Git page | f22 1–5 | f22 D1–D8 | planned |
 
 Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-decisions.md).
 
@@ -52,12 +54,13 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
   - f02 step 36: the browser UI, in the browser and on the phone.
   - f10 step 82 (inbox sorting), f11 step 87 (folder page), f13 step 98 (the responsive UI; the Git page and the
     frame's band fixed 2026-12-03), f14 step 105 (previews of pictures and PDFs), f16 step 3 (dropping files and
-    folders; one large file checked 2026-12-04).
+    folders; one large file checked 2026-12-04), f21 step 4 (a page shown large: photo, scanned letter,
+    long PDF; computer and phone).
 - **Postponed:** f04 steps 49–54 (stable URLs; proposals D39–D46 kept as a draft); f02 D101 (the Git count in the
   frame).
 - **Open decisions:** D26 (which small UI library), in [docs/technology-decisions.md](docs/technology-decisions.md);
   f00: roles, ending the sessions of removed users, the dependency check (see its decisions).
-- **Later, not planned yet:** copy, live Markdown preview in the editor, Obsidian `[[wiki links]]`, links relative to the repository root (`/…`), syntax highlighting of code blocks in the page, per-grant read-only permissions.
+- **Later, not planned yet:** copy, live Markdown preview in the editor, Obsidian `[[wiki links]]`, links relative to the repository root (`/…`), syntax highlighting of code blocks in the page, per-grant read-only permissions, the text of pictures and PDFs as Markdown (OCR, unpacking a PDF; BACKLOG §4).
 
 ## Glossary
 
@@ -99,6 +102,7 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
 | Notice | The one message area of a page, `role="status"` (step 90). |
 | Thumbnail | The JPEG of one page of one file, 320 px high, kept in `mizoine.thumbnails.dir` outside the repositories; may be deleted (D134, D137). |
 | Preview | What the folder page shows of a picture, PDF or picture folder: its thumbnails in a line, or in words why there are none (step 103). |
+| Lightbox | A page of a preview shown large over the folder page, with previous and next through the document's pages; its image is the page's large image (at most 1600 px), made with the thumbnail and served at the thumbnail's address with `?size=large` (f21). |
 | Picture folder | A subfolder of only pictures (besides `.tags`), at least one, no subfolders: shown as one document, its pictures as pages (D140). |
 | Mail account | One IMAP mailbox a user may import from: a line in their own file `<username>.yaml` in `mizoine.mail.accounts-dir` (outside every repository), with its password; TLS or STARTTLS only (D143, D144). |
 | Drop field | On a folder page where the user may write, on a computer: files and folders dropped on it are uploaded into the folder as with Upload (f16). |

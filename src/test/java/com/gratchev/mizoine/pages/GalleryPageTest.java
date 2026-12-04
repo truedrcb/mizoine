@@ -80,6 +80,13 @@ class GalleryPageTest {
 				.doesNotContain("<dialog id=\"mail\"");
 	}
 
+	/** f21: a page shown large, with its bar: previous, where, next, Open the file, close. */
+	@Test
+	void theGalleryShowsTheLightbox() throws Exception {
+		assertThat(gallery()).contains("<div class=\"lightbox\">", "Page 2 of 3", "Open the file", "fa-chevron-left",
+				"fa-chevron-right", "fa-xmark");
+	}
+
 	/** f16 (D2, f13 D130): the drop field only for a computer, as "Upload from phone"; shown in the gallery. */
 	@Test
 	void theDropFieldIsForAComputerOnly() throws Exception {
