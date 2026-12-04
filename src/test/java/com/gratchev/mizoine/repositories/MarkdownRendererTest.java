@@ -2,6 +2,10 @@ package com.gratchev.mizoine.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import org.junit.jupiter.api.Test;
 
 import com.gratchev.mizoine.repositories.MarkdownRenderer.Document;
@@ -50,6 +54,27 @@ class MarkdownRendererTest {
 				.contains("href=\"../x.md\">Up</a>");
 	}
 
+	/** Reported by the user: a link to another website opens in a new window; a link within Mizoine in the same. */
+	@Test
+	void linksToOtherWebsitesOpenInANewWindow() {
+		final String html = html("[Web](https://example.org/a) [Plain](HTTP://example.org) [Any](//cdn.example/x) "
+				+ "see https://auto.example\n\n[Here](other.md) [Root](/notes/x.md) [Topic](#topic) [Mail](mailto:a@b.c)");
+
+		for (final String web : List.of("Web", "Plain", "Any", "https://auto.example")) {
+			assertThat(link(html, web)).as(web).contains("target=\"_blank\"", "rel=\"nofollow noopener noreferrer\"");
+		}
+		for (final String here : List.of("Here", "Root", "Topic", "Mail")) {
+			assertThat(link(html, here)).as(here).doesNotContain("target");
+		}
+	}
+
+	/** The attributes of the link with that text. */
+	private static String link(final String html, final String text) {
+		final Matcher link = Pattern.compile("<a ([^>]*)>" + Pattern.quote(text) + "</a>").matcher(html);
+		assertThat(link.find()).as("a link '%s' in %s", text, html).isTrue();
+		return link.group(1);
+	}
+
 	@Test
 	void linkToAHeadingOnTheSamePageMatchesItsId() {
 		assertThat(html("[see](#costs-and-risks)\n\n## Costs and Risks"))
@@ -67,7 +92,7 @@ class MarkdownRendererTest {
 	void strikethroughTaskListsAndAutolinks() {
 		assertThat(html("~~gone~~")).contains("<del>gone</del>");
 		assertThat(html("- [x] done\n- [ ] open")).contains("checkbox").contains("checked");
-		assertThat(html("see https://example.org")).contains("href=\"https://example.org\">https://example.org</a>");
+		assertThat(html("see https://example.org")).contains("href=\"https://example.org\"").contains(">https://example.org</a>");
 	}
 
 	@Test
@@ -137,6 +162,14 @@ class MarkdownRendererTest {
 				.contains("href=\"/notes/x.md\"")
 				.contains("href=\"mailto:a@b.c\"")
 				.contains("src=\"//cdn.example/p.png\"");
+	}
+
+	@Test
+	void aPreviewOpensLinksToOtherWebsitesInANewWindowToo() {
+		final String html = MarkdownRenderer.preview("[Web](https://example.org) [Here](b.md)", "a.md", "sub/");
+
+		assertThat(link(html, "Web")).contains("href=\"https://example.org\"", "target=\"_blank\"");
+		assertThat(link(html, "Here")).contains("href=\"sub/b.md\"").doesNotContain("target");
 	}
 
 	@Test

@@ -391,6 +391,15 @@ What Claude's "custom connector" (and other chat apps) need to log in.
   - **Changed test:** `FileDownloadTest.contentIsTheExactBytesWhateverTheBrowserAccepts` now uses a `.txt` file; for a browser, a `.md` is a page since this step.
   - **Untested:** the `catch` for a file removed between the check and the read (a race).
   - **Live** (jar, `curl` with a browser's `Accept`): Russian title, heading ID `расходы`, links, `Vary: Accept`; raw for curl's default and `?raw`.
+- *Reported 2026-12-04 by the user:* a link in a Markdown file to another website opened in the same window;
+  expected: other websites in a new window, links within Mizoine in the same. Cause: the links were rendered as
+  written. Fix (`MarkdownRenderer`, the page and a folder's preview alike): a link starting with `https://`,
+  `http://` or `//` gets `target="_blank"` and `rel="nofollow noopener noreferrer"` (the new window gets no access
+  to the page, nor its address); relative links, links from the root (`/…`), to a heading and `mailto:` stay. A
+  full address of this Mizoine itself counts as another website (the renderer does not know its own address).
+  Tests: `MarkdownRendererTest.linksToOtherWebsitesOpenInANewWindow`,
+  `aPreviewOpensLinksToOtherWebsitesInANewWindowToo`. crapper all under 10 (highest `relocate` 6.0), mutator 14 of
+  14 killed. Check again: a Markdown page and a folder's preview with both kinds of links.
 
 
 ### 39. Syntax highlighting with CodeMirror 6  ☑

@@ -1,7 +1,8 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-03): 1461 Java and 181 JavaScript tests green. Done: f00–f03, f05–f15, except the live
-checks below (f15, the mail import: built, its live check and security review open). Postponed: f04, stable URLs.
+**Status** (updated: 2026-12-04): 1465 Java and 197 JavaScript tests green. Done: f00–f03, f05–f16, except the live
+checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03). Planned: f17 (unpack a mail;
+decided). Postponed: f04, stable URLs.
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -32,7 +33,9 @@ How the plan is kept (one file per feature, naming steps and decisions, Done not
 | [f12](docs/dev/f12-icons.md) | Icons and logo | 88–89 | — | done |
 | [f13](docs/dev/f13-ui-review.md) | UI review and responsive layout | 90–98 | D117–D131 | done, live check open |
 | [f14](docs/dev/f14-thumbnails.md) | Thumbnails of pictures and PDFs | 99–106 | D132–D141 | done, live check open |
-| [f15](docs/dev/f15-mail-import.md) | Mail import into the inbox | 107–113 | D142–D151 | done, live check open |
+| [f15](docs/dev/f15-mail-import.md) | Mail import into the inbox | 107–113 | D142–D151 | done |
+| [f16](docs/dev/f16-drop-upload.md) | Drop files and folders onto a folder page | f16 1–3 | f16 D1–D5 | done, live check open |
+| [f17](docs/dev/f17-unpack-mail.md) | Unpack a mail into a folder | f17 1–6 | f17 D1–D9 | planned |
 
 Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-decisions.md).
 
@@ -43,8 +46,8 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
     (the login ends on its own page, CSP `form-action 'self'` only, 2026-11-27); the re-check is open.
   - f02 step 36: the browser UI, in the browser and on the phone.
   - f10 step 82 (inbox sorting), f11 step 87 (folder page), f13 step 98 (the responsive UI; the Git page and the
-    frame's band fixed 2026-12-03), f14 step 105 (previews of pictures and PDFs).
-  - f15 step 113 (mail import, with a Gmail account), and a security review of steps 107–112 before committing.
+    frame's band fixed 2026-12-03), f14 step 105 (previews of pictures and PDFs), f16 step 3 (dropping files and
+    folders).
 - **Postponed:** f04 steps 49–54 (stable URLs; proposals D39–D46 kept as a draft); f02 D101 (the Git count in the
   frame).
 - **Open decisions:** D26 (which small UI library), in [docs/technology-decisions.md](docs/technology-decisions.md);
@@ -93,5 +96,6 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
 | Preview | What the folder page shows of a picture, PDF or picture folder: its thumbnails in a line, or in words why there are none (step 103). |
 | Picture folder | A subfolder of only pictures (besides `.tags`), at least one, no subfolders: shown as one document, its pictures as pages (D140). |
 | Mail account | One IMAP mailbox a user may import from: a line in their own file `<username>.yaml` in `mizoine.mail.accounts-dir` (outside every repository), with its password; TLS or STARTTLS only (D143, D144). |
+| Drop field | On a folder page where the user may write, on a computer: files and folders dropped on it are uploaded into the folder as with Upload (f16). |
 | Mail import | **Mail** on the inbox page: the user's mails of all their accounts in one list; the chosen ones are written into the inbox as `.eml` files, named by date and subject. The mailbox stays unchanged (D147–D150). |
 | Thumbnail job | Making the missing thumbnails of a file or folder in the background, one job at a time for the server; "Update previews" starts one (D133). |

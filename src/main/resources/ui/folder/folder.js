@@ -393,6 +393,12 @@ export class FolderActions {
 		return this.#folderUrl + encodeURIComponent(name);
 	}
 
+	/** f16 (D5): the same actions in a folder below this one, named step by step. */
+	within(names) {
+		return new FolderActions(this.#folderUrl + names.map(name => `${encodeURIComponent(name)}/`).join(''),
+			this.#fetch, this.#csrf);
+	}
+
 	#headers(more) {
 		const token = this.#csrf();
 		return { ...SCRIPT, ...more, ...(token ? { 'X-XSRF-TOKEN': token } : {}) };

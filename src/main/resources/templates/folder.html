@@ -27,6 +27,9 @@
 		<button type="button" class="previews" th:if="${previews != null and previews.wanted()}" th:data-url="${previews.url}" title="Make the missing previews of this folder's pictures and documents"><i class="fa-solid fa-images" aria-hidden="true"></i><span class="label">Update previews</span></button>
 	</div>
 	<th:block th:if="${listing.writable}">
+		<!-- f16 (D1, D2): files and folders dropped here are uploaded into this folder, as Upload does; shown by the
+		     script, for a computer only (as "Upload from phone", D130) -->
+		<div class="drop" hidden><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Drop files or folders here</div>
 		<!-- step 71 (D76): a new file only by this explicit action -->
 		<form id="new-file" hidden th:data-folder="${folderUrl}">
 			<input name="name" aria-label="Name of the new text file" placeholder="name.md" required>

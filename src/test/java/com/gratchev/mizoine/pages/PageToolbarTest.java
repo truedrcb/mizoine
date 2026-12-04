@@ -120,6 +120,18 @@ class PageToolbarTest {
 		assertThat(page).contains("<p class=\"notice\" role=\"status\"></p>");
 	}
 
+	/** f16 step 1 (D1, D2): where the user may write, the inbox too, a field to drop files on, under the toolbar. */
+	@Test
+	void aFolderPageWhereTheUserMayWriteHasTheDropFieldUnderTheToolbar() throws Exception {
+		for (final String url : List.of("/notes/projects/", "/notes/inbox/")) {
+			final String page = page(url);
+
+			// without the script nothing there acts: the field shows with it
+			assertThat(page.indexOf("<div class=\"drop\" hidden>")).as(url).isGreaterThan(page.indexOf(toolbar(page)))
+					.isLessThan(page.indexOf("<form id=\"upload\" hidden>"));
+		}
+	}
+
 	@Test
 	void theFolderPagesTagsAreLinksToTheirSearchUnderTheHeading() throws Exception {
 		final String page = page("/notes/projects/");

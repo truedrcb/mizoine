@@ -121,7 +121,7 @@ attachments (BACKLOG §4), showing an `.eml` file on the folder page.
   left: `Math.max(0, size)` (a server that gives no size, untested above) and in `mail.js` `??` → `||`, the same
   for the texts it chooses from.
 
-### 113. Live check  ☐
+### 113. Live check  ☑
 - With a Gmail account and an app password: search (empty, words, a sender), import three mails, one of them a
   second time (skipped), a large one; open an `.eml` from the inbox; the mailbox unchanged (still unread); a wrong
   password; on the phone.
@@ -151,6 +151,12 @@ attachments (BACKLOG §4), showing an `.eml` file on the folder page.
   failing on the arrival date. crapper all under 10 (highest `reason` 9.0), dryer none, mutator 27 of 28 killed (the
   survivor `Math.max(0, size)` as before, equivalent). Check again: Mail with Gmail lists the inbox.
 - *Checked 2026-12-03 by the user:* with that fix, Mail with Gmail lists the inbox and imports a chosen mail.
+- *Done 2026-12-03:* the user reports the live check done. Security review (`/security-review`) of steps 107–112:
+  no finding; checked: passwords never in a log, answer or page; only the user's own accounts; TLS or mandatory
+  STARTTLS with the certificate and name checked; the file name cannot leave the inbox nor replace a file; the
+  import is a JSON POST (CSRF rule); both endpoints need write access to the inbox; no HTML from a mail in the
+  dialog; search words sent as IMAP strings. Below the bar: on a file system that ignores case, user names that
+  differ only in case would share one accounts file.
 
 ## Decisions
 

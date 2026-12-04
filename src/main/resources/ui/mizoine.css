@@ -249,8 +249,19 @@ details.actions[open] { display: block; flex-basis: 100%; margin: 0.3em 0 0.3em 
 /* Upload opens the picker at once: the field itself is not shown */
 #upload input[type="file"] { display: none; }
 /* D130: "Upload from phone" only for a computer: a fine pointer and medium width; on a phone Upload opens the camera */
+/* f16 (D2): the field to drop files and folders on; highlighted while files are dragged over the window */
+.drop {
+	margin: 0 0 var(--space-3);
+	padding: var(--space-3);
+	border: 2px dashed var(--line);
+	border-radius: var(--radius);
+	color: var(--muted);
+	text-align: center;
+}
+.drop.over { border-color: var(--primary); background: var(--accent); color: var(--text); }
+.drop[hidden] { display: none; }
 @media (pointer: coarse), (hover: none), (max-width: 40em) {
-	.toolbar .phone-upload { display: none; }
+	.toolbar .phone-upload, .drop { display: none; }
 }
 .tags .tag + button { min-height: auto; min-width: auto; padding: 0 var(--space-1); border: none; background: none; }
 

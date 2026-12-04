@@ -19,6 +19,13 @@ What changed in each release of Mizoine, newest first. Details of each feature a
   - Each user's accounts are a file of their own on the server (`mizoine.mail.accounts-dir`); for Gmail an app
     password.
 
+- **Drop files and folders** from the computer onto a field on any folder page where you may write, the inbox
+  too: uploaded as with **Upload**, folders with everything in them.
+
+### Fixed
+
+- Links in Markdown to other websites open in a new window; links within Mizoine stay in the same one.
+
 ## 1.0.0.charlie (2026-12-02)
 
 Mizoine now does in the browser what needed `curl` or an agent before. It also searches, keeps tags on folders,

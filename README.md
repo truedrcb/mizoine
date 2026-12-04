@@ -208,6 +208,10 @@ has:
   folder as a QR code: scan it with the phone's camera, choose the photos; no login; 15 minutes, up to 10 files;
   needs `mizoine.public-url`). An action with a field opens it under the bar, one at a time. Tags are saved at
   once, never over a change made elsewhere;
+- on a computer, a field under the bar to **drop files and folders** from the desktop: they are uploaded into this
+  folder as with **Upload** ("Replace?" for a name that exists). A folder arrives with everything in it; a folder
+  of that name that exists is used as it is. Hidden names (`.DS_Store`, `.git/`) are left out and named; more than
+  100 files are asked about first;
 - **Edit** next to each text file (see the editor below);
 - **⋯** next to each file and subfolder: **Rename** (a new name), **Move** (a path: `archive/plan.md`, `../done/`,
   or `/inbox/` from the repository root, shown resolved while you type) and **Delete** (a folder only when empty),

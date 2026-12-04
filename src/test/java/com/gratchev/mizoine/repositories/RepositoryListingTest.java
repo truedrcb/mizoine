@@ -202,7 +202,9 @@ class RepositoryListingTest {
 				.andExpect(content().string(containsString("<section id=\"phone-upload\" hidden>")));
 		mockMvc.perform(folder("/tree/projects/", "guest"))
 				.andExpect(content().string(not(containsString("data-folder=\""))))
-				.andExpect(content().string(not(containsString("id=\"new-folder\""))));
+				.andExpect(content().string(not(containsString("id=\"new-folder\""))))
+				// f16 (D1): nothing to drop where the user may not write
+				.andExpect(content().string(not(containsString("class=\"drop\""))));
 	}
 
 	/** The folder page's scripts are public static files, like the editor's. */

@@ -1,6 +1,7 @@
 // The folder page (DEV.md steps 71–73): connects folder.js to the server's folder page. All decisions are in
 // folder.js (tested); this file only shows them. Without JavaScript the page still lists and links everything.
 import { csrfToken } from '../editor/editor.js';
+import { readDropped, dropPlan, uploadDropped, asksFirst } from './drop.js';
 import { checkNewFileName, editorUrl, FolderActions, renameCheck, moveCheck, itemHere, dialogState, checkFolderName, reloads, uploadOne, withTag, withoutTag, qrPath, moveFromInbox, describe, whileBusy, opened, tagSearchUrl } from './folder.js';
 
 const MESSAGES = {
@@ -217,12 +218,19 @@ function newFile(form, actions, formats, opener) {
 
 /** Step 93: whether to replace the file of that name, asked in the dialog (danger: the file there is lost). */
 function replaceAsked(name) {
-	return new Promise(answer => ask({
+	return yesAsked({
 		heading: `Replace ${name}?`,
 		text: 'A file of that name is here already; it would be replaced by the one picked.',
 		ok: 'Replace',
 		okIcon: 'fa-file-arrow-up',
 		danger: true,
+	});
+}
+
+/** A yes-or-no question in the page's dialog: yes by its button, no by closing it. */
+function yesAsked(question) {
+	return new Promise(answer => ask({
+		...question,
 		run: async () => {
 			answer(true);
 			document.getElementById('ask').close();
@@ -256,6 +264,83 @@ function upload(form, actions, opener) {
 			reloadAt(done.length === 1 ? done[0].name : '');
 		}
 	});
+}
+
+/**
+ * f16 (D1–D5): files and folders dragged from the computer. The field is highlighted while files are over the window;
+ * dropped on it, they are uploaded into this folder as Upload does, each with a line in Upload's list. Dropped
+ * anywhere else, nothing happens: the browser never opens a file in place of the page.
+ */
+function drop(field, form, actions) {
+	watchDrags(field, async event => {
+		// the entries are only there during the event: taken before anything is awaited
+		const entries = [...event.dataTransfer.items].map(item => item.webkitGetAsEntry?.()).filter(Boolean);
+		const plan = dropPlan(await readDropped(entries));
+		if (!asksFirst(plan) || await manyAsked(plan.files.length)) {
+			await uploadPlan(form, actions, plan);
+		}
+	});
+	field.hidden = false;
+}
+
+/** Highlights the field while files are dragged over the window; a drop of files on it goes to {@code dropped}. */
+function watchDrags(field, dropped) {
+	const dragsFiles = event => event.dataTransfer?.types.includes('Files');
+	// enter and leave come for every element passed over: the field stays highlighted until the window is left
+	let inside = 0;
+	const over = on => field.classList.toggle('over', on);
+	window.addEventListener('dragenter', event => {
+		inside += dragsFiles(event) ? 1 : 0;
+		over(inside > 0);
+	});
+	window.addEventListener('dragleave', event => {
+		inside = Math.max(0, inside - (dragsFiles(event) ? 1 : 0));
+		over(inside > 0);
+	});
+	window.addEventListener('dragover', event => {
+		if (dragsFiles(event)) {
+			event.preventDefault();
+			event.dataTransfer.dropEffect = field.contains(event.target) ? 'copy' : 'none';
+		}
+	});
+	window.addEventListener('drop', event => {
+		if (dragsFiles(event)) {
+			event.preventDefault();
+			inside = 0;
+			over(false);
+		}
+		if (dragsFiles(event) && field.contains(event.target)) {
+			dropped(event);
+		}
+	});
+}
+
+function manyAsked(count) {
+	return yesAsked({
+		heading: `Upload ${count} files?`,
+		text: `They go into ${document.querySelector('h1').textContent}, one after the other.`,
+		ok: 'Upload',
+		okIcon: 'fa-upload',
+	});
+}
+
+/** All went in: the folder is shown anew at once; else the lines stay to be read, with a way to the folder. */
+async function uploadPlan(form, actions, plan) {
+	const lines = form.querySelector('.uploads');
+	const line = text => Object.assign(document.createElement('li'), { textContent: text });
+	form.hidden = false;
+	const done = await uploadDropped(actions, plan, replaceAsked,
+		(name, index, total) => lines.replaceChildren(line(`${name}: uploading … (${index} of ${total})`)));
+	if (done.complete) {
+		reloadAt(plan.top.length === 1 ? plan.top[0] : '');
+		return;
+	}
+	lines.replaceChildren(...done.results.map(({ name, result }) => line(`${name}: ${message(result)}`)));
+	if (done.changed) {
+		const show = lines.appendChild(document.createElement('li')).appendChild(document.createElement('a'));
+		show.href = '';
+		show.textContent = 'Show the folder';
+	}
 }
 
 /**
@@ -515,6 +600,7 @@ if (form) {
 	const opens = id => toolbar.querySelector(`[data-opens="${id}"]`);
 	const forms = panels(toolbar);
 	upload(document.getElementById('upload'), actions, toolbar.querySelector('.upload'));
+	drop(document.querySelector('.drop'), document.getElementById('upload'), actions);
 	document.querySelectorAll('li[data-file], p.title[data-file]')
 		.forEach(item => itemActions(item, actions, form.dataset.folder, false));
 	document.querySelectorAll('li[data-folder]').forEach(item => itemActions(item, actions, form.dataset.folder, true));

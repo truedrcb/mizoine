@@ -18,6 +18,7 @@ import org.commonmark.node.Image;
 import org.commonmark.node.Link;
 import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.AttributeProviderFactory;
 import org.commonmark.renderer.html.HtmlRenderer;
 import org.commonmark.renderer.text.TextContentRenderer;
 import org.springframework.web.util.UriUtils;
@@ -31,6 +32,8 @@ import org.springframework.web.util.UriUtils;
  * <li>The Markdown is not trusted (D24): HTML written in it is shown as text, unsafe link schemes are dropped.</li>
  * <li>Links and pictures stay as written: relative ones are resolved by the browser against the document's
  * folder.</li>
+ * <li>A link to another website ({@code https://}, {@code http://}, {@code //}) opens in a new window; a link within
+ * Mizoine (relative, from the root, to a heading) in the same one. Reported by the user (f02 step 38).</li>
  * </ul>
  */
 final class MarkdownRenderer {
@@ -39,13 +42,16 @@ final class MarkdownRenderer {
 			StrikethroughExtension.create(), TaskListItemsExtension.create(), AutolinkExtension.create(),
 			HeadingAnchorExtension.create());
 	private static final Parser PARSER = Parser.builder().extensions(EXTENSIONS).build();
-	private static final HtmlRenderer HTML = HtmlRenderer.builder().extensions(EXTENSIONS)
-			.escapeHtml(true)
-			.sanitizeUrls(true)
-			.build();
+	private static final HtmlRenderer HTML = renderer(context -> (node, tag, attributes) -> {
+		if (node instanceof Link) {
+			newWindowForTheWeb(attributes);
+		}
+	});
 	private static final TextContentRenderer TEXT = TextContentRenderer.builder().build();
 	/** A URL with a scheme ({@code https:}, {@code mailto:}): not relative. */
 	private static final Pattern SCHEME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*:");
+	/** A URL of another website: {@code https://}, {@code http://} or {@code //} (the page's own scheme). */
+	private static final Pattern WEB = Pattern.compile("^(?i:https?:)?//");
 
 	/**
 	 * @param title the first heading as plain text, or the file name if there is none
@@ -73,18 +79,31 @@ final class MarkdownRenderer {
 	 *            {@code ""} for the page's own folder
 	 */
 	static String preview(final String markdown, final String fileName, final String folder) {
-		final HtmlRenderer renderer = HtmlRenderer.builder().extensions(EXTENSIONS)
+		return renderer(context -> (node, tag, attributes) -> {
+			if (node instanceof Link) {
+				relocate(attributes, "href", fileName, folder);
+				newWindowForTheWeb(attributes);
+			} else if (node instanceof Image) {
+				relocate(attributes, "src", fileName, folder);
+			}
+		}).render(PARSER.parse(markdown));
+	}
+
+	/** D24: HTML in the Markdown as text, unsafe link schemes dropped; the links' attributes from the provider. */
+	private static HtmlRenderer renderer(final AttributeProviderFactory links) {
+		return HtmlRenderer.builder().extensions(EXTENSIONS)
 				.escapeHtml(true)
 				.sanitizeUrls(true)
-				.attributeProviderFactory(context -> (node, tag, attributes) -> {
-					if (node instanceof Link) {
-						relocate(attributes, "href", fileName, folder);
-					} else if (node instanceof Image) {
-						relocate(attributes, "src", fileName, folder);
-					}
-				})
+				.attributeProviderFactory(links)
 				.build();
-		return renderer.render(PARSER.parse(markdown));
+	}
+
+	/** A link to another website opens in a new window, which gets no access to this page nor its address. */
+	private static void newWindowForTheWeb(final Map<String, String> attributes) {
+		if (WEB.matcher(attributes.get("href")).lookingAt()) {
+			attributes.put("target", "_blank");
+			attributes.put("rel", "nofollow noopener noreferrer");
+		}
 	}
 
 	private static void relocate(final Map<String, String> attributes, final String name, final String fileName,

@@ -79,6 +79,16 @@ class GalleryPageTest {
 				.contains("<p class=\"result done\">");
 	}
 
+	/** f16 (D2, f13 D130): the drop field only for a computer, as "Upload from phone"; shown in the gallery. */
+	@Test
+	void theDropFieldIsForAComputerOnly() throws Exception {
+		final String css = css();
+		final int phone = css.indexOf("@media (pointer: coarse), (hover: none), (max-width: 40em) {");
+
+		assertThat(css.substring(phone, css.indexOf('}', phone))).contains(".drop");
+		assertThat(gallery()).contains("<div class=\"drop\">").contains("<div class=\"drop over\">");
+	}
+
 	@Test
 	void theGalleryUsesOnlyClassesThatTheStylesheetDefines() throws Exception {
 		final String css = css();
