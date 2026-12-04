@@ -2,7 +2,10 @@
 
 What changed in each release of Mizoine, newest first. Details of each feature are in the [README](README.md).
 
-## Unreleased
+## 1.0.0.delta (2026-12-04)
+
+Mail now comes into the knowledge base, and pictures and PDFs show what they hold. The Git page shows the recent
+commits and what changed in each file.
 
 ### New
 
@@ -18,25 +21,63 @@ What changed in each release of Mizoine, newest first. Details of each feature a
   - Nothing changes in the mailbox; not even the "read" mark.
   - Each user's accounts are a file of their own on the server (`mizoine.mail.accounts-dir`); for Gmail an app
     password.
-
+  - The import has a page of its own (**Mail** on the inbox page), with only the search, the list and **Import**.
+    When every chosen mail is imported, the inbox opens at once.
 - **Drop files and folders** from the computer onto a field on any folder page where you may write, the inbox
   too: uploaded as with **Upload**, folders with everything in them.
 - **Unpack a mail:** an `.eml` file becomes a folder beside it, with a `README.md` to read (subject, people,
   date, attachments, the text as Markdown), every attachment as a file, all headers in `headers.yaml`, the mail
   itself and the tag `unpacked:email`. All or nothing.
-- **The mail import has a page of its own:** **Mail** on the inbox page opens it, with only the search, the list and
-  **Import**. When every chosen mail is imported, the inbox opens at once.
 - **Paste HTML as Markdown** in the editor of Markdown files: a switch **Paste: Text | HTML**; with HTML, what is
   copied from a web page or a mail keeps its headings, lists, links and tables, as Markdown. The same conversion is
   `POST /.markdown` for scripts (HTML in, Markdown out; nothing stored).
 - **A page shown large from its preview:** a click on a thumbnail on the folder page shows the page about as large as
   the window, with previous and next (keys, buttons, a swipe on the phone) through the pages of the document, and
-  **Open the file**. Previews made earlier count as out of date: **Update previews** makes the large images too.
+  **Open the file**.
+- **Recent commits and the changes of a file on the Git page:** the last 10 commits of the branch, those not pushed
+  marked; a click on a changed file's name shows its lines removed and added (staged or not), or says why not (a
+  binary file, too large, not UTF-8). The same as JSON: `GET /<name>/.git/log`, `GET /<name>/.git/diff/<path>`.
 
 ### Fixed
 
 - Links in Markdown to other websites open in a new window; links within Mizoine stay in the same one.
 - The editor's breadcrumbs showed every "/" twice.
+
+### Security
+
+- **Mail passwords stay out of the repositories:** each user's accounts are a file of their own in
+  `mizoine.mail.accounts-dir`, which Mizoine never shows. Mail servers are reached over TLS only, with their
+  certificate and name checked. The mailbox is opened read-only.
+- **An unpacked mail loads nothing from the web:** its pictures from other websites (often tracking pixels) are left
+  out of the `README.md`.
+- **Paste HTML as Markdown** needs a login, but no CSRF token: it changes nothing, it only converts.
+- **The changes of a file** on the Git page need Git access, as the Git status does. Who may not read the file
+  itself sees the changes, but no link to the file.
+
+### Upgrading from 1.0.0.charlie
+
+- Nothing to migrate: your files and settings stay as they are.
+- **Previews:** press **Update previews** on the folders with pictures or PDFs; they are made in the background. By
+  default they go to `thumbnails/` next to where Mizoine starts, outside the repositories. You can delete it at any
+  time.
+- **Mail (optional):** put each user's accounts in `mail-accounts/<username>.yaml` (an example:
+  `mail-accounts.example/alice.yaml`), never inside a repository. For Gmail, create an app password.
+- **New settings, all optional:**
+  - `mizoine.thumbnails.dir`: where the previews are kept. Default `thumbnails`.
+  - `mizoine.mail.accounts-dir`: the folder of the users' mail accounts. Default `mail-accounts`.
+  - `mizoine.mail.timeout`: how long Mizoine waits for a mail server. Default `20s`.
+
+### Known limitations
+
+- **Some things are kept in memory and end at a restart:** upload links, chat apps' OAuth logins, and "Remember
+  me" without `mizoine.remember-me-key`.
+- **The search index and the previews follow only Mizoine's own changes.** After a `git pull` or edits by hand,
+  press **Update** on the search index page and **Update previews** on the folder.
+- **No previews of WebP, HEIC and SVG pictures**; PDFs show their first 50 pages.
+- **Mail accounts take an app password only;** OAuth for mail may come later. Agents have no mail tools yet.
+- **Links are not updated after a move or rename.**
+- **Git in the browser covers the everyday steps only.** Merges, conflicts and branches are handled on the
+  server. A file in conflict shows its changes against the last commit, with Git's markers.
 
 ## 1.0.0.charlie (2026-12-02)
 

@@ -38,11 +38,20 @@
 				<th:block th:insert="~{:: line(${line})}"></th:block></label></li></ul>
 			<p><button type="submit" title="Stage selected"><i class="fa-solid fa-plus" aria-hidden="true"></i><span class="label">Stage</span></button> <button type="submit" name="all" value="true" title="Stage all"><i class="fa-solid fa-square-plus" aria-hidden="true"></i><span class="label">Stage all</span></button></p>
 		</form>
+		<!-- f22 step 2: the last commits of the branch (D1), those the upstream does not have marked (D2) -->
+		<th:block th:unless="${commits.isEmpty()}">
+			<h2>Recent commits</h2>
+			<ul class="commits"><li th:each="commit : ${commits}"><code class="hash" th:title="${commit.hash}" th:text="${commit.shortHash}">1a2b3c4</code>
+				<span class="subject" th:text="${commit.subject}">Notes added</span>
+				<span class="meta"><time th:replace="~{fragments/time :: time(${commit.date})}"></time> · <span th:text="${commit.author}">alice</span></span>
+				<strong th:if="${commit.notPushed}" class="not-pushed">not pushed</strong></li></ul>
+		</th:block>
 	</th:block>
-	<!-- one file: its kind, its name (a link where the user may read it), the old name of a rename or copy -->
+	<!-- one file: its kind, its name (opens its changes, f22 D6), the old name of a rename or copy, and a link to the
+		file where the user may read it -->
 	<th:block th:if="false"><th:block th:fragment="line(line)"><span class="kind" th:text="${line.kind}">modified</span>
-		<a th:if="${line.href != null}" th:href="${line.href}" th:text="${line.path}">path</a><span
-			th:if="${line.href == null}" class="path" th:text="${line.path}">path</span><span th:if="${line.renamedFrom != null}"
-			th:text="| (from ${line.renamedFrom})|"></span></th:block></th:block>
+		<a th:href="${line.diff}" title="Show the changes" th:text="${line.path}">path</a><span th:if="${line.renamedFrom != null}"
+			th:text="| (from ${line.renamedFrom})|"></span><a
+			th:if="${line.href != null}" class="open" th:href="${line.href}" title="Open the file" aria-label="Open the file"><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i></a></th:block></th:block>
 </body>
 </html>

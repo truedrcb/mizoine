@@ -87,14 +87,19 @@ class GitStatusPageTest {
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("main")))
 				.andExpect(content().string(containsString("no upstream")))
-				// staged
-				.andExpect(content().string(containsString("<a href=\"/real/notes/a%20b.md\">notes/a b.md</a>")))
+				// staged: the name opens what is staged (f22 D6), the icon beside it the file
+				.andExpect(content().string(containsString(
+						"<a href=\"/real/.git/diff/notes/a%20b.md?staged\" title=\"Show the changes\">notes/a b.md</a>")))
+				.andExpect(content().string(containsString("href=\"/real/notes/a%20b.md\" title=\"Open the file\"")))
 				.andExpect(content().string(containsString("new.md")))
 				.andExpect(content().string(containsString("from old.md")))
 				// not staged; a deleted file has no page to link to
-				.andExpect(content().string(containsString("<a href=\"/real/README.md\">README.md</a>")))
-				.andExpect(content().string(containsString("<a href=\"/real/notes/new%20%C3%BC.md\">notes/new ü.md</a>")))
-				.andExpect(content().string(containsString("gone.md")))
+				.andExpect(content().string(containsString(
+						"<a href=\"/real/.git/diff/README.md\" title=\"Show the changes\">README.md</a>")))
+				.andExpect(content().string(containsString("href=\"/real/README.md\" title=\"Open the file\"")))
+				.andExpect(content().string(containsString(
+						"<a href=\"/real/.git/diff/notes/new%20%C3%BC.md\" title=\"Show the changes\">notes/new ü.md</a>")))
+				.andExpect(content().string(containsString("href=\"/real/.git/diff/gone.md\"")))
 				.andExpect(content().string(not(containsString("href=\"/real/gone.md\""))))
 				.andExpect(content().string(containsString("untracked")))
 				.andExpect(content().string(containsString("deleted")))
@@ -109,7 +114,9 @@ class GitStatusPageTest {
 				.andExpect(content().string(containsString("README.md")))
 				// the frame links the repository's root (which Git access alone may enter, D4), never a file
 				.andExpect(content().string(not(containsString("href=\"/real/README.md"))))
-				.andExpect(content().string(not(containsString("href=\"/real/notes/"))));
+				.andExpect(content().string(not(containsString("href=\"/real/notes/"))))
+				// f22 D8: the changes themselves need Git access only
+				.andExpect(content().string(containsString("href=\"/real/.git/diff/README.md\"")));
 	}
 
 	@Test

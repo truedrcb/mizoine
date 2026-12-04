@@ -81,6 +81,14 @@ inside the lightbox, a slideshow, going on from one document to the next, pictur
 ### 4. Live check  ☐
 - A photo, a scanned letter (a picture document), a PDF of many pages; on the computer and on the phone (swipe,
   the size on a small screen and turned sideways).
+- *Fixed in use 2026-12-04 (the user's live check):* "buttons under the big picture are in a column over each
+  other". Cause: a toolbar is a size container (`container-type: inline-size`, f13 D118, so its labels follow its own
+  width), and a size container has no width from its content; centred in the lightbox's column
+  (`align-items: center`) it got none, so each button wrapped onto a line of its own. The gallery did not show it:
+  there the lightbox is not a full-window dialog. Now the bar takes the column's whole width (`align-self: stretch`),
+  its buttons centred in it; its labels still follow its width. Test:
+  `GalleryPageTest.theLightboxBarTakesTheWholeWidth` (the rule itself; the look is for the live check, f13 D123).
+  Still to check: the bar in a row, then the rest of this step.
 
 ## Decisions
 

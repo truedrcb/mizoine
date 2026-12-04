@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(|Mizoine – ${diff.path} changes|)}"></head>
+<body>
+	<header th:replace="~{fragments/frame :: frame}"></header>
+	<!-- f22 step 4: the changes of one file (D4), unified in one column (D7), or why they are not shown (D5) -->
+	<h1 class="diff-path" th:text="${diff.path}">notes/plan.md</h1>
+	<p th:text="${diff.compared.words()}">Staged: what the next commit takes, against the last commit.</p>
+	<p th:if="${diff.renamedFrom.isPresent()}" th:text="|Renamed from ${diff.renamedFrom.get()}.|">Renamed from old.md.</p>
+	<div class="toolbar few">
+		<a class="button" th:href="@{/{r}/.git/(r=${repository})}" title="Back to the Git page"><i class="fa-solid fa-code-branch" aria-hidden="true"></i><span class="label">Git</span></a>
+		<a th:if="${file != null}" class="button" th:href="${file}" title="Open the file"><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i><span class="label">Open the file</span></a>
+	</div>
+	<p th:if="${diff.notShown.isPresent()}" class="notice" role="status" th:text="${diff.notShown.get().message}">Binary file: not shown (12 KB → 15 KB).</p>
+	<table th:unless="${diff.hunks.isEmpty()}" class="diff"
+		aria-label="Lines removed (−) and added (+), with the line numbers before and after">
+		<tbody th:each="hunk : ${diff.hunks}">
+			<tr class="hunk"><td colspan="3" th:text="${hunk.header}">@@ -1,3 +1,3 @@</td></tr>
+			<tr th:each="line : ${hunk.lines}" th:class="${line.kind.name() == 'CONTEXT' ? null : #strings.toLowerCase(line.kind.name())}">
+				<td class="number" th:text="${line.oldNumber}">2</td><td class="number" th:text="${line.newNumber}"></td>
+				<td class="text"><span class="sign" th:text="${line.kind.name() == 'ADDED' ? '+' : (line.kind.name() == 'REMOVED' ? '−' : '')}">−</span><span th:text="${line.text}">buy milk</span></td>
+			</tr>
+		</tbody>
+	</table>
+</body>
+</html>

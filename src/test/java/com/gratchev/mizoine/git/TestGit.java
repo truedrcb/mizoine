@@ -49,6 +49,18 @@ public final class TestGit {
 		return output;
 	}
 
+	/** The diff Git writes for a file it does not track yet (with {@code --no-index}, which exits with 1). */
+	public String diff(final Path folder, final String file) throws IOException, InterruptedException {
+		final ProcessBuilder builder = new ProcessBuilder("git", "-C", folder.toString(), "diff", "--no-color", "--no-index",
+				"--", "/dev/null", file);
+		builder.environment().clear();
+		builder.environment().putAll(environment);
+		final Process process = builder.start();
+		final String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+		assertThat(process.waitFor()).isEqualTo(1);
+		return output;
+	}
+
 	/** A new repository with one committed file {@code README.md}. */
 	public Path repository(final Path folder) throws IOException, InterruptedException {
 		Files.createDirectories(folder);

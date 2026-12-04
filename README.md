@@ -323,7 +323,15 @@ the browser that loads and saves through the same file API.
 
 `/<name>/.git/` (the **Git** link on the repository's root page), for users with Git access (`.git` or `/` in
 the repository file): the branch, ahead / behind its upstream, and the changed files, staged and not staged, as
-`git status` shows them. File names link to their pages where you may read them.
+`git status` shows them. A file's name opens its changes; the icon beside it opens the file, where you may read it.
+Below, **Recent commits**: the last 10 of the branch (hash, subject, date, author), those not pushed yet marked.
+
+**The changes of a file** (`/<name>/.git/diff/<path>`, `?staged` for the staged side): the lines removed (−) and
+added (+), with three lines around each change and the line numbers before and after, as `git diff` shows them.
+Staged: against the last commit; not staged: against the staged state; a new file: all its lines; a file in conflict:
+the file with Git's markers against the last commit. Instead of the lines the page says why where they would not
+help: a binary file (with its sizes), more than 2 000 changed lines or 512 KB of diff, text that is not UTF-8, or no
+lines (only the mode changed, an empty file, no difference in the content). Only files among the changes have a diff.
 
 | Button | What runs |
 |---|---|
@@ -354,6 +362,8 @@ The same as JSON, for scripts (a JSON `POST` needs no CSRF token):
 
 ```sh
 curl -u alice -H 'Accept: application/json' http://127.0.0.1:12013/notes/.git/              # status
+curl -u alice http://127.0.0.1:12013/notes/.git/log?count=20                                # recent commits (1–100)
+curl -u alice -H 'Accept: application/json' 'http://127.0.0.1:12013/notes/.git/diff/plan.md?staged'  # a file's changes
 curl -u alice -H 'Content-Type: application/json' -d '{"all": true}' http://127.0.0.1:12013/notes/.git/stage
 curl -u alice -H 'Content-Type: application/json' -d '{"paths": ["plan.md"]}' http://127.0.0.1:12013/notes/.git/unstage
 curl -u alice -H 'Content-Type: application/json' -d '{"message": "Notes of today"}' http://127.0.0.1:12013/notes/.git/commit

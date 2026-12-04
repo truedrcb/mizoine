@@ -2,6 +2,7 @@ package com.gratchev.mizoine.git;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,6 +16,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.gratchev.mizoine.git.FileDiff.Line;
 import com.gratchev.mizoine.git.GitStatus.Change;
 import com.gratchev.mizoine.git.GitStatus.Kind;
 import com.gratchev.mizoine.git.GitStatus.Upstream;
@@ -159,6 +161,271 @@ class GitCommandsTest {
 		git.git(repository, "checkout", "-q", "--detach");
 
 		assertThat(commands.status(repository).orElseThrow().branch()).isEmpty();
+	}
+
+	// the recent commits (f22 step 1)
+
+	@Test
+	void theRecentCommitsNewestFirstAtMostTheCount() throws Exception {
+		final Path repository = git.repository(dir.resolve("repo"));
+		for (final String name : List.of("two", "three")) {
+			Files.writeString(repository.resolve(name + ".md"), name);
+			git.git(repository, "add", ".");
+			git.git(repository, "commit", "-q", "-m", "Add " + name);
+		}
+
+		assertThat(commands.log(repository, 2)).hasValueSatisfying(commits -> {
+			assertThat(commits).extracting(Commit::subject).containsExactly("Add three", "Add two");
+			assertThat(commits).extracting(Commit::author).containsOnly("Test");
+			assertThat(commits.getFirst().hash()).hasSize(40).startsWith(commits.getFirst().shortHash());
+		});
+		assertThat(commands.log(repository, 10).orElseThrow()).hasSize(3);
+	}
+
+	@Test
+	void noCommitsBeforeTheFirstAndNoneOutsideAWorkingTree() throws Exception {
+		final Path fresh = Files.createDirectories(dir.resolve("new"));
+		git.git(fresh, "init", "-q");
+
+		assertThat(commands.log(fresh, 10)).contains(List.of());
+		assertThat(commands.log(Files.createDirectories(dir.resolve("plain")), 10)).isEmpty();
+		assertThat(commands.log(Files.createDirectories(git.repository(dir.resolve("repo")).resolve("sub")), 10)).isEmpty();
+	}
+
+	@Test
+	void commitsNotInTheUpstreamAreNotPushed() throws Exception {
+		final Path remote = Files.createDirectories(dir.resolve("remote.git"));
+		git.git(remote, "init", "-q", "--bare");
+		final Path repository = git.repository(dir.resolve("repo"));
+		git.git(repository, "remote", "add", "origin", remote.toString());
+		git.git(repository, "push", "-q", "-u", "origin", "main");
+		Files.writeString(repository.resolve("mine.md"), "m");
+		git.git(repository, "add", ".");
+		git.git(repository, "commit", "-q", "-m", "mine");
+
+		assertThat(commands.log(repository, 10).orElseThrow()).extracting(Commit::subject, Commit::notPushed)
+				.containsExactly(tuple("mine", true), tuple("first", false));
+	}
+
+	@Test
+	void withoutAnUpstreamNothingIsMarked() throws Exception {
+		final Path repository = git.repository(dir.resolve("repo"));
+		git.git(repository, "checkout", "-q", "--detach");
+
+		assertThat(commands.log(repository, 10).orElseThrow()).extracting(Commit::notPushed).containsExactly(false);
+	}
+
+	// the diff of one changed file (f22 step 3)
+
+	private FileDiff diff(final Path repository, final String path, final boolean staged) {
+		return commands.diff(repository, DiffTarget.of(commands.status(repository).orElseThrow(), path, staged).orElseThrow());
+	}
+
+	private Path committed(final String file, final String content) throws Exception {
+		final Path repository = git.repository(dir.resolve("repo"));
+		Files.createDirectories(repository.resolve(file).getParent());
+		Files.writeString(repository.resolve(file), content);
+		git.git(repository, "add", ".");
+		git.git(repository, "commit", "-q", "-m", "file");
+		return repository;
+	}
+
+	@Test
+	void stagedAndNotStagedAtOnce() throws Exception {
+		final Path repository = committed("notes/plan.md", "a\nb\nc\n");
+		Files.writeString(repository.resolve("notes/plan.md"), "a\nB\nc\n");
+		git.git(repository, "add", ".");
+		Files.writeString(repository.resolve("notes/plan.md"), "a\nB\nC\n");
+
+		final FileDiff staged = diff(repository, "notes/plan.md", true);
+		final FileDiff notStaged = diff(repository, "notes/plan.md", false);
+
+		assertThat(staged.compared()).isEqualTo(FileDiff.Compared.STAGED);
+		assertThat(staged.notShown()).isEmpty();
+		assertThat(staged.hunks()).flatExtracting(FileDiff.Hunk::lines).containsExactly(Line.context(1, 1, "a"),
+				Line.removed(2, "b"), Line.added(2, "B"), Line.context(3, 3, "c"));
+		assertThat(notStaged.compared()).isEqualTo(FileDiff.Compared.NOT_STAGED);
+		assertThat(notStaged.hunks()).flatExtracting(FileDiff.Hunk::lines).containsExactly(Line.context(1, 1, "a"),
+				Line.context(2, 2, "B"), Line.removed(3, "c"), Line.added(3, "C"));
+	}
+
+	@Test
+	void aNewFileIsAllAddedAndADeletedOneAllRemoved() throws Exception {
+		final Path repository = committed("old.md", "x\ny\n");
+		Files.writeString(repository.resolve("new file ü.md"), "one\ntwo\n");
+		Files.delete(repository.resolve("old.md"));
+
+		final FileDiff created = diff(repository, "new file ü.md", false);
+		assertThat(created.compared()).isEqualTo(FileDiff.Compared.NEW);
+		assertThat(created.hunks()).flatExtracting(FileDiff.Hunk::lines).containsExactly(Line.added(1, "one"), Line.added(2, "two"));
+		assertThat(diff(repository, "old.md", false).hunks()).flatExtracting(FileDiff.Hunk::lines)
+				.containsExactly(Line.removed(1, "x"), Line.removed(2, "y"));
+	}
+
+	@Test
+	void aRenamedFileShowsItsOldNameAndItsChanges() throws Exception {
+		final Path repository = committed("old.md", "1\n2\n3\n4\n5\n6\n7\n8\n");
+		git.git(repository, "mv", "old.md", "new.md");
+		Files.writeString(repository.resolve("new.md"), "1\n2\n3\n4\n5\n6\n7\neight\n");
+		git.git(repository, "add", "new.md");
+
+		final FileDiff renamed = diff(repository, "new.md", true);
+
+		assertThat(renamed.renamedFrom()).contains("old.md");
+		assertThat(renamed.hunks()).flatExtracting(FileDiff.Hunk::lines).contains(Line.removed(8, "8"), Line.added(8, "eight"));
+	}
+
+	@Test
+	void stagedBeforeTheFirstCommit() throws Exception {
+		final Path repository = Files.createDirectories(dir.resolve("new"));
+		git.git(repository, "init", "-q");
+		Files.writeString(repository.resolve("first.md"), "hello\n");
+		git.git(repository, "add", ".");
+
+		assertThat(diff(repository, "first.md", true).hunks()).flatExtracting(FileDiff.Hunk::lines)
+				.containsExactly(Line.added(1, "hello"));
+	}
+
+	@Test
+	void aConflictIsTheFileAgainstTheLastCommit() throws Exception {
+		final Path repository = committed("plan.md", "base\n");
+		git.git(repository, "checkout", "-q", "-b", "other");
+		Files.writeString(repository.resolve("plan.md"), "theirs\n");
+		git.git(repository, "commit", "-q", "-am", "theirs");
+		git.git(repository, "checkout", "-q", "main");
+		Files.writeString(repository.resolve("plan.md"), "ours\n");
+		git.git(repository, "commit", "-q", "-am", "ours");
+		commands.run(repository, List.of("merge", "other"));
+
+		final FileDiff conflict = diff(repository, "plan.md", false);
+
+		assertThat(conflict.compared()).isEqualTo(FileDiff.Compared.CONFLICT);
+		assertThat(conflict.hunks()).flatExtracting(FileDiff.Hunk::lines)
+				.contains(Line.added(1, "<<<<<<< HEAD"), Line.added(4, "theirs"));
+	}
+
+	@Test
+	void aBinaryFileIsNotShownButItsSizes() throws Exception {
+		final Path repository = git.repository(dir.resolve("repo"));
+		Files.write(repository.resolve("photo.jpg"), new byte[] {1, 0, 2, 0, 3});
+		git.git(repository, "add", ".");
+		git.git(repository, "commit", "-q", "-m", "photo");
+		Files.write(repository.resolve("photo.jpg"), new byte[2000]);
+		Files.write(repository.resolve("new.bin"), new byte[] {0, 0, 0});
+
+		assertThat(diff(repository, "photo.jpg", false).notShown())
+				.contains(new FileDiff.NotShown(FileDiff.Reason.BINARY, "Binary file: not shown (5 B → 2 KB)."));
+		assertThat(diff(repository, "photo.jpg", false).hunks()).isEmpty();
+		assertThat(diff(repository, "new.bin", false).notShown().orElseThrow().message())
+				.isEqualTo("Binary file: not shown (new, 3 B).");
+		Files.delete(repository.resolve("photo.jpg"));
+		git.git(repository, "add", "photo.jpg");
+		assertThat(diff(repository, "photo.jpg", true).notShown().orElseThrow().message())
+				.isEqualTo("Binary file: not shown (deleted, 5 B).");
+	}
+
+	@Test
+	void tooManyChangedLinesAreNotShownButCounted() throws Exception {
+		final Path repository = committed("long.md", "x\n".repeat(1000));
+		Files.writeString(repository.resolve("long.md"), "y\n".repeat(1001));
+
+		assertThat(diff(repository, "long.md", false).notShown()).contains(new FileDiff.NotShown(FileDiff.Reason.TOO_LARGE,
+				"Too large to show here: 1001 lines added, 1000 removed."));
+	}
+
+	@Test
+	void twoThousandChangedLinesAreStillShown() throws Exception {
+		final Path repository = committed("long.md", "x\n".repeat(1000));
+		Files.writeString(repository.resolve("long.md"), "y\n".repeat(1000));
+
+		assertThat(diff(repository, "long.md", false).notShown()).isEmpty();
+	}
+
+	@Test
+	void aDiffOfMoreThanItsSizeLimitIsNotShown() throws Exception {
+		final Path repository = git.repository(dir.resolve("repo"));
+		Files.writeString(repository.resolve("wide.md"), ("w".repeat(100 * 1024) + "\n").repeat(6));
+
+		assertThat(diff(repository, "wide.md", false).notShown()).contains(new FileDiff.NotShown(FileDiff.Reason.TOO_LARGE,
+				"Too large to show here: 6 lines added, 0 removed."));
+	}
+
+	@Test
+	void aDiffOfExactlyItsSizeLimitIsShown() throws Exception {
+		final Path repository = git.repository(dir.resolve("repo"));
+		// a new file of one line: the diff is Git's header, then "+" and the line
+		Files.writeString(repository.resolve("wide.md"), "w\n");
+		final int overhead = git.diff(repository, "wide.md").getBytes(java.nio.charset.StandardCharsets.UTF_8).length - 1;
+		Files.writeString(repository.resolve("wide.md"), "w".repeat(GitDiffs.MOST_BYTES - overhead) + "\n");
+
+		assertThat(diff(repository, "wide.md", false).notShown()).isEmpty();
+		Files.writeString(repository.resolve("wide.md"), "w".repeat(GitDiffs.MOST_BYTES - overhead + 1) + "\n");
+		assertThat(diff(repository, "wide.md", false).notShown().orElseThrow().reason()).isEqualTo(FileDiff.Reason.TOO_LARGE);
+	}
+
+	@Test
+	void aFileGoneSinceTheStatusIsAnErrorOfGit() throws Exception {
+		final Path repository = git.repository(dir.resolve("repo"));
+		Files.writeString(repository.resolve("brief.md"), "x\n");
+		final DiffTarget target = DiffTarget.of(commands.status(repository).orElseThrow(), "brief.md", false).orElseThrow();
+		Files.delete(repository.resolve("brief.md"));
+
+		assertThatThrownBy(() -> commands.diff(repository, target)).isInstanceOf(GitException.class);
+	}
+
+	@Test
+	void aBinaryFileInConflict() throws Exception {
+		final Path repository = git.repository(dir.resolve("repo"));
+		Files.write(repository.resolve("photo.jpg"), new byte[] {0, 1});
+		git.git(repository, "add", ".");
+		git.git(repository, "commit", "-q", "-m", "photo");
+		git.git(repository, "checkout", "-q", "-b", "other");
+		Files.write(repository.resolve("photo.jpg"), new byte[] {0, 2, 2});
+		git.git(repository, "commit", "-q", "-am", "theirs");
+		git.git(repository, "checkout", "-q", "main");
+		Files.write(repository.resolve("photo.jpg"), new byte[] {0, 3, 3, 3});
+		git.git(repository, "commit", "-q", "-am", "ours");
+		commands.run(repository, List.of("merge", "other"));
+
+		// Git keeps this side's version of a binary file: no difference to the last commit
+		assertThat(diff(repository, "photo.jpg", false).notShown())
+				.contains(new FileDiff.NotShown(FileDiff.Reason.NO_LINES, "No difference in the content."));
+		Files.write(repository.resolve("photo.jpg"), new byte[] {0, 2, 2});
+		assertThat(diff(repository, "photo.jpg", false).notShown().orElseThrow().message())
+				.isEqualTo("Binary file: not shown (4 B → 3 B).");
+	}
+
+	@Test
+	void textNotInUtf8IsNotShown() throws Exception {
+		final Path repository = git.repository(dir.resolve("repo"));
+		Files.write(repository.resolve("latin1.txt"), "Gr\u00fc\u00dfe\n".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+
+		assertThat(diff(repository, "latin1.txt", false).notShown())
+				.contains(new FileDiff.NotShown(FileDiff.Reason.NOT_UTF8, "Not UTF-8 text: not shown."));
+	}
+
+	@Test
+	void onlyTheModeOrAnEmptyFileHasNoLines() throws Exception {
+		final Path repository = committed("run.sh", "echo hi\n");
+		git.git(repository, "update-index", "--chmod=+x", "run.sh");
+		Files.writeString(repository.resolve("empty.md"), "");
+
+		assertThat(diff(repository, "run.sh", true).notShown())
+				.contains(new FileDiff.NotShown(FileDiff.Reason.NO_LINES, "Only the file's mode changed."));
+		assertThat(diff(repository, "empty.md", false).notShown())
+				.contains(new FileDiff.NotShown(FileDiff.Reason.NO_LINES, "No lines to show: the file is empty."));
+	}
+
+	@Test
+	void onlyAChangedFileOnTheSideAskedForHasADiff() throws Exception {
+		final Path repository = committed("plan.md", "a\n");
+		Files.writeString(repository.resolve("plan.md"), "b\n");
+		final GitStatus status = commands.status(repository).orElseThrow();
+
+		assertThat(DiffTarget.of(status, "plan.md", false)).isPresent();
+		assertThat(DiffTarget.of(status, "plan.md", true)).isEmpty();
+		assertThat(DiffTarget.of(status, "README.md", false)).isEmpty();
+		assertThat(DiffTarget.of(status, "nowhere.md", false)).isEmpty();
 	}
 
 	// running git safely (T4)

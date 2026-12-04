@@ -2,6 +2,7 @@ package com.gratchev.mizoine.git;
 
 import java.nio.file.Path;
 import java.security.Principal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -30,6 +31,7 @@ import com.gratchev.mizoine.users.KnownUsers;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -51,6 +53,10 @@ class GitController {
 	private static final String TIMEOUT = "The remote did not answer within the time limit; Git was ended";
 	private static final String REFUSED = "Not done: not a Git repository, a file not among the changes, nothing to do, "
 			+ "or Git refused; the message says why";
+
+	/** f22 D1: the commits on the Git page; API clients may ask for up to {@link #MOST_COMMITS}. */
+	private static final int RECENT = 10;
+	private static final int MOST_COMMITS = 100;
 
 	private static final String OUTCOME = "outcome";
 	private static final String SELECTION = "Either 'paths' (one or more, as the status names them) or 'all': true";
@@ -85,9 +91,12 @@ class GitController {
 	String page(@PathVariable(REPOSITORY) @Parameter(description = "Repository name") final String repository,
 			final Principal principal, final Model model) {
 		final String user = principal.getName();
-		final Optional<GitStatus> status = git.status(files.gitRoot(user, repository));
+		final Path root = files.gitRoot(user, repository);
+		final Optional<GitStatus> status = git.status(root);
 		model.addAttribute(REPOSITORY, repository);
-		model.addAttribute("git", status.map(found -> GitStatusView.of(found, files.fileLinks(user, repository))).orElse(null));
+		model.addAttribute("git", status.map(found -> GitStatusView.of(found, files.fileLinks(user, repository),
+				(path, staged) -> diffUrl(repository, path, staged))).orElse(null));
+		model.addAttribute("commits", status.isPresent() ? git.log(root, RECENT).orElse(List.of()) : List.of());
 		return "git";
 	}
 
@@ -97,6 +106,89 @@ class GitController {
 	GitStatus status(@PathVariable(REPOSITORY) final String repository, final Principal principal) {
 		return git.status(files.gitRoot(principal.getName(), repository))
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, NOT_A_REPOSITORY));
+	}
+
+	// no "produces": JSON is its only form, also for a client without an Accept header
+	@GetMapping("/{repository}/.git/log")
+	@Operation(operationId = "gitLog", summary = "Recent commits of a repository",
+			description = "The last commits of the current branch, newest first: hash, author, date and subject; "
+					+ "those the upstream branch does not have yet are marked as not pushed. The Git page shows the last "
+					+ RECENT + ". Only for users with Git access: grant '.git' or '/' in the repository file. Before the "
+					+ "first commit the list is empty.")
+	@ApiResponse(responseCode = "200", description = "The commits, newest first", content = @Content(
+			mediaType = MediaType.APPLICATION_JSON_VALUE, array = @ArraySchema(schema = @Schema(implementation = Commit.class))))
+	@ApiResponse(responseCode = "400", description = "A count outside 1 to " + MOST_COMMITS, content = @Content)
+	@ApiResponse(responseCode = "401", description = ApiTexts.NOT_LOGGED_IN, content = @Content)
+	@ApiResponse(responseCode = "404", description = NOT_FOUND, content = @Content)
+	@ApiResponse(responseCode = "409", description = NOT_A_REPOSITORY, content = @Content)
+	@ApiResponse(responseCode = "500", description = PROBLEM, content = @Content)
+	ResponseEntity<List<Commit>> log(@PathVariable(REPOSITORY) @Parameter(description = "Repository name") final String repository,
+			@RequestParam(name = "count", defaultValue = "" + RECENT)
+			@Parameter(description = "How many, 1 to " + MOST_COMMITS) final int count,
+			final Principal principal) {
+		final Path root = files.gitRoot(principal.getName(), repository);
+		if (count < 1 || count > MOST_COMMITS) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "count: 1 to " + MOST_COMMITS);
+		}
+		final List<Commit> commits = git.log(root, count)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, NOT_A_REPOSITORY));
+		return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(commits);
+	}
+
+	@GetMapping(value = "/{repository}/.git/diff/{*path}", produces = MediaType.TEXT_HTML_VALUE)
+	@Operation(operationId = "gitDiff", summary = "The changes of one changed file",
+			description = "What changed in one file of the Git status: the lines removed and added, with a few lines "
+					+ "around each change and the line numbers before and after; an HTML page (default) or JSON when "
+					+ "asked for. With 'staged' the staged changes (against the last commit), else those not staged yet "
+					+ "(against the staged state); a new file shows all its lines as added, a file in conflict the file "
+					+ "with Git's conflict markers against the last commit. Where the lines are not shown, it says why: "
+					+ "a binary file (with its sizes), too large (over " + GitDiffs.MOST_LINES + " changed lines or "
+					+ GitDiffs.MOST_BYTES / 1024 + " KB), not UTF-8 text, or no lines (only the mode changed, an empty "
+					+ "file, no difference in the content). Only for users with Git access, as the status; only for a file among the changes.")
+	@ApiResponse(responseCode = "200", description = "The changes, as a page or as JSON", content = {
+			@Content(mediaType = MediaType.TEXT_HTML_VALUE),
+			@Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = FileDiff.class))})
+	@ApiResponse(responseCode = "302", description = ApiTexts.LOGIN_REDIRECT, content = @Content)
+	@ApiResponse(responseCode = "401", description = ApiTexts.NOT_LOGGED_IN, content = @Content)
+	@ApiResponse(responseCode = "404", description = NOT_FOUND + "; or the file is not among the changes on that side",
+			content = @Content)
+	@ApiResponse(responseCode = "409", description = NOT_A_REPOSITORY, content = @Content)
+	@ApiResponse(responseCode = "500", description = PROBLEM, content = @Content)
+	String diffPage(@PathVariable(REPOSITORY) @Parameter(description = "Repository name") final String repository,
+			@PathVariable("path") @Parameter(description = "The changed file, from the repository root") final String path,
+			@RequestParam(name = "staged", required = false)
+			@Parameter(description = "Present for the staged changes; absent for those not staged yet") final String staged,
+			final Principal principal, final Model model) {
+		final String user = principal.getName();
+		final FileDiff diff = diff(user, repository, path, staged != null);
+		model.addAttribute(REPOSITORY, repository);
+		model.addAttribute("diff", diff);
+		model.addAttribute("file", files.fileLinks(user, repository).apply(diff.path()).orElse(null));
+		return "git-diff";
+	}
+
+	@GetMapping(value = "/{repository}/.git/diff/{*path}", produces = MediaType.APPLICATION_JSON_VALUE)
+	@Hidden // documented together with the HTML variant on diffPage(...)
+	@ResponseBody
+	FileDiff diffJson(@PathVariable(REPOSITORY) final String repository, @PathVariable("path") final String path,
+			@RequestParam(name = "staged", required = false) final String staged, final Principal principal) {
+		return diff(principal.getName(), repository, path, staged != null);
+	}
+
+	/** f22 D4, D8: Git access, a Git working tree, and the file among the changes on that side. */
+	private FileDiff diff(final String user, final String repository, final String path, final boolean staged) {
+		final Path root = files.gitRoot(user, repository);
+		final GitStatus status = git.status(root)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, NOT_A_REPOSITORY));
+		return DiffTarget.of(status, String.join("/", RepositoryFiles.segments(path)), staged)
+				.map(target -> git.diff(root, target))
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Not among the changes"));
+	}
+
+	private static String diffUrl(final String repository, final String path, final boolean staged) {
+		final List<String> segments = new ArrayList<>(List.of(".git", "diff"));
+		segments.addAll(RepositoryFiles.segments(path));
+		return RepositoryFiles.url(repository, segments, false) + (staged ? "?staged" : "");
 	}
 
 	// the actions (steps 46–48): JSON for API clients, the page's forms for the browser

@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
@@ -95,6 +96,32 @@ public class GitCommands {
 				: Optional.empty();
 	}
 
+	/**
+	 * f22 step 1: the last commits of the current branch, newest first; those the upstream does not have yet are
+	 * marked (D2).
+	 *
+	 * @return empty if the folder is no Git repository (or only a subfolder of one); no commits before the first
+	 */
+	public Optional<List<Commit>> log(final Path root, final int count) {
+		if (!isTopOfWorkingTree(root)) {
+			return Optional.empty();
+		}
+		final Result result = run(root, List.of("log", "-n", Integer.toString(count), "-z", "--format=" + GitLogParser.FORMAT));
+		// without a commit yet, Git exits with an error
+		return Optional.of(result.exitCode() == 0 ? GitLogParser.parse(result.output(), notPushed(root)) : List.of());
+	}
+
+	/** D2: none without an upstream (or with one that is gone): then Git refuses and nothing is marked. */
+	private Set<String> notPushed(final Path root) {
+		final Result result = run(root, List.of("rev-list", "@{upstream}..HEAD"));
+		return result.exitCode() == 0 ? Set.copyOf(result.output().lines().toList()) : Set.of();
+	}
+
+	/** f22 step 3: the diff of one changed file (D4), or why it is not shown (D5). */
+	FileDiff diff(final Path root, final DiffTarget target) {
+		return new GitDiffs(this, root).of(target);
+	}
+
 	private boolean isTopOfWorkingTree(final Path root) {
 		final Result result = run(root, List.of("rev-parse", "--show-toplevel"));
 		if (result.exitCode() != 0) {
@@ -118,19 +145,29 @@ public class GitCommands {
 	 * @throws GitException if Git cannot be started, or gives more output than the limit
 	 */
 	Result run(final Path root, final List<String> arguments) {
+		final Output output = output(root, arguments);
+		return new Result(output.exitCode(), new String(output.bytes(), StandardCharsets.UTF_8), output.errors());
+	}
+
+	/** What Git did, its output as it came (f22: a diff is checked for UTF-8 before it is read as text). */
+	record Output(int exitCode, byte[] bytes, String errors) {
+	}
+
+	/** As {@link #run}, the output as bytes. */
+	Output output(final Path root, final List<String> arguments) {
 		final Process process = start(root, arguments);
 		final long deadline = System.nanoTime() + timeout.toNanos();
 		try {
 			// nothing to answer: whatever Git or SSH would ask is not asked
 			process.getOutputStream().close();
-			final Future<String> output = read(process.getInputStream(), process);
-			final Future<String> errors = read(process.getErrorStream(), process);
-			final String text = output.get(remaining(deadline), TimeUnit.NANOSECONDS);
-			final String messages = errors.get(remaining(deadline), TimeUnit.NANOSECONDS);
+			final Future<byte[]> output = read(process.getInputStream(), process);
+			final Future<byte[]> errors = read(process.getErrorStream(), process);
+			final byte[] bytes = output.get(remaining(deadline), TimeUnit.NANOSECONDS);
+			final byte[] messages = errors.get(remaining(deadline), TimeUnit.NANOSECONDS);
 			if (!process.waitFor(remaining(deadline), TimeUnit.NANOSECONDS)) {
 				throw new TimeoutException();
 			}
-			return new Result(process.exitValue(), text, messages);
+			return new Output(process.exitValue(), bytes, new String(messages, StandardCharsets.UTF_8));
 		} catch (final TimeoutException e) {
 			end(process);
 			throw new GitTimeoutException("Git did not finish within " + timeout.toSeconds() + " s: " + String.join(" ", arguments));
@@ -161,15 +198,15 @@ public class GitCommands {
 	}
 
 	/** One stream of Git, read in its own thread so that neither can block Git; past the limit, Git is ended. */
-	private Future<String> read(final InputStream stream, final Process process) {
-		final FutureTask<String> task = new FutureTask<>(() -> {
+	private Future<byte[]> read(final InputStream stream, final Process process) {
+		final FutureTask<byte[]> task = new FutureTask<>(() -> {
 			try (stream) {
 				final byte[] bytes = stream.readNBytes(maxOutput + 1);
 				if (bytes.length > maxOutput) {
 					end(process);
 					throw new GitException("Git gave more output than " + maxOutput + " bytes");
 				}
-				return new String(bytes, StandardCharsets.UTF_8);
+				return bytes;
 			}
 		});
 		Thread.ofVirtual().start(task);

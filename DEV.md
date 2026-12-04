@@ -1,10 +1,10 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-04): 1548 Java and 222 JavaScript tests green. Done: f00–f03, f05–f18, f20, f21, except
+**Status** (updated: 2026-12-04): 1601 Java and 222 JavaScript tests green. Done: f00–f03, f05–f18, f20–f22, except
 the live checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03; f17, unpacking mails, f18,
 pasting HTML as Markdown, and f20, the mail page, on 2026-12-04; f21, a page shown large from its preview, waits for
-its live check). Planned: f19 (paste files into the editor; decided), f22 (recent
-commits and diffs on the Git page; decided). Postponed: f04, stable URLs.
+its live check; f22, recent commits and diffs on the Git page, live-checked 2026-12-04). Planned: f19 (paste files
+into the editor; decided). Postponed: f04, stable URLs. Release 1.0.0.delta prepared 2026-12-04 (CHANGELOG).
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -42,7 +42,7 @@ How the plan is kept (one file per feature, naming steps and decisions, Done not
 | [f19](docs/dev/f19-paste-files.md) | Paste pictures and files into the editor | f19 1–3 | f19 D1–D5 | planned |
 | [f20](docs/dev/f20-mail-page.md) | A page of its own for the mail import | f20 1–3 | f20 D1–D3 | done |
 | [f21](docs/dev/f21-lightbox.md) | A page shown large from its preview | f21 1–4 | f21 D1–D5 | done, live check open |
-| [f22](docs/dev/f22-git-history-diff.md) | Recent commits and the diff of a changed file on the Git page | f22 1–5 | f22 D1–D8 | planned |
+| [f22](docs/dev/f22-git-history-diff.md) | Recent commits and the diff of a changed file on the Git page | f22 1–5 | f22 D1–D8 | done |
 
 Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-decisions.md).
 
@@ -82,7 +82,8 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
 | Agent | A user in `users.yaml` with grants to a few folders, used by an AI (BACKLOG §7). |
 | Move | A file or folder to a new path in the same repository, in one atomic step; never overwrites (D29–D31). |
 | Git access | The grant `.git` (or `/`): the Git page and API of a repository, for the whole repository (D33). Never the `.git` folder as files. |
-| Git page | `/{repository}/.git/`: status, stage / unstage, commit, pull, push (steps 43–48). |
+| Git page | `/{repository}/.git/`: status, stage / unstage, commit, pull, push (steps 43–48); the recent commits (f22). |
+| Diff | The changes of one changed file, `/{repository}/.git/diff/{path}` (`?staged`): staged, not staged, new or in conflict; its lines, or why they are not shown (binary, too large, not UTF-8, no lines) (f22). |
 | Git action | Stage, unstage, commit, pull or push from the Git page or its JSON API (`GitActions`): starts from the status, so it names only files of the status; done, or refused with the reason. |
 | Short ID | 5 characters `0-9a-z` at the start of a file or folder name, followed by the end, `.`, a space, `-` or `_` (steps 49–54, D39–D41). |
 | Permalink | `/{repository}/.id/{id}`: leads to the object with this short ID, wherever it is now (step 50). |

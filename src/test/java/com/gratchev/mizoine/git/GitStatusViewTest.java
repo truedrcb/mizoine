@@ -17,9 +17,10 @@ import com.gratchev.mizoine.git.GitStatusView.Line;
 class GitStatusViewTest {
 
 	private static final Function<String, Optional<String>> NO_LINKS = path -> Optional.empty();
+	private static final GitStatusView.DiffLinks DIFFS = (path, staged) -> "/diff/" + path + (staged ? "?staged" : "");
 
 	private static GitStatusView view(final Optional<String> branch, final Optional<Upstream> upstream) {
-		return GitStatusView.of(new GitStatus(branch, true, upstream, List.of()), NO_LINKS);
+		return GitStatusView.of(new GitStatus(branch, true, upstream, List.of()), NO_LINKS, DIFFS);
 	}
 
 	@Test
@@ -47,14 +48,14 @@ class GitStatusViewTest {
 				new Change("copy.md", Optional.of("orig.md"), Kind.COPIED, Kind.MODIFIED),
 				new Change("c.md", Optional.empty(), Kind.CONFLICT, Kind.CONFLICT)));
 
-		final GitStatusView view = GitStatusView.of(status, path -> Optional.of("/repo/" + path));
+		final GitStatusView view = GitStatusView.of(status, path -> Optional.of("/repo/" + path), DIFFS);
 
-		assertThat(view.staged()).containsExactly(new Line("renamed", "new name.md", "old.md", "/repo/new name.md"),
-				new Line("copied", "copy.md", "orig.md", "/repo/copy.md"));
+		assertThat(view.staged()).containsExactly(new Line("renamed", "new name.md", "old.md", "/repo/new name.md", "/diff/new name.md?staged"),
+				new Line("copied", "copy.md", "orig.md", "/repo/copy.md", "/diff/copy.md?staged"));
 		// changed again after the rename or copy was staged: the old name belongs to the staged line only
-		assertThat(view.unstaged()).containsExactly(new Line("type changed", "new name.md", null, "/repo/new name.md"),
-				new Line("modified", "copy.md", null, "/repo/copy.md"));
-		assertThat(view.conflicts()).containsExactly(new Line("conflict", "c.md", null, "/repo/c.md"));
+		assertThat(view.unstaged()).containsExactly(new Line("type changed", "new name.md", null, "/repo/new name.md", "/diff/new name.md"),
+				new Line("modified", "copy.md", null, "/repo/copy.md", "/diff/copy.md"));
+		assertThat(view.conflicts()).containsExactly(new Line("conflict", "c.md", null, "/repo/c.md", "/diff/c.md"));
 		assertThat(view.clean()).isFalse();
 		assertThat(view.hasCommits()).isTrue();
 	}
@@ -64,9 +65,9 @@ class GitStatusViewTest {
 		final GitStatus status = new GitStatus(Optional.of("main"), false, Optional.empty(),
 				List.of(new Change("a.md", Optional.empty(), Kind.UNCHANGED, Kind.UNTRACKED)));
 
-		final GitStatusView view = GitStatusView.of(status, NO_LINKS);
+		final GitStatusView view = GitStatusView.of(status, NO_LINKS, DIFFS);
 
-		assertThat(view.unstaged()).containsExactly(new Line("untracked", "a.md", null, null));
+		assertThat(view.unstaged()).containsExactly(new Line("untracked", "a.md", null, null, "/diff/a.md"));
 		assertThat(view.hasCommits()).isFalse();
 	}
 }

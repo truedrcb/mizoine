@@ -82,9 +82,27 @@ class GalleryPageTest {
 
 	/** f21: a page shown large, with its bar: previous, where, next, Open the file, close. */
 	@Test
+	void theGalleryShowsCommitsAndTheChangesOfAFile() throws Exception {
+		assertThat(gallery()).contains("<ul class=\"commits\">", "not pushed", "<table class=\"diff\"",
+				"<tr class=\"added\">", "<tr class=\"removed\">", "<span class=\"sign\">−</span>", "Binary file: not shown");
+	}
+
+	@Test
 	void theGalleryShowsTheLightbox() throws Exception {
 		assertThat(gallery()).contains("<div class=\"lightbox\">", "Page 2 of 3", "Open the file", "fa-chevron-left",
 				"fa-chevron-right", "fa-xmark");
+	}
+
+	/**
+	 * f21 step 4 (found in the live check): a toolbar is a size container, so it has no width of its own; centred in
+	 * the lightbox's column it got none, and its buttons stood in a column. It takes the whole width instead.
+	 */
+	@Test
+	void theLightboxBarTakesTheWholeWidth() throws Exception {
+		final String css = css();
+		final int bar = css.indexOf(".lightbox .toolbar {");
+
+		assertThat(css.substring(bar, css.indexOf('}', bar))).contains("align-self: stretch");
 	}
 
 	/** f16 (D2, f13 D130): the drop field only for a computer, as "Upload from phone"; shown in the gallery. */
