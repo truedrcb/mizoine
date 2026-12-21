@@ -63,4 +63,33 @@ class FileVersionTest {
 		assertThat(version.isNamedBy("\"other\"")).isFalse();
 		assertThat(version.isNamedBy("W/\"other\"")).isFalse();
 	}
+
+	/**
+	 * f02 step 42, reported 2026-12-21: agents pass the version back without its quotes (MCP gives it so), and a
+	 * client may send a bare value in {@code If-Match} too: one rule names the version in every form.
+	 */
+	@Test
+	void theVersionIsNamedWithOrWithoutQuotes() throws IOException {
+		final FileVersion version = FileVersion.of(Files.writeString(dir.resolve("a.md"), "x")).orElseThrow();
+
+		assertThat(version.value()).doesNotContain("\"").matches("[0-9a-f]+-[0-9a-f]+");
+		assertThat(version.etag()).isEqualTo("\"" + version.value() + "\"");
+		assertThat(version.isNamedBy(version.value())).isTrue();
+		assertThat(version.isNamedBy("W/" + version.value())).isTrue();
+		assertThat(version.isNamedBy(" " + version.etag() + " ")).isTrue();
+		assertThat(version.isNamedBy("other")).isFalse();
+		assertThat(version.isNamedBy("\"" + version.value())).isFalse();
+		assertThat(version.isNamedBy("")).isFalse();
+	}
+
+	@Test
+	void theValueOfATagInAnyForm() {
+		assertThat(FileVersion.value("\"1-2\"")).isEqualTo("1-2");
+		assertThat(FileVersion.value("W/\"1-2\"")).isEqualTo("1-2");
+		assertThat(FileVersion.value("1-2")).isEqualTo("1-2");
+		assertThat(FileVersion.value("W/1-2")).isEqualTo("1-2");
+		assertThat(FileVersion.value("\"1-2")).isEqualTo("\"1-2");
+		assertThat(FileVersion.value("\"")).isEqualTo("\"");
+		assertThat(FileVersion.value("\"\"")).isEmpty();
+	}
 }

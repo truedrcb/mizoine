@@ -27,17 +27,38 @@ public record FileVersion(long size, FileTime modified) {
 		}
 	}
 
-	/** Strong HTTP ETag. */
+	/**
+	 * The version as agents see and pass it (MCP, f02 step 42): size and modification time in hex, without the
+	 * quotes of the HTTP tag.
+	 */
+	public String value() {
+		return Long.toHexString(size) + "-" + Long.toHexString(modified.to(TimeUnit.NANOSECONDS));
+	}
+
+	/** Strong HTTP ETag: the value in quotes. */
 	public String etag() {
-		return "\"" + Long.toHexString(size) + "-" + Long.toHexString(modified.to(TimeUnit.NANOSECONDS)) + "\"";
+		return "\"" + value() + "\"";
 	}
 
 	/**
-	 * Whether an {@code If-Match} names this version. Compares the tag values, so a weak tag counts too:
-	 * compressing proxies and CDNs (Cloudflare, nginx with gzip) turn the strong ETag into {@code W/"…"} on the way
-	 * to the client, which sends it back like that.
+	 * Whether an {@code If-Match} or an agent's {@code if_match} names this version: in any form {@link #value(String)}
+	 * reads. A weak tag counts too: compressing proxies and CDNs (Cloudflare, nginx with gzip) turn the strong ETag
+	 * into {@code W/"…"} on the way to the client, which sends it back like that.
 	 */
-	public boolean isNamedBy(final String ifMatch) {
-		return (ifMatch.startsWith("W/") ? ifMatch.substring(2) : ifMatch).equals(etag());
+	public boolean isNamedBy(final String tag) {
+		return value(tag).equals(value());
+	}
+
+	/**
+	 * The value a tag names, the one rule for every form a client sends (f02 step 42, reported 2026-12-21): spaces
+	 * around it, a {@code W/} before it and its quotes removed; a tag with one quote only stays as it is, and names no
+	 * version.
+	 */
+	public static String value(final String tag) {
+		final String trimmed = tag.strip();
+		final String strong = trimmed.startsWith("W/") ? trimmed.substring(2) : trimmed;
+		return strong.length() >= 2 && strong.startsWith("\"") && strong.endsWith("\"")
+				? strong.substring(1, strong.length() - 1)
+				: strong;
 	}
 }

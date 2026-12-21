@@ -186,6 +186,23 @@ class FileWriteTest {
 		assertThat(Files.readString(REPOSITORIES.path("tree/public/shared.md"))).isEqualTo("v2");
 	}
 
+	/** f02 step 42 (reported 2026-12-21): a client that sends the version without its quotes is understood too. */
+	@Test
+	void ifMatchWithoutQuotesIsTheSameVersion() throws Exception {
+		Files.writeString(REPOSITORIES.path("tree/public/bare.md"), "v1");
+		final String etag = etag("/tree/public/bare.md");
+		final String bare = etag.substring(1, etag.length() - 1);
+
+		final String next = mockMvc.perform(write("/tree/public/bare.md", ARTEM, "v2").header(HttpHeaders.IF_MATCH, bare))
+				.andExpect(status().isNoContent())
+				.andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+		assertThat(next).startsWith("\"").endsWith("\"");
+		mockMvc.perform(write("/tree/public/bare.md", ARTEM, "lost").header(HttpHeaders.IF_MATCH, bare))
+				.andExpect(status().isPreconditionFailed());
+		mockMvc.perform(write("/tree/public/bare.md", ARTEM, "v3").header(HttpHeaders.IF_MATCH, next))
+				.andExpect(status().isNoContent());
+	}
+
 	@Test
 	void ifNoneMatchStarCreatesOnly() throws Exception {
 		mockMvc.perform(write("/tree/public/once.md", ARTEM, "first").header(HttpHeaders.IF_NONE_MATCH, "*"))

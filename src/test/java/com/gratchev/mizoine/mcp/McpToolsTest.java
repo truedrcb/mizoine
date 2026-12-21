@@ -93,7 +93,7 @@ class McpToolsTest {
 	@Test
 	void setTagsAndSeeThemInTheListing() throws IOException {
 		assertThat(setTags("inbox/", List.of("project", "status:open"))).startsWith(
-				"Tags of tree/inbox/: project, status:open (version \"");
+				"Tags of tree/inbox/: project, status:open (version ").doesNotContain("\"");
 		assertThat(Files.readString(base.resolve("tree/inbox/.tags"))).isEqualTo("project\nstatus:open\n");
 
 		assertThat(call("list_folder", "inbox/")).contains("\"tags\":[\"project\",\"status:open\"]");
@@ -118,8 +118,9 @@ class McpToolsTest {
 
 	@Test
 	void writeCreatesAndReplacesAndNamesTheVersion() throws IOException {
-		assertThat(write("inbox/new.md", "a")).startsWith("Created tree/inbox/new.md, version \"");
-		assertThat(write("inbox/note.md", "new")).startsWith("Replaced tree/inbox/note.md, version \"");
+		assertThat(write("inbox/new.md", "a")).startsWith("Created tree/inbox/new.md, version ").doesNotContain("\"");
+		assertThat(write("inbox/note.md", "new")).startsWith("Replaced tree/inbox/note.md, version ")
+				.doesNotContain("\"");
 		assertThat(Files.readString(base.resolve("tree/inbox/note.md"), StandardCharsets.UTF_8)).isEqualTo("new");
 	}
 
@@ -336,7 +337,38 @@ class McpToolsTest {
 
 		assertThat(TestMcp.text(read)).isEqualTo("old");
 		assertThat(((Map<?, ?>) read.structuredContent()).get("text")).isEqualTo("old");
-		assertThat(version(read)).startsWith("\"");
+		assertThat(version(read)).matches("[0-9a-f]+-[0-9a-f]+");
+	}
+
+	/**
+	 * f02 step 42, reported 2026-12-21: the version a write answers with is the one the next write passes, as the
+	 * agent reads it in the answer, again and again; the quoted form of before still fits too.
+	 */
+	@Test
+	void theVersionFromAWriteProtectsTheNextWrite() throws IOException {
+		String answer = write("inbox/note.md", "first");
+		for (int i = 0; i < 3; i++) {
+			final String version = answer.substring(answer.lastIndexOf("version ") + "version ".length());
+			answer = TestMcp.text(call("write_file", Map.of("repository", "tree", "path", "inbox/note.md",
+					"content", "edit " + i, "if_match", version)));
+			assertThat(answer).startsWith("Replaced tree/inbox/note.md, version ");
+		}
+		final String version = answer.substring(answer.lastIndexOf("version ") + "version ".length());
+		assertThat(TestMcp.text(call("write_file", Map.of("repository", "tree", "path", "inbox/note.md",
+				"content", "quoted", "if_match", "\"" + version + "\"")))).startsWith("Replaced");
+
+		Files.writeString(base.resolve("tree/inbox/note.md"), "theirs, longer");
+		assertThat(TestMcp.text(call("write_file", Map.of("repository", "tree", "path", "inbox/note.md",
+				"content", "lost", "if_match", version)))).startsWith("error: Not written: tree/inbox/note.md was changed");
+	}
+
+	@Test
+	void theVersionOfTagsProtectsTheNextChange() {
+		final String answer = setTags("inbox/", List.of("project"));
+		final String version = answer.substring(answer.lastIndexOf("version ") + "version ".length(), answer.length() - 1);
+
+		assertThat(TestMcp.text(call("set_tags", Map.of("repository", "tree", "path", "inbox/", "tags",
+				List.of("project", "done"), "if_match", version)))).startsWith("Tags of tree/inbox/: project, done");
 	}
 
 	@Test

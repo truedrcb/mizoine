@@ -2,6 +2,19 @@
 
 What changed in each release of Mizoine, newest first. Details of each feature are in the [README](README.md).
 
+## Unreleased
+
+### Fixed
+
+- **Agents' versions without quotes:** an agent that passed back the version of its last `read_file` or
+  `write_file` without the quotes was refused ("was changed since that version"), though nothing had changed. MCP
+  now gives the version without quotes, and `if_match` and HTTP `If-Match` take it with or without them.
+
+### Changed
+
+- **Libraries updated:** Spring Boot 4.2.1, Lucene 10.6.1, the MCP SDK 2.2.1, the editor (CodeMirror) and its
+  languages, and the icons (Font Awesome 7.3.1).
+
 ## 1.0.0.delta (2026-12-04)
 
 Mail now comes into the knowledge base, and pictures and PDFs show what they hold. The Git page shows the recent

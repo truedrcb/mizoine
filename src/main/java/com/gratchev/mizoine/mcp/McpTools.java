@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
+import com.gratchev.mizoine.files.FileVersion;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 import com.gratchev.mizoine.repositories.RepositoryFiles.FileContent;
 import com.gratchev.mizoine.repositories.RepositoryWriter.DeleteResult;
@@ -131,7 +132,7 @@ final class McpTools {
 				Tags.of(texts(arguments, TAGS)), version(arguments))) {
 			case RepositoryFiles.FolderTags written -> ok("Tags of " + where + ": " + (written.tags().isEmpty()
 					? "none" : String.join(", ", written.tags().texts())
-							+ written.version().map(version -> " (version " + version + ")").orElse("")));
+							+ written.version().map(version -> " (version " + FileVersion.value(version) + ")").orElse("")));
 			case RepositoryFiles.TagsResult.PreconditionFailed failed -> error("Not changed: the tags of " + where
 					+ " were changed since that version. Read them again first (list_folder).");
 		};
@@ -171,20 +172,20 @@ final class McpTools {
 				MAX_BINARY_BYTES)) {
 			case FileContent.Text file -> CallToolResult.builder()
 					.addTextContent(file.content())
-					.structuredContent(Map.of("text", file.content(), "version", file.version()))
+					.structuredContent(Map.of("text", file.content(), "version", FileVersion.value(file.version())))
 					.isError(false)
 					.build();
 			case FileContent.Bytes file -> {
 				final String data = Base64.getEncoder().encodeToString(file.content());
 				yield CallToolResult.builder()
 						.addTextContent(where(arguments) + ": " + file.mimeType() + ", " + file.content().length
-								+ " bytes, version " + file.version())
+								+ " bytes, version " + FileVersion.value(file.version()))
 						.addContent(IMAGES.contains(file.mimeType())
 								? McpSchema.ImageContent.builder(data, file.mimeType()).build()
 								: McpSchema.EmbeddedResource.builder(McpSchema.BlobResourceContents.builder(url(arguments), data)
 										.mimeType(file.mimeType()).build()).build())
 						.structuredContent(Map.of("mimeType", file.mimeType(), "size", file.content().length,
-								"version", file.version()))
+								"version", FileVersion.value(file.version())))
 						.isError(false)
 						.build();
 			}
@@ -222,8 +223,8 @@ final class McpTools {
 	private CallToolResult written(final Map<String, Object> arguments, final Result result) {
 		final String where = where(arguments);
 		return switch (result) {
-			case Result.Created created -> ok("Created " + where + ", version " + created.etag());
-			case Result.Replaced replaced -> ok("Replaced " + where + ", version " + replaced.etag());
+			case Result.Created created -> ok("Created " + where + ", version " + FileVersion.value(created.etag()));
+			case Result.Replaced replaced -> ok("Replaced " + where + ", version " + FileVersion.value(replaced.etag()));
 			case Result.PreconditionFailed failed -> error("Not written: " + where + " was changed since that version. "
 					+ "Read it again first.");
 			case Result.ParentMissing missing -> error("Not written: the folder of " + where + " does not exist. "

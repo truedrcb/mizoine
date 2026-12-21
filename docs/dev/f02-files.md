@@ -577,6 +577,27 @@ What Claude's "custom connector" (and other chat apps) need to log in.
   - **Tests** (Red first):
     - `McpToolsTest`: text and version; the version protects the write back, and after a change in between it is refused; the description;
     - `McpEndpointTest`: the structured content over the real protocol.
+- *Reported 2026-12-21 by the user (their issues list); fixed 2026-12-21:* an agent that passes the version
+  from its last `write_file` (or `read_file`) as `if_match` is refused ("was changed since that version"), although
+  nothing changed the file; it then reads again or writes without `if_match`, so the protection is lost in practice.
+  - **Cause (found in the code):** every place takes the version from the one `FileVersion`, but its value is the
+    HTTP ETag with its quotes (`"35a5-18f0…"`), and `FileVersion.isNamedBy` accepts only exactly that (or `W/` before
+    it). MCP shows it in a sentence (`Replaced …, version "35a5-…"`) and as a JSON string holding the quotes; an agent
+    passes it back without them (the versions in the report have none), and the comparison fails.
+  - **Fix (the user chose "without quotes"):** `FileVersion.value()` is the version without quotes, `etag()` that value
+    in quotes for HTTP (RFC 9110, unchanged). One rule, `FileVersion.value(tag)`, reads every form a client sends
+    (spaces around it, `W/`, the quotes) and `isNamedBy` compares by it, so every `if_match` and `If-Match` takes the
+    value with or without quotes. MCP shows the value (`write_file`'s and `upload_file`'s answer, `read_file`'s
+    structured content and text, `set_tags`' answer).
+  - **Tests (Red first, each failed for the reason expected):** `FileVersionTest.theVersionIsNamedWithOrWithoutQuotes`
+    and `theValueOfATagInAnyForm`; `McpToolsTest.theVersionFromAWriteProtectsTheNextWrite` (three writes in a row with
+    the version as the answer shows it, then the quoted form, then a change in between refused) and
+    `theVersionOfTagsProtectsTheNextChange`; the answers and `read_file`'s version without quotes;
+    `FileWriteTest.ifMatchWithoutQuotesIsTheSameVersion` (HTTP: a bare `If-Match` writes, an old one 412, the `ETag`
+    still quoted).
+  - Tools: crapper all below 10 (`McpTools.written` 8.0); dryer no candidates; mutator `FileVersion` 9 of 10, the
+    survivor (`>= 2` → `> 2`: a tag of two quotes only) killed by a new case.
+  - Still to check in use: an agent edits a file twice in a row with the version of its last answer.
 
 ## Decisions
 

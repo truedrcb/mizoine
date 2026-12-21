@@ -7,7 +7,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.2.1</version>
 		<relativePath/>
 	</parent>
 
@@ -19,24 +19,25 @@
 
 	<properties>
 		<java.version>25</java.version>
-		<checkstyle.version>14.4.0</checkstyle.version>
+		<checkstyle.version>14.5.0</checkstyle.version>
 		<!-- Java 25 needs JaCoCo 0.8.14 or later -->
 		<jacoco.version>0.8.16</jacoco.version>
 		<!-- Markdown → HTML for the browser (DEV.md step 38, T3.2) -->
 		<commonmark.version>0.33.0</commonmark.version>
 		<!-- MCP endpoint for AI agents (DEV.md step 33, D16): the official Java SDK, with Jackson 3 -->
-		<mcp.version>2.2.0</mcp.version>
+		<mcp.version>2.2.1</mcp.version>
 		<!-- Search (DEV.md steps 55–60, T5): Apache Lucene, embedded -->
-		<lucene.version>10.5.1</lucene.version>
+		<lucene.version>10.6.1</lucene.version>
 		<!-- steps 99–106 (D135): the pages of a PDF as thumbnails -->
 		<pdfbox.version>3.0.8</pdfbox.version>
 		<!-- f17 (D6): a mail's HTML read for its conversion to Markdown; MIT, no dependencies -->
 		<jsoup.version>1.24.1</jsoup.version>
 		<!-- f15 (mail import): an IMAP server in the tests only -->
-		<greenmail.version>2.1.16</greenmail.version>
-		<!-- OpenAPI: keep in line (springdoc 3.2.0 is built on Spring Boot 4.1.2 and swagger 2.2.55) -->
-		<springdoc.version>3.2.0</springdoc.version>
-		<swagger-annotations.version>2.2.55</swagger-annotations.version>
+		<greenmail.version>2.1.18</greenmail.version>
+		<!-- OpenAPI: keep in line (springdoc 3.3.0 is built on Spring Boot 4.2.0 and swagger 3.0.0, whose
+		     swagger-annotations is the Jakarta one: no separate -jakarta artifact any more) -->
+		<springdoc.version>3.3.0</springdoc.version>
+		<swagger-annotations.version>3.0.0</swagger-annotations.version>
 	</properties>
 
 	<dependencies>
@@ -138,7 +139,7 @@
 		<!-- OpenAPI annotations only; the description is generated in tests (see springdoc below) -->
 		<dependency>
 			<groupId>io.swagger.core.v3</groupId>
-			<artifactId>swagger-annotations-jakarta</artifactId>
+			<artifactId>swagger-annotations</artifactId>
 			<version>${swagger-annotations.version}</version>
 		</dependency>
 		<dependency>
@@ -250,7 +251,7 @@
 				     must be on the PATH; no npm packages. Skipped with -DskipTests like the Java tests. -->
 				<groupId>org.codehaus.mojo</groupId>
 				<artifactId>exec-maven-plugin</artifactId>
-				<version>3.7.0</version>
+				<version>3.8.0</version>
 				<executions>
 					<execution>
 						<id>javascript-tests</id>
@@ -312,7 +313,7 @@
 					<plugin>
 						<groupId>org.owasp</groupId>
 						<artifactId>dependency-check-maven</artifactId>
-						<version>13.0.0</version>
+						<version>13.1.0</version>
 						<configuration>
 							<nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
 							<failBuildOnCVSS>7</failBuildOnCVSS>

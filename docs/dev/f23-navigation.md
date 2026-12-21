@@ -1,0 +1,72 @@
+# f23 — Navigation: the header menu, system pages in the breadcrumbs, links on the search page (planned 2026-12-21)
+
+*Part of the development plan: [DEV.md](../../DEV.md) has the status and the index of features. Steps and decisions keep their numbers; name them with the feature: "f23 step N", "f23 D…".*
+
+*Requested 2026-12-21* by the user (their ideas list), three ideas about finding one's way:
+- The header has buttons that are rarely used (**Copy link**, **Log out**) and a menu whose name, **Pages**, confuses;
+  the search index page, which matters more, should be easy to reach.
+- The breadcrumbs of a system page look like a folder's: `/repo/.git/` shows "repo / Git", the same as a folder
+  `/repo/Git/`. The user prefers the page's name as in the address, with its dot, drawn as a chip; **no icons in the
+  breadcrumbs** (decided by the user 2026-12-21: icons belong elsewhere, and folders may get icons of their own later,
+  from their tags or metadata).
+- The search page should link to the search index and to the tags.
+
+**What a user sees (the goal):**
+- The header: logo, breadcrumbs, search box, **Inbox** and **Git** with their counts, and one menu button **☰**
+  (no word). The menu holds the repository's pages (Search, Search index, Tags, Git), then **Copy link** and
+  **Log out**.
+- A system page's crumb is a chip with its dot name, `repo /` `.git`, never mistaken for a folder; its tooltip says
+  what it is ("Git page of repo").
+- The search page has **Search index** and **Tags** in its toolbar.
+
+**Scope now:** the frame of every server page and the search page. **Not now:** icons for folders (from tags or
+metadata; when they come, they are shown outside the breadcrumbs), a user or settings page, the editor's own
+breadcrumbs beyond what they share with the frame.
+
+### 1. The header menu  ☐
+- The menu button shows only **☰** (`fa-bars`), its name for screen readers and as its tooltip ("Menu", D1). Its list:
+  Search, Search index, Tags, Git (Git only with Git access, as now), then a separator, **Copy link** (shown by the
+  script, as now) and **Log out** with the user's name (D1, D2).
+- The header itself loses the Copy link and Log out buttons and the user's name; on the phone it has one icon fewer.
+- Without JavaScript: the menu is a `<details>` as now, so it opens; Log out stays a form (POST with the CSRF token).
+- Tests: the frame's markup (`FrameTest`, `IconButtonsTest`); the gallery shows the open menu. `frame.js` (Copy link)
+  has no test of its own; if moving it into the menu brings a decision, that part goes into a tested function.
+
+### 2. System pages in the breadcrumbs  ☐
+- A crumb knows whether it is a system page's (`.git`, `.search`, `.tags`, `.mail`, and what lies below them, such as
+  `.search` / `index` or `.git` / `diff`): such a crumb shows its name as in the address and is drawn as a chip
+  (rounded, tinted background, D3), with a tooltip and an accessible name such as "Git page of repo".
+- Folder crumbs never get the chip, whatever their name, tags or metadata say. No icons in any crumb (decided by the
+  user).
+- A clash is impossible: names starting with a dot are hidden (glossary "Hidden name"), so no folder crumb can show
+  one.
+- Tests: `FrameTest` (the crumbs of each system page and of a folder named `Git`); the CSS class defined
+  (`GalleryPageTest`); the gallery shows both kinds in both colour schemes.
+
+### 3. Links on the search page  ☐
+- The search page's toolbar gets **Search index** (`fa-database`) and **Tags** (`fa-tags`), as buttons with icon and
+  label like every toolbar (D4). The search of all repositories (`/.search`) links to its own index page; it has no
+  tags page, so no Tags there.
+- Tests: `SearchPageTest` (both links, and their absence where the page does not exist).
+
+### 4. Live check  ☐
+- The header on the computer and on the phone (the menu, Copy link, Log out); the breadcrumbs of the Git page, a
+  diff, the search, its index, the tags and the mail page, against a folder named `Git`, light and dark; the search
+  page's links.
+
+## Decisions
+
+- **D1 — the menu:** **Decided 2026-12-21 as proposed** (the user: "f23 D1–D4 - yes"): one menu button, icon only (☰, named "Menu" for screen readers and in its tooltip),
+  holding the repository's pages, then Copy link and Log out (with the user's name, "Log out alice"). The header keeps
+  only what is used often or shows a count: Inbox, Git, the search box. Alternative: a second menu for the user
+  (Copy link, Log out) beside the pages' menu: clearer groups, but one button more, where the user asked for fewer.
+- **D2 — the search index within reach:** **Decided 2026-12-21 as proposed** (the user: "f23 D1–D4 - yes"): second in the menu, right after Search, and on the search page
+  itself (step 3). Alternative: an icon of its own in the header: one click less, one button more.
+- **D3 — the chip:** **Decided 2026-12-21 as proposed** (the user: "f23 D1–D4 - yes"): the dot name as in the address (`.git`, `.search`, `index` below it), a rounded
+  tinted background from the stylesheet's existing colours, the same link as now; checked in both colour schemes in the
+  gallery. Alternatives considered by the user (2026-12-21): an icon of the page (would clash with future folder
+  icons), brackets `[Git]` (looks raw), another separator `repo › Git` (easy to miss), marking folders instead (noise
+  on every path), a suffix "Git page" (longer).
+- **D4 — the search page's links:** **Decided 2026-12-21 as proposed** (the user: "f23 D1–D4 - yes"): plain links, without the index's state: the index page shows the state,
+  and the search page then needs no extra reading of the index on every search. Alternative: the state beside the
+  link ("out of date"), as the index page computes it.

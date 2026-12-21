@@ -1,10 +1,13 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-04): 1601 Java and 222 JavaScript tests green. Done: f00–f03, f05–f18, f20–f22, except
+**Status** (updated: 2026-12-21): 1606 Java and 222 JavaScript tests green. Done: f00–f03, f05–f18, f20–f22, except
 the live checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03; f17, unpacking mails, f18,
 pasting HTML as Markdown, and f20, the mail page, on 2026-12-04; f21, a page shown large from its preview, waits for
-its live check; f22, recent commits and diffs on the Git page, live-checked 2026-12-04). Planned: f19 (paste files
-into the editor; decided). Postponed: f04, stable URLs. Release 1.0.0.delta prepared 2026-12-04 (CHANGELOG).
+its live check; f22, recent commits and diffs on the Git page, live-checked 2026-12-04). Released: 1.0.0.delta
+(2026-12-04). Planned: f19 (paste files into the editor; decided), f23 (navigation: the header menu, system pages in
+the breadcrumbs, links on the search page; decided), f24 (the login page in Mizoine's look, "Remember me" by its
+words, switches and checkboxes; proposed). Fixed 2026-12-21: agents' versions without quotes were refused
+(f02 step 42). Postponed: f04, stable URLs.
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)
@@ -43,6 +46,8 @@ How the plan is kept (one file per feature, naming steps and decisions, Done not
 | [f20](docs/dev/f20-mail-page.md) | A page of its own for the mail import | f20 1–3 | f20 D1–D3 | done |
 | [f21](docs/dev/f21-lightbox.md) | A page shown large from its preview | f21 1–4 | f21 D1–D5 | done, live check open |
 | [f22](docs/dev/f22-git-history-diff.md) | Recent commits and the diff of a changed file on the Git page | f22 1–5 | f22 D1–D8 | done |
+| [f23](docs/dev/f23-navigation.md) | Navigation: the header menu, system pages in the breadcrumbs, links on the search page | f23 1–4 | f23 D1–D4 | planned, decided |
+| [f24](docs/dev/f24-login-page.md) | The login page in Mizoine's look; switches and checkboxes | f24 1–3 | f24 D1–D4 | planned |
 
 Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-decisions.md).
 
@@ -60,7 +65,7 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
   frame).
 - **Open decisions:** D26 (which small UI library), in [docs/technology-decisions.md](docs/technology-decisions.md);
   f00: roles, ending the sessions of removed users, the dependency check (see its decisions).
-- **Later, not planned yet:** copy, live Markdown preview in the editor, Obsidian `[[wiki links]]`, links relative to the repository root (`/…`), syntax highlighting of code blocks in the page, per-grant read-only permissions, the text of pictures and PDFs as Markdown (OCR, unpacking a PDF; BACKLOG §4).
+- **Later, not planned yet:** copy, live Markdown preview in the editor, Obsidian `[[wiki links]]`, links relative to the repository root (`/…`), syntax highlighting of code blocks in the page, per-grant read-only permissions, the text of pictures and PDFs as Markdown (OCR, unpacking a PDF; BACKLOG §4), simpler installation, updates and configuration, offline access (both BACKLOG §4).
 
 ## Glossary
 

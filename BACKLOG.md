@@ -109,6 +109,26 @@ Rules:
   - A possible implementation is section 7 (HTTPS access is not mandatory for this).
 - Good search.
 - Ability to add capabilities gradually.
+- **Simpler installation, updates and configuration** *(goal, 2026-12-05/10, from the user)*: today a new user
+  installs Java and Git, copies example files, makes password hashes by hand, writes YAML per repository, and follows
+  the changelog's upgrade steps. For everyone, possibly in different ways and not all at once, but all three together:
+  a way that eases one and makes another harder is not the answer.
+  - Directions (nothing decided): a package with Java included (jpackage, a `.deb`), or a one-line install script;
+    a first-start page in the browser that creates the first user and repository; an admin page for users,
+    repositories, grants, mail accounts and OAuth clients that still writes the same files (files stay the source of
+    truth); updates by a package repository (`apt upgrade`) or by Mizoine itself (it notices a release, offers
+    **Update**, restarts), with settings migrated on their own.
+  - Mizoine stays an ordinary process of the user on the host, so `git` and its keys work as now. **Docker is not
+    preferred** (the user): it eases upgrades but makes installation harder; a container does not see the host's Git
+    keys (SSH agent, credential helper) and needs the host user's ID, or Git refuses the repositories.
+  - Open: which step first.
+- **Offline access to documents** *(idea, 2026-12-04, from the user)*: important documents readable without internet.
+  - A: in the browser, folders marked "available offline" are kept and refreshed when possible, with limited functions
+    offline.
+  - B: Git on the phone with an existing sync app and a Markdown viewer that browses the tree (to be tried first with
+    one small repository, noting what is missing: previews, tags, search, the unpacked-mail layout, only some folders).
+  - C: an own Android app, if the gaps of B matter.
+  - Open: where the phone pulls from and how its credentials are kept; fetching only some folders.
 
 ### Display concept: a repository like a ticket system *(idea, 2026-11-27)*
 
