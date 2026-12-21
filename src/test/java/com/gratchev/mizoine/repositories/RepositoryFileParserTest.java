@@ -228,7 +228,7 @@ class RepositoryFileParserTest {
 		final Path file = write("oauth2.yaml", "path: data\naccess: {}\n");
 
 		assertThatThrownBy(() -> parser.parse(file))
-				.hasMessageContaining("default-ui.css, error, favicon.ico, login, logout, mcp, oauth2, ui");
+				.hasMessageContaining("error, favicon.ico, login, logout, mcp, oauth2, ui");
 	}
 
 	@Test
@@ -278,14 +278,14 @@ class RepositoryFileParserTest {
 	// --- names (also used for lookups in step 16)
 
 	@ParameterizedTest
-	@ValueSource(strings = {"notes", "Notes", "my-notes", "my_notes", "notes.v2", "2026"})
+	@ValueSource(strings = {"notes", "Notes", "my-notes", "my_notes", "notes.v2", "2026", "default-ui.css"})
 	void validNames(final String name) {
 		assertThat(RepositoryNames.isValid(name)).isTrue();
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {"", ".", "..", ".git", "a/b", "a\\\\b", "a b", "a%2fb", "login", "logout", "error",
-			"default-ui.css", "favicon.ico", "ui", "mcp", "oauth2"})
+			"favicon.ico", "ui", "mcp", "oauth2"})
 	void invalidNames(final String name) {
 		assertThat(RepositoryNames.isValid(name)).isFalse();
 	}

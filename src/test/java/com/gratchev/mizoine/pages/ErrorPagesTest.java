@@ -12,8 +12,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +22,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import com.gratchev.mizoine.TestBrowser;
 import com.gratchev.mizoine.TestRepositories;
 
 /**
@@ -70,10 +69,9 @@ class ErrorPagesTest {
 	/** Logs in as guest through the login form, as a browser does. */
 	@BeforeEach
 	void login() throws Exception {
-		final Matcher token = Pattern.compile("name=\"_csrf\" type=\"hidden\" value=\"([^\"]+)\"").matcher(get("/login").body());
-		assertThat(token.find()).isTrue();
+		final String token = TestBrowser.csrfToken(get("/login").body());
 		assertThat(post("/login", "username=" + GUEST + "&password=" + URLEncoder.encode(password(GUEST), StandardCharsets.UTF_8)
-				+ "&_csrf=" + token.group(1)).statusCode()).isEqualTo(302);
+				+ "&_csrf=" + token).statusCode()).isEqualTo(302);
 	}
 
 	@Test

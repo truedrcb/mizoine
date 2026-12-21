@@ -91,7 +91,7 @@ button.busy > i { animation: busy 1s linear infinite; }
 /* a button's name beside its icon; where its bar has no room it hides (below) */
 .label { white-space: nowrap; }
 a.edit { text-decoration: none; padding: 0 var(--space-1); }
-input[type="search"], input[type="text"], input[name="name"], input[name="tag"], input[name="rename"], input[name="folder"],
+input[type="search"], input[type="text"], input[type="password"], input[name="name"], input[name="tag"], input[name="rename"], input[name="folder"],
 textarea#message {
 	min-height: var(--control);
 	padding: var(--space-1) var(--space-2);
@@ -99,6 +99,56 @@ textarea#message {
 	border-radius: var(--radius);
 	background: var(--background);
 	box-sizing: border-box;
+}
+/*
+ * f24 step 2 (D3): a checkbox picks an item of a list; a switch (below) turns a setting on or off. Both are real
+ * checkboxes, only drawn here. A label around a box is one row, all of it to click or tap.
+ */
+label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; }
+input[type="checkbox"] {
+	appearance: none;
+	flex: none;
+	display: inline-grid;
+	place-content: center;
+	width: 1.25em;
+	height: 1.25em;
+	margin: 0;
+	box-sizing: border-box;
+	border: 0.1em solid var(--muted);
+	border-radius: 0.35em;
+	background: var(--background);
+	color: var(--on-primary);
+	cursor: pointer;
+}
+/* the check mark, and the bar of a mixed "Select all": a shape cut out of a square */
+input[type="checkbox"]::before {
+	content: "";
+	width: 0.8em;
+	height: 0.8em;
+	background: currentColor;
+	clip-path: polygon(13% 45%, 2% 58%, 38% 92%, 98% 24%, 86% 12%, 38% 67%);
+	transform: scale(0);
+}
+input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { border-color: var(--primary); background: var(--primary); }
+input[type="checkbox"]:checked::before, input[type="checkbox"]:indeterminate::before { transform: scale(1); }
+input[type="checkbox"]:indeterminate::before { clip-path: inset(41% 10% 41% 10% round 0.1em); }
+input[type="checkbox"]:disabled { cursor: default; opacity: 0.5; }
+label:has(> input[type="checkbox"]:disabled) { cursor: default; color: var(--muted); }
+/* f24 (D4): the switch: a track and a knob, <label class="switch"> around <input type="checkbox" role="switch"> */
+label.switch { min-height: var(--control); }
+input[type="checkbox"][role="switch"] { place-content: center start; width: 2.5em; height: 1.4em; padding: 0 0.15em;
+	border-radius: 1em; background: var(--muted); }
+input[type="checkbox"][role="switch"]::before { width: 0.9em; height: 0.9em; border-radius: 50%; background: var(--background);
+	clip-path: none; transform: none; }
+input[type="checkbox"][role="switch"]:checked { background: var(--primary); }
+input[type="checkbox"][role="switch"]:checked::before { transform: translateX(1.1em); }
+@media (prefers-reduced-motion: no-preference) {
+	input[type="checkbox"], input[type="checkbox"]::before { transition: background-color 0.15s, border-color 0.15s, transform 0.15s; }
+}
+/* the system's own high-contrast colours: the system draws the boxes */
+@media (forced-colors: active) {
+	input[type="checkbox"] { appearance: auto; }
+	input[type="checkbox"]::before { content: none; }
 }
 /* a visible keyboard focus on everything that takes it, the "⋯" summary too */
 :focus-visible, summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
@@ -272,8 +322,7 @@ textarea#message { width: 100%; max-width: 40em; }
 ul.changes { list-style: none; padding-left: 0; }
 ul.changes > li { margin: 0; border-bottom: 1px solid var(--line); }
 ul.changes > li, ul.changes label { display: flex; align-items: baseline; gap: var(--space-2); }
-ul.changes label { flex: 1; padding: var(--space-1) 0; }
-ul.changes input[type="checkbox"] { flex: none; margin: 0; }
+ul.changes label { flex: 1; align-items: center; padding: var(--space-1) 0; }
 ul.changes .kind { flex: none; min-width: 5.5em; color: var(--muted); }
 /* f22: the recent commits on the Git page */
 ul.commits { list-style: none; padding-left: 0; }
@@ -296,13 +345,13 @@ table.diff .removed { background: color-mix(in srgb, var(--refused) 16%, transpa
 table.diff .note .text { color: var(--muted); font-style: italic; }
 ul.changes :is(a, .path) { overflow-wrap: anywhere; }
 @media (pointer: coarse) {
-	ul.changes label { min-height: 44px; align-items: center; }
-	ul.changes input[type="checkbox"] { width: 1.25em; height: 1.25em; }
+	ul.changes label { min-height: 44px; }
 }
 
 /* step 80: "Move here from inbox": one item per line, the whole line a tap target */
 #from-inbox .items { list-style: none; padding-left: 0; }
-#from-inbox .items label { display: block; padding: 0.2em 0; }
+#from-inbox .items label { display: flex; padding: 0.2em 0; overflow-wrap: anywhere; }
+#from-inbox .items .details { flex: none; }
 
 /* 36g: the upload link's QR code, large enough to scan */
 #phone-upload svg.qr { width: 14em; max-width: 100%; height: auto; background: #ffffff; fill: #000000; }
@@ -380,12 +429,22 @@ label.choose:focus-within { outline: 2px solid var(--link); outline-offset: 2px;
 label.choose input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 body.upload-link .uploads { text-align: left; }
 
+/* f24 (D1): the login page: the logo and name above one narrow card */
+body.login { max-width: 22em; }
+body.login .brand { display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+	margin: 2em 0 var(--space-3); font-size: 1.6em; }
+body.login .logo { width: 1.6em; height: 1.6em; }
+form.login { display: grid; max-width: 22em; gap: var(--space-3); padding: var(--space-4); }
+label.field { display: grid; gap: var(--space-1); }
+
 /* step 97 (D124): with a finger, everything to tap at least 44 px high */
 @media (pointer: coarse) {
-	button, a.button, summary, input[type="search"], input[type="text"], input[name], ul.files > li, details.menu > ul a {
+	button, a.button, summary, input[type="search"], input[type="text"], input[name]:not([type="checkbox"]), ul.files > li, details.menu > ul a {
 		min-height: 44px;
 	}
 	ul.files > li { align-items: center; }
+	/* f24: a box is as large as its label: the whole row takes the tap */
+	label:has(> input[type="checkbox"]) { min-height: 44px; }
 }
 
 /* f15 step 112, f20: the mail page: the whole page for the list; one mail per line, its box first, the whole line a
@@ -396,7 +455,7 @@ body.upload-link .uploads { text-align: left; }
 #mail ul.mails { list-style: none; padding-left: 0; }
 #mail ul.mails > li { border-bottom: 1px solid var(--line); }
 #mail ul.mails label { display: grid; grid-template-columns: auto 9em minmax(0, 14em) minmax(0, 1fr) auto;
-	gap: 0 var(--space-2); align-items: baseline; padding: var(--space-1) 0; }
+	gap: 0 var(--space-2); align-items: center; padding: var(--space-1) 0; }
 #mail ul.mails :is(.from, .subject) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #mail ul.mails :is(.when, .details) { color: var(--muted); }
 #mail .result { margin: 0 0 var(--space-1) 1.7em; }
@@ -408,6 +467,5 @@ body.upload-link .uploads { text-align: left; }
 	#mail ul.mails .details { display: none; }
 }
 @media (pointer: coarse) {
-	#mail ul.mails label { min-height: 44px; align-items: center; }
-	#mail ul.mails input[type="checkbox"] { width: 1.25em; height: 1.25em; }
+	#mail ul.mails label { min-height: 44px; }
 }

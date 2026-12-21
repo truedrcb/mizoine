@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -59,7 +60,9 @@ class LoginRateLimitTest {
 
 		mockMvc.perform(get("/").with(loggedInAs(ARTEM)).with(from("10.1.0.1")))
 				.andExpect(status().isTooManyRequests())
-				.andExpect(header().string("Retry-After", "300"));
+				.andExpect(header().string("Retry-After", "300"))
+				// a script needs no page (f24 D2): the login page's words are for the form only
+				.andExpect(content().string(""));
 	}
 
 	@Test

@@ -2,14 +2,21 @@ package com.gratchev.mizoine.pages;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import javax.imageio.ImageIO;
 
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Test;
@@ -71,6 +78,56 @@ class LogoTest {
 			if (fill.startsWith("url(#")) {
 				assertThat(svg).contains("<linearGradient id=\"" + fill.substring(5, fill.length() - 1) + "\"");
 			}
+		}
+	}
+
+	/**
+	 * The favicon is the logo as a bitmap ({@code tools/favicon/favicon.py}): after a change of the logo it has to be
+	 * drawn again. In every size: the logo's cells in their colours, the others transparent.
+	 */
+	@Test
+	void theFaviconShowsTheLogo() throws IOException {
+		final List<BufferedImage> icons = favicon();
+
+		assertThat(icons).extracting(BufferedImage::getWidth).containsExactly(16, 32, 48);
+		for (final BufferedImage icon : icons) {
+			final int cell = icon.getWidth() / 5;
+			final int border = (icon.getWidth() - 5 * cell) / 2;
+			for (int column = 0; column < 5; column++) {
+				for (int row = 0; row < 5; row++) {
+					final Color colour = new Color(icon.getRGB(border + column * cell + cell / 2, border + row * cell + cell / 2), true);
+					final String where = icon.getWidth() + " px, cell " + column + "," + row;
+					assertThat(colour.getAlpha()).as(where).isEqualTo(CELLS.contains(column + "," + row) ? 255 : 0);
+					final String fill = fill(column, row);
+					if (fill.startsWith("#")) {
+						assertThat(colour).as(where).isEqualTo(Color.decode(fill));
+					}
+				}
+			}
+		}
+	}
+
+	/** @return the logo's fill of a cell: a colour, a gradient's address, or nothing */
+	private String fill(final int column, final int row) {
+		final Matcher pixel = PIXEL.matcher(svg);
+		while (pixel.find()) {
+			if ((Integer.parseInt(pixel.group(1)) - 16) / CELL == column && (Integer.parseInt(pixel.group(2)) - 16) / CELL == row) {
+				return pixel.group(6);
+			}
+		}
+		return "";
+	}
+
+	/** @return the pictures of the icon file, each a PNG */
+	private static List<BufferedImage> favicon() throws IOException {
+		try (InputStream in = LogoTest.class.getResourceAsStream("/ui/favicon.ico")) {
+			final byte[] file = in.readAllBytes();
+			final ByteBuffer directory = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN);
+			final List<BufferedImage> icons = new ArrayList<>();
+			for (int entry = 6; entry < 6 + 16 * directory.getShort(4); entry += 16) {
+				icons.add(ImageIO.read(new ByteArrayInputStream(file, directory.getInt(entry + 12), directory.getInt(entry + 8))));
+			}
+			return icons;
 		}
 	}
 

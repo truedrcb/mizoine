@@ -8,9 +8,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
+import com.gratchev.mizoine.TestBrowser;
 import com.gratchev.mizoine.TestHttp;
 import com.gratchev.mizoine.TestUsers;
 
@@ -89,11 +88,7 @@ final class ProxyHttp {
 	HttpResponse<String> formLoginViaHttpsProxy(final String user) throws IOException, InterruptedException {
 		final HttpResponse<String> page = getViaHttpsProxy("/login");
 		final String xsrf = cookie(page, "XSRF-TOKEN").split(";", 2)[0];
-		final Matcher hidden = Pattern.compile("name=\"_csrf\" type=\"hidden\" value=\"([^\"]+)\"").matcher(page.body());
-		if (!hidden.find()) {
-			throw new AssertionError("no CSRF field in the login page");
-		}
-		final String form = "username=" + enc(user) + "&password=" + enc(TestUsers.password(user)) + "&_csrf=" + enc(hidden.group(1));
+		final String form = "username=" + enc(user) + "&password=" + enc(TestUsers.password(user)) + "&_csrf=" + enc(TestBrowser.csrfToken(page.body()));
 		return http.send(viaHttpsProxy("/login", null).header("X-Forwarded-Host", "example.org")
 						.header("Cookie", xsrf)
 						.header("Content-Type", "application/x-www-form-urlencoded")

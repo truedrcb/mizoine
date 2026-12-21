@@ -4,8 +4,16 @@ What changed in each release of Mizoine, newest first. Details of each feature a
 
 ## Unreleased
 
+### New
+
+- **A login page in Mizoine's look,** light and dark, on the phone as on the computer. It says in words when the user
+  name or password was wrong, after logging out, and after too many attempts how long to wait.
+- **Modern checkboxes and a switch:** larger, easier to tap, and "Select all" shows when only some items are selected.
+  **Remember me** is a switch.
+
 ### Fixed
 
+- **Remember me** on the login page now also reacts to a click on its words, not only on the box.
 - **Agents' versions without quotes:** an agent that passed back the version of its last `read_file` or
   `write_file` without the quotes was refused ("was changed since that version"), though nothing had changed. MCP
   now gives the version without quotes, and `if_match` and HTTP `If-Match` take it with or without them.
@@ -13,7 +21,7 @@ What changed in each release of Mizoine, newest first. Details of each feature a
 ### Changed
 
 - **The logo** is drawn pixel by pixel: rounded squares with a gap between them, each its own shade of the same
-  green, mixed, some with a gradient.
+  green, mixed, some with a gradient. The browser tab's icon (favicon) is the same logo now.
 - **Libraries updated:** Spring Boot 4.2.1, Lucene 10.6.1, the MCP SDK 2.2.1, the editor (CodeMirror) and its
   languages, and the icons (Font Awesome 7.3.1).
 

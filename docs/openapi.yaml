@@ -21,6 +21,8 @@ servers:
 security:
 - basicAuth: []
 tags:
+- name: Login
+  description: The login form for browsers; other clients use HTTP Basic
 - name: Upload links
   description: "Temporary addresses that take files into one folder without login,\
     \ e.g. a photo from a phone"
@@ -1395,6 +1397,22 @@ paths:
         "500":
           description: Repository configured wrongly (e.g. missing root folder); or
             Git failed
+  /login:
+    get:
+      tags:
+      - Login
+      summary: The login page
+      description: "A form with user name, password and \"Remember me\", posted to\
+        \ the same address. The page says what happened before: ?error after a wrong\
+        \ user name or password, ?logout after logging out. After too many failed\
+        \ logins the form's POST answers 429 with Retry-After and this page. No login\
+        \ needed."
+      operationId: loginPage
+      responses:
+        "200":
+          description: The page
+          content:
+            text/html: {}
   /:
     get:
       tags:

@@ -98,7 +98,7 @@ class IconButtonsTest {
 
 	/** The pages with buttons: start, folder (all its forms), Git, search, the search index, the editor. */
 	private static final List<String> PAGES = List.of("/", "/notes/", "/notes/.git/", "/notes/.search?q=plan",
-			"/notes/.search/index", "/ui/editor.html");
+			"/notes/.search/index", "/ui/editor.html", "/login");
 
 	@Test
 	void everyButtonIsOneIconWithItsLabelAndATooltip() throws Exception {

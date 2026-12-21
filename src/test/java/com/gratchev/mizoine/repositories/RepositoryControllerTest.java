@@ -135,7 +135,6 @@ class RepositoryControllerTest {
 	void applicationPagesStillWork() throws Exception {
 		mockMvc.perform(page("/", "artem")).andExpect(status().isOk());
 		mockMvc.perform(get("/login")).andExpect(status().isOk());
-		mockMvc.perform(get("/default-ui.css")).andExpect(status().isOk());
 	}
 
 	// 7., 8. — readable file with problems (D8)

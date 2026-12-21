@@ -19,8 +19,6 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -35,6 +33,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import com.gratchev.mizoine.TestBrowser;
 import com.gratchev.mizoine.TestRepositories;
 
 import jakarta.servlet.http.Cookie;
@@ -49,7 +48,6 @@ class RememberMeTest {
 
 	private static final String KEY = "a-long-random-secret-for-the-test";
 	private static final String COOKIE = "remember-me";
-	private static final Pattern TOKEN = Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"");
 	private static final TestRepositories REPOSITORIES = TestRepositories.create()
 			.folder("tree/notes")
 			.repository("tree", "path: tree\n" + TestRepositories.ARTEM_EVERYTHING);
@@ -86,16 +84,9 @@ class RememberMeTest {
 	/** The login form as a browser sends it, with or without the box checked. */
 	private MvcResult login(final boolean remember) throws Exception {
 		final MvcResult page = mockMvc.perform(get("/login")).andReturn();
-		final Matcher token = TOKEN.matcher(page.getResponse().getContentAsString());
-		assertThat(token.find()).isTrue();
 		final var form = post("/login").cookie(page.getResponse().getCookies())
-				.param("username", GUEST).param("password", password(GUEST)).param("_csrf", token.group(1));
+				.param("username", GUEST).param("password", password(GUEST)).param("_csrf", TestBrowser.csrfToken(page.getResponse().getContentAsString()));
 		return mockMvc.perform(remember ? form.param(COOKIE, "on") : form).andExpect(status().is3xxRedirection()).andReturn();
-	}
-
-	@Test
-	void theLoginPageOffersToRememberTheLogin() throws Exception {
-		mockMvc.perform(get("/login")).andExpect(content().string(containsString("<input type='checkbox' name='remember-me'/>")));
 	}
 
 	@Test

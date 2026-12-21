@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Mizoine – log in')}"></head>
+<!-- f24 (D1): Mizoine's own login page, without the frame: before the login there is nowhere to go. No script needed. -->
+<body class="login">
+	<h1 class="brand"><img class="logo" src="/ui/mizoine.svg" alt="" width="48" height="48"> Mizoine</h1>
+	<!-- D2: what happened, in words; timeToWait comes with the answer 429 (security.LoginLimitFilter) -->
+	<p th:if="${timeToWait}" class="notice refused" role="status" th:text="|Too many attempts: try again in ${timeToWait}.|">Too many attempts: try again in 5 minutes.</p>
+	<p th:if="${param.error}" class="notice refused" role="status">Wrong user name or password.</p>
+	<p th:if="${param.logout}" class="notice" role="status">You are logged out.</p>
+	<form class="card login" method="post" th:action="@{/login}">
+		<label class="field">User name <input type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+		<label class="field">Password <input type="password" name="password" autocomplete="current-password" required></label>
+		<label class="switch"><input type="checkbox" role="switch" name="remember-me"> Remember me</label>
+		<button type="submit" class="primary" title="Log in"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span class="label">Log in</span></button>
+	</form>
+</body>
+</html>

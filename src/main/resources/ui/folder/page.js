@@ -1,6 +1,7 @@
 // The folder page (DEV.md steps 71–73): connects folder.js to the server's folder page. All decisions are in
 // folder.js (tested); this file only shows them. Without JavaScript the page still lists and links everything.
 import { csrfToken } from '../editor/editor.js';
+import { showSelected } from '../select-all.js';
 import { readDropped, dropPlan, uploadDropped, asksFirst } from './drop.js';
 import { checkNewFileName, editorUrl, FolderActions, renameCheck, moveCheck, itemHere, dialogState, checkFolderName, reloads, uploadOne, withTag, withoutTag, qrPath, moveFromInbox, describe, whileBusy, opened, tagSearchUrl, unpacks } from './folder.js';
 
@@ -542,7 +543,7 @@ function fromInbox(section, here, folderUrl, fetchCsrf) {
 	const selected = () => listed.filter((item, index) => items.children[index].querySelector('input').checked);
 	const onChange = () => {
 		const chosen = selected();
-		all.checked = chosen.length === listed.length;
+		showSelected(all, chosen.length, listed.length);
 		rename.hidden = chosen.length !== 1;
 		if (chosen.length === 1) {
 			dialog.elements.rename.value = chosen[0].name;

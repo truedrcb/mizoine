@@ -26,7 +26,7 @@ export function browser(base) {
 	/** @returns the status of the login form's POST (302 when logged in) */
 	async function login(user, password) {
 		const page = await (await browserFetch('/login')).text();
-		const token = /name="_csrf" type="hidden" value="([^"]+)"/.exec(page)[1];
+		const token = /name="_csrf"[^>]*value="([^"]+)"/.exec(page)[1];
 		const response = await browserFetch('/login', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

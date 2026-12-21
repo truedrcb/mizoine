@@ -16,7 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * {@code /favicon.ico}: the icon of the old version ({@code ui/favicon.ico}), without login, also on the login
+ * {@code /favicon.ico}: the logo as an icon ({@code ui/favicon.ico}, compared with it in {@code pages.LogoTest}), without login, also on the login
  * page. Access rules for {@code /ui/**} in general: {@link UiResourcesTest}.
  */
 @SpringBootTest

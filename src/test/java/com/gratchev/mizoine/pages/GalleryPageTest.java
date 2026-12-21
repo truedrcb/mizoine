@@ -123,6 +123,33 @@ class GalleryPageTest {
 				.allSatisfy(name -> assertThat(css).as(name).containsPattern("\\." + Pattern.quote(name) + "\\b"));
 	}
 
+	/** f24 step 2 (D3, D4): the switch, on and off, the checkbox in its states, and the login page's card. */
+	@Test
+	void theGalleryShowsSwitchesCheckboxesAndTheLogin() throws Exception {
+		assertThat(gallery()).contains("<label class=\"switch\"><input type=\"checkbox\" role=\"switch\">",
+				"<label class=\"switch\"><input type=\"checkbox\" role=\"switch\" checked>", "<label class=\"field\">",
+				"<label><input type=\"checkbox\" checked>", "<label><input type=\"checkbox\" disabled>");
+	}
+
+	/** f24 step 2: the boxes are drawn by the stylesheet: each state, and nothing moves for who asked for less motion. */
+	@Test
+	void theStylesheetDrawsEveryStateOfACheckbox() throws Exception {
+		final String css = css();
+
+		assertThat(css).contains("input[type=\"checkbox\"]:checked", "input[type=\"checkbox\"]:indeterminate",
+				"input[type=\"checkbox\"]:disabled", "input[type=\"checkbox\"][role=\"switch\"]:checked");
+		final int motion = css.indexOf("@media (prefers-reduced-motion: no-preference) {");
+		assertThat(motion).isNotNegative();
+		assertThat(css.substring(motion)).contains("transition:");
+		assertThat(css.substring(0, motion)).doesNotContain("transition:");
+	}
+
+	/** f24 step 2: 44 px for a finger is the label's height; the rule for text fields must not stretch the drawn box. */
+	@Test
+	void theFingerSizeOfFieldsLeavesTheBoxesAlone() throws Exception {
+		assertThat(css()).contains("input[name]:not([type=\"checkbox\"])").doesNotContain("input[name],");
+	}
+
 	@Test
 	void theKeyboardFocusIsVisibleAndTheSizesAreNamedOnce() throws Exception {
 		assertThat(css()).contains(":focus-visible").contains("--space-1:").contains("--space-2:").contains("--text-small:");

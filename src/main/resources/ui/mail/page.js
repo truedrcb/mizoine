@@ -1,6 +1,7 @@
 // The mail page (f15 step 112, its own page since f20): connects mail.js to the page. All decisions are in mail.js
 // (tested); this file only shows them.
 import { whileBusy } from '../folder/folder.js';
+import { showSelected } from '../select-all.js';
 import { listMail, importMail, line, listSaid, failedSaid, resultSaid, errorSaid, backToInbox } from './mail.js';
 
 const page = document.getElementById('mail');
@@ -17,7 +18,7 @@ if (page) {
 	const boxes = () => [...list.querySelectorAll('input[type="checkbox"]')];
 	const chosen = () => listed.filter((mail, index) => boxes()[index].checked);
 	const onChange = () => {
-		all.checked = listed.length > 0 && chosen().length === listed.length;
+		showSelected(all, chosen().length, listed.length);
 		importer.disabled = chosen().length === 0;
 	};
 	const shown = mail => {

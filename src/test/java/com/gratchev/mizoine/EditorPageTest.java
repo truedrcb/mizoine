@@ -13,8 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -72,12 +70,10 @@ class EditorPageTest {
 	 */
 	private MockHttpSession browserSession() throws Exception {
 		final MvcResult page = mockMvc.perform(get("/login")).andReturn();
-		final Matcher hidden = Pattern.compile("name=\"_csrf\" type=\"hidden\" value=\"([^\"]+)\"")
-				.matcher(page.getResponse().getContentAsString());
-		assertThat(hidden.find()).as("CSRF field in the login page").isTrue();
+		final String token = TestBrowser.csrfToken(page.getResponse().getContentAsString());
 		return (MockHttpSession) mockMvc.perform(post("/login")
 						.cookie(page.getResponse().getCookie("XSRF-TOKEN"))
-						.param("username", ARTEM).param("password", password(ARTEM)).param("_csrf", hidden.group(1)))
+						.param("username", ARTEM).param("password", password(ARTEM)).param("_csrf", token))
 				.andExpect(status().is3xxRedirection())
 				.andReturn().getRequest().getSession();
 	}

@@ -11,6 +11,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -27,6 +28,7 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.web.servlet.ViewResolver;
 
 import com.gratchev.mizoine.MediaTypes;
 import com.gratchev.mizoine.MizoineProperties;
@@ -67,7 +69,7 @@ public class SecurityConfig {
 	@Bean
 	SecurityFilterChain securityFilterChain(final HttpSecurity http, final LoginAttemptLimiter limiter,
 			final MizoineProperties properties, final ObjectProvider<JwtDecoder> oauthTokens,
-			final UserDetailsService users) {
+			final UserDetailsService users, @Qualifier("thymeleafViewResolver") final ViewResolver views) {
 		// step 34: with OAuth, /mcp also takes Mizoine's own Bearer tokens, and a 401 there leads chat apps to OAuth.
 		// Decided by the configuration, not by whether some JwtDecoder bean exists.
 		if (properties.oauthEnabled()) {
@@ -87,7 +89,7 @@ public class SecurityConfig {
 						new McpOAuthEntryPoint(properties), request -> McpPaths.ENDPOINT.equals(request.getServletPath())));
 		}
 		return http
-				.addFilterBefore(new LoginLimitFilter(limiter), UsernamePasswordAuthenticationFilter.class)
+				.addFilterBefore(new LoginLimitFilter(limiter, views), UsernamePasswordAuthenticationFilter.class)
 				.addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
 				.authorizeHttpRequests(requests -> requests
 						// rendering an error (e.g. 400 for a rejected URL) needs no login: otherwise the error turns
@@ -97,6 +99,8 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, WebConfig.FAVICON_PATH).permitAll()
 						// public files of the user interface (logos, later scripts and styles)
 						.requestMatchers(HttpMethod.GET, WebConfig.UI_PATTERN).permitAll()
+						// f24: the login page, whatever its query (?error, ?logout, or one of a bookmark)
+						.requestMatchers(HttpMethod.GET, LoginPageController.PATH).permitAll()
 						// step 76 (D86): an upload link is the permission itself, for its own folder only
 						.requestMatchers(UPLOAD_LINKS).permitAll()
 						.anyRequest().authenticated())
@@ -111,7 +115,8 @@ public class SecurityConfig {
 								// f18 D5: a conversion changes nothing and its answer cannot be read cross-site, so a
 								// forged request gains nothing; API clients (Basic, curl) can use it without a token
 								PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, HTML_TO_MARKDOWN)))
-				.formLogin(form -> form.permitAll().successHandler(new LoginSuccessHandler(requestCache())))
+				.formLogin(form -> form.loginPage(LoginPageController.PATH).permitAll()
+						.successHandler(new LoginSuccessHandler(requestCache())))
 				// step 79: "Remember me" on the login page (D98, D99); never enough for an OAuth Connect (D100, OAuthConfig)
 				.rememberMe(remember -> remember.rememberMeServices(rememberMe(properties, users)))
 				.httpBasic(withDefaults())

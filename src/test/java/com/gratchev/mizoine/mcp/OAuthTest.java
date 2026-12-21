@@ -32,6 +32,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import com.gratchev.mizoine.TestBrowser;
 import com.gratchev.mizoine.TestRepositories;
 import com.gratchev.mizoine.TestUsers;
 import com.gratchev.mizoine.users.PasswordHashing;
@@ -166,13 +167,11 @@ class OAuthTest {
 	void aRememberedLoginNeverAuthorizesAConnect() throws Exception {
 		final CookieManager cookies = new CookieManager();
 		final HttpClient phone = HttpClient.newBuilder().cookieHandler(cookies).followRedirects(HttpClient.Redirect.NEVER).build();
-		final Matcher hidden = Pattern.compile("name=\"_csrf\" type=\"hidden\" value=\"([^\"]+)\"")
-				.matcher(get(phone, "/login").body());
-		assertThat(hidden.find()).isTrue();
+		final String csrf = TestBrowser.csrfToken(get(phone, "/login").body());
 		phone.send(HttpRequest.newBuilder(URI.create(url("/login")))
 				.header("Content-Type", "application/x-www-form-urlencoded")
 				.POST(HttpRequest.BodyPublishers.ofString(form(Map.of("username", GUEST, "password", TestUsers.password(GUEST),
-						"remember-me", "on", "_csrf", hidden.group(1))))).build(), HttpResponse.BodyHandlers.ofString());
+						"remember-me", "on", "_csrf", csrf)))).build(), HttpResponse.BodyHandlers.ofString());
 		final HttpCookie remembered = cookies.getCookieStore().getCookies().stream()
 				.filter(cookie -> cookie.getName().equals("remember-me")).findFirst().orElseThrow();
 
@@ -221,13 +220,11 @@ class OAuthTest {
 		// the phone's browser: authorize → login page → log in as the agent user → back → code for the app
 		final HttpResponse<String> toLogin = get(browser, authorize);
 		assertThat(toLogin.statusCode()).isEqualTo(302);
-		final String loginPage = get(browser, "/login").body();
-		final Matcher hidden = Pattern.compile("name=\"_csrf\" type=\"hidden\" value=\"([^\"]+)\"").matcher(loginPage);
-		assertThat(hidden.find()).isTrue();
+		final String csrf = TestBrowser.csrfToken(get(browser, "/login").body());
 		final HttpResponse<String> loggedIn = browser.send(HttpRequest.newBuilder(URI.create(url("/login")))
 				.header("Content-Type", "application/x-www-form-urlencoded")
 				.POST(HttpRequest.BodyPublishers.ofString(form(Map.of("username", user, "password", TestUsers.password(user),
-						"_csrf", hidden.group(1))))).build(), HttpResponse.BodyHandlers.ofString());
+						"_csrf", csrf)))).build(), HttpResponse.BodyHandlers.ofString());
 		// no redirect away from the form: Mizoine's own page continues there as a plain navigation (CSP form-action)
 		assertThat(loggedIn.statusCode()).isEqualTo(200);
 		assertThat(loggedIn.headers().firstValue("Location")).isEmpty();

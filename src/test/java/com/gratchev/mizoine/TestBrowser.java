@@ -42,7 +42,7 @@ public final class TestBrowser {
 		final MvcResult login = browser.remember(mockMvc.perform(get("/login")).andReturn());
 		final MvcResult loggedIn = browser.remember(mockMvc.perform(post("/login").cookie(browser.xsrf)
 						.param("username", user).param("password", password(user))
-						.param("_csrf", token(login.getResponse().getContentAsString())))
+						.param("_csrf", csrfToken(login.getResponse().getContentAsString())))
 				.andExpect(status().is3xxRedirection()).andReturn());
 		browser.session = (MockHttpSession) loggedIn.getRequest().getSession();
 		return browser;
@@ -57,7 +57,7 @@ public final class TestBrowser {
 	/** A form of the page as the browser sends it: its token and the cookie. */
 	public MockHttpServletRequestBuilder form(final String action, final String page) {
 		return post(action).session(session).cookie(xsrf).contentType(MediaType.APPLICATION_FORM_URLENCODED)
-				.param("_csrf", token(page));
+				.param("_csrf", csrfToken(page));
 	}
 
 	/** A form another site sends with this browser's session and cookies: without the page's token. */
@@ -73,7 +73,8 @@ public final class TestBrowser {
 		return result;
 	}
 
-	private static String token(final String page) {
+	/** @return the CSRF token in a page's form, whatever the order of the field's attributes */
+	public static String csrfToken(final String page) {
 		final Matcher hidden = TOKEN.matcher(page);
 		assertThat(hidden.find()).as("CSRF field in the page").isTrue();
 		return hidden.group(1) != null ? hidden.group(1) : hidden.group(2);

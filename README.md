@@ -152,7 +152,7 @@ access:                        # username → folders the user may access, with 
 - Every `*.yaml` in the repositories folder counts, except the users file. With the default (the current
   directory), other YAML files there are read too: a folder of their own keeps them apart.
 - Names: letters, digits, `.`, `_`, `-`; not starting with `.`; not a name the application uses itself
-  (`login`, `logout`, `error`, `default-ui.css`, `favicon.ico`, `ui`, `mcp`, `oauth2`).
+  (`login`, `logout`, `error`, `favicon.ico`, `ui`, `mcp`, `oauth2`).
 - Folders and files starting with `.` (such as `.git`) or containing `%` are never shown.
 - **Git access:** `.git` in a user's list (or `/`, which includes it) opens the repository's Git page
   `/<name>/.git/`, linked from the repository's root. Git covers the whole repository: its status names every

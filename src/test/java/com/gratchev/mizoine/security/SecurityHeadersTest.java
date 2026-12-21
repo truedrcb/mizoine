@@ -62,13 +62,6 @@ class SecurityHeadersTest {
 	}
 
 	@Test
-	void loginPageStylesheetIsPublicSoCspDoesNotBreakLoginPage() throws Exception {
-		// the default login page uses this stylesheet from 'self', no inline styles
-		mockMvc.perform(get("/default-ui.css"))
-				.andExpect(status().isOk());
-	}
-
-	@Test
 	void basicAuthUnknownUserAndWrongPasswordLookTheSame() throws Exception {
 		final MockHttpServletResponse unknownUser = body(mockMvc.perform(get("/").with(httpBasic("nobody", "artem-pass"))));
 		final MockHttpServletResponse wrongPassword = body(mockMvc.perform(get("/").with(httpBasic("artem", "wrong"))));
