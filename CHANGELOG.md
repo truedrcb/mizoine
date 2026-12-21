@@ -12,6 +12,8 @@ What changed in each release of Mizoine, newest first. Details of each feature a
 
 ### Changed
 
+- **The logo** is drawn pixel by pixel: rounded squares with a gap between them, each its own shade of the same
+  green, mixed, some with a gradient.
 - **Libraries updated:** Spring Boot 4.2.1, Lucene 10.6.1, the MCP SDK 2.2.1, the editor (CodeMirror) and its
   languages, and the icons (Font Awesome 7.3.1).
 

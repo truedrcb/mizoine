@@ -23,7 +23,7 @@
 | Topic | Choice | Why |
 |-------|--------|-----|
 | Language | **Java 25** (current LTS) | Long support window, records, pattern matching |
-| Framework | **Spring Boot 4.1.x** (4.1.2 is the latest GA on Maven Central as of 2026-11-16; move to 4.2.x when it is GA) | Most widely used Java web stack, security patches come fast, Spring Security built in |
+| Framework | **Spring Boot 4.2.x** (4.1.2 at the start, 2026-11-16; 4.2.1 since 2026-12-21) | Most widely used Java web stack, security patches come fast, Spring Security built in |
 | Build | **Maven 3.9+**, installed (no Maven Wrapper) | No generated `mvnw`/`mvnw.cmd` scripts in the repo; `maven-enforcer-plugin` fails the build with a clear message on Maven < 3.9 or Java < 25 |
 | Web | Spring MVC (`spring-boot-starter-webmvc`, the Boot 4 name), plain HTML template (Thymeleaf) | Simple and enough for a hello page |
 | Security | Spring Security: form login for browsers + HTTP Basic for scripts/curl | Both ways are standard and tested |
@@ -34,7 +34,9 @@
 | Code style | `final` on fields, locals and parameters (not lambda parameters); Checkstyle `FinalLocalVariable` + `FinalParameters` run in `validate` and fail the build | Decided 2026-11-16 |
 | HTTPS | **nginx** in front (TLS), the application speaks plain HTTP on `127.0.0.1:12013` (step 12) | Certificates and TLS handled by a standard tool |
 | Repositories | One **YAML** file per repository in `mizoine.repositories-dir` (default: current directory), read lazily on request (steps 14–16) | Same hand-editable format as users; no restart needed |
-| API documentation | OpenAPI annotations (`swagger-annotations-jakarta`) on endpoints; springdoc **test-only** generates `docs/openapi.yaml`; not served by the application, no Swagger UI (step 15, D9) | Description lives in the repository, nothing extra exposed |
+| API documentation | OpenAPI annotations (`swagger-annotations`, before swagger 3.0 `swagger-annotations-jakarta`) on endpoints; springdoc **test-only** generates `docs/openapi.yaml`; not served by the application, no Swagger UI (step 15, D9) | Description lives in the repository, nothing extra exposed |
+
+*Updated 2026-12-21* (the user: "bump all possible dependencies"): Spring Boot 4.2.1, Lucene 10.6.1, MCP Java SDK 2.2.1, springdoc 3.3.0 with swagger-annotations 3.0.0, GreenMail 2.1.18 (tests), Checkstyle 14.5.0, exec plugin 3.8.0, dependency-check 13.1.0; the CodeMirror bundle rebuilt with its latest packages (`tools/codemirror`); Font Awesome 7.3.1 (f12 step 88). Already current: the rest, e.g. JaCoCo 0.8.16, PDFBox, jsoup, the QR code library. The versions named in older Done notes are those of their time. Full `mvn clean verify` green; to see live: the editor and the icons.
 
 ### Users file format
 

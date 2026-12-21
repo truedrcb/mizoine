@@ -47,7 +47,7 @@ Pure unit tests, `@TempDir`, like step 3.
 
 ### 15. OpenAPI documentation  ☑
 *Requested 2026-11-18:* all API methods are annotated so OpenAPI documentation can be generated; the build generates it. *Decided 2026-11-18 (D9):* no Swagger UI, and the **application does not serve the description** — it exists only as a file in the repository.
-- **Dependencies:** `io.swagger.core.v3:swagger-annotations-jakarta` 2.2.55 (compile: annotations only); `org.springdoc:springdoc-openapi-starter-webmvc-api` 3.2.0 (**test** scope: builds the description in tests, not part of the jar).
+- **Dependencies:** `io.swagger.core.v3:swagger-annotations-jakarta` 2.2.55 (compile: annotations only); `org.springdoc:springdoc-openapi-starter-webmvc-api` 3.2.0 (**test** scope: builds the description in tests, not part of the jar). *Updated 2026-12-21:* swagger-annotations 3.0.0 and springdoc 3.3.0; swagger 3 has the Jakarta annotations in `swagger-annotations` itself, the `-jakarta` artifact is gone. `docs/openapi.yaml` came out unchanged.
 - **Output:** `docs/openapi.yaml`, committed. Written by `OpenApiDocumentationTest` during `mvn verify`; changes show up in `git diff`.
 - **Red** — `OpenApiDocumentationTest` (`@SpringBootTest` + MockMvc, test user):
   1. description has title "Mizoine" and an API version

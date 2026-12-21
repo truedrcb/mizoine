@@ -246,7 +246,7 @@ curl -u alice -X POST -H 'Destination: /notes/archive/plan.md' \
   sent; the type it is served with comes from its name, not from the upload's `Content-Type`.
 - **Writes are atomic.** Readers and Git see the old or the new content, never a part.
 - **Lost updates:** every download has an `ETag`. `-H 'If-Match: "<etag>"'` writes or deletes only if the file
-  is unchanged since then (else 412); `-H 'If-None-Match: *'` creates only.
+  is unchanged since then (else 412; the quotes may be left out); `-H 'If-None-Match: *'` creates only.
 - **Downloads are safe in the browser:** they are sent with `Content-Security-Policy: sandbox`. Types a browser
   could run (HTML, SVG, unknown) are downloaded instead of shown.
 - **Move and rename:** `POST` on the old URL with a `Destination` header naming the new path (encoded like a URL;

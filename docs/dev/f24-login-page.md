@@ -48,20 +48,20 @@ only the box takes the click, and the page has its own look. Only a page of Mizo
 
 ## Decisions
 
-- **D1 — the login page:** *Proposed:* a template of Mizoine's own with the shared stylesheet: the logo and name
+- **D1 — the login page:** **Decided 2026-12-21 as proposed** (the user: "f24 D1–D4 - yes"): a template of Mizoine's own with the shared stylesheet: the logo and name
   above a narrow centred card, labelled fields (`autocomplete="username"` / `"current-password"`, so password
   managers fill them), **Log in** as the primary button; no frame (no breadcrumbs, search or menu before login).
   Alternative: keep Spring's page and only add styles (not possible: its markup and its missing label are built in).
-- **D2 — the messages:** *Proposed:* "Wrong user name or password." (never which of the two), "You are logged out.",
+- **D2 — the messages:** **Decided 2026-12-21 as proposed** (the user: "f24 D1–D4 - yes"): "Wrong user name or password." (never which of the two), "You are logged out.",
   and for too many attempts the page itself with "Too many attempts: try again in N minutes.", instead of today's empty
   answer (still status 429 with `Retry-After`; scripts with Basic login get the same as now). Alternative: keep the
   empty 429 for the form too.
-- **D3 — switch or checkbox:** *Proposed:* a switch for a setting that is simply on or off (**Remember me** now, later
+- **D3 — switch or checkbox:** **Decided 2026-12-21 as proposed** (the user: "f24 D1–D4 - yes"): a switch for a setting that is simply on or off (**Remember me** now, later
   settings); a checkbox, in a modern look, for choosing items in a list (Git's files, mails, inbox items, "Select
   all"). That is the platforms' rule (Apple, Material, WAI-ARIA): a switch turns something on, a checkbox picks; a list
   of files with switches would read as settings, and "Select all" has a third, mixed state that a switch cannot show.
   Alternative: switches everywhere, as asked: one look for all, at the price above.
-- **D4 — how the switch is built:** *Proposed:* stylesheet only, around a real `<input type="checkbox" role="switch">`
+- **D4 — how the switch is built:** **Decided 2026-12-21 as proposed** (the user: "f24 D1–D4 - yes"): stylesheet only, around a real `<input type="checkbox" role="switch">`
   inside its `<label>`: it stays a form field, works without JavaScript, with Space on the keyboard, and screen readers
   say "switch, on". No library. Alternative: a `<button aria-pressed>` with a script (needs JavaScript and a hidden
   field for the form).
