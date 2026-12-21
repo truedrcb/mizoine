@@ -63,14 +63,8 @@ Act as an expert Java developer. Build with Java 25, Maven 3.9+ (`mvn`, no Maven
   - "Keep a Log": report the actions and their reasons at the end of a step.
   - "If an honest test is impractical, do not write a bad one" does not lift "No production code without a failing test": it covers only branches inside code that a failing test already requires (e.g. a `catch` for disk errors, a race). Name such untested branches and the reason in the step's Done note in its feature file (docs/dev/).
 - Its tools: crapper (CRAP < 10 per method), dryer (duplication ≥ 0.8 removed), mutator (survivors killed), Python, from github.com/unclebob, Java supported.
-  - Installed 2026-11-25 in `~/.local/opt/ub-tools/{crapper,dryer,mutator}` (git clones; mutator needs crapper next to it). Each has its own `.venv`. This Ubuntu has no `pip`/`ensurepip`, so it was installed with PyPA's `pip.pyz` (`~/.local/opt/ub-tools/pip/`): `python3 -m venv --without-pip <tool>/.venv && <tool>/.venv/bin/python -I pip/pip.pyz install -e ./<tool>`.
-  - Run from the project root, with coverage from `mvn verify` (`target/site/jacoco/jacoco.xml`, JaCoCo 0.8.16 for Java 25): `crapper --use-existing-coverage --changed`, `dryer --threshold 0.8 --changed`, `mutator --use-existing-coverage --changed`.
-  - `--changed` looks at uncommitted files only. To review committed work, name the files, or run dryer over `src/main/java`.
-  - Mutation testing runs `mvn test` once per mutant: only on changed code (`--changed`).
-    - The whole suite per mutant takes hours. Use `--test-command "mvn -q test -Dtest=<the test classes of these files> -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true"` per group of files, and `--max-workers 4`. This is conservative: a mutant that only another test class would catch shows up as a survivor, never as falsely killed.
-    - `--changed` misses some modified files: name the changed files explicitly.
-    - After editing code, run `mvn clean verify` again before `--use-existing-coverage`: stale line numbers show up as "uncovered".
-  - Their snapshots go to `.metrics/` (git-ignored).
+  - Installed 2026-11-25 in `~/.local/opt/ub-tools/{crapper,dryer,mutator}` (git clones; mutator needs crapper next to it). Updated 2026-12-21 by `git merge --ff-only` in each clone; an editable install needs no new `pip install` unless its dependencies change. Each has its own `.venv`. This Ubuntu has no `pip`/`ensurepip`, so it was installed with PyPA's `pip.pyz` (`~/.local/opt/ub-tools/pip/`): `python3 -m venv --without-pip <tool>/.venv && <tool>/.venv/bin/python -I pip/pip.pyz install -e ./<tool>`.
+  - Run them from the project root on the files the step changed, named one by one (`--changed` misses some), with the coverage of a `mvn verify` after the last edit (`target/site/jacoco/jacoco.xml`, JaCoCo 0.8.16 for Java 25): `crapper --use-existing-coverage <files>`, `dryer --threshold 0.8 <files>`, `mutator --use-existing-coverage --max-workers 4 --test-command "mvn -q test -Dtest=<their test classes> -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true" <files>` (the whole suite per mutant would take hours). Snapshots go to `.metrics/` (git-ignored).
 - Uncovered new lines get behaviour tests or a stated reason (JaCoCo's line and branch coverage, besides the tools).
 
 ## API documentation (OpenAPI)
