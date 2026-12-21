@@ -23,7 +23,7 @@
 metadata; when they come, they are shown outside the breadcrumbs), a user or settings page, the editor's own
 breadcrumbs beyond what they share with the frame.
 
-### 1. The header menu  ☐
+### 1. The header menu  ☑
 - The menu button shows only **☰** (`fa-bars`), its name for screen readers and as its tooltip ("Menu", D1). Its list:
   Search, Search index, Tags, Git (Git only with Git access, as now), then a separator, **Copy link** (shown by the
   script, as now) and **Log out** with the user's name (D1, D2).
@@ -31,8 +31,16 @@ breadcrumbs beyond what they share with the frame.
 - Without JavaScript: the menu is a `<details>` as now, so it opens; Log out stays a form (POST with the CSRF token).
 - Tests: the frame's markup (`FrameTest`, `IconButtonsTest`); the gallery shows the open menu. `frame.js` (Copy link)
   has no test of its own; if moving it into the menu brings a decision, that part goes into a tested function.
+- *Done 2026-12-21:* `fragments/frame.html`: `<details class="menu">` with two lists, the pages and the user's actions;
+  the line between them comes from the stylesheet. `frame.js` is unchanged (no new decision in it).
+  - The menu is now on every page with a user, the start page too (there only Copy link and Log out); an error page
+    without login has none, so no Copy link either. The editor's header keeps its Copy link button (out of scope).
+  - Seen in Chrome at 360 px and fixed: the frame wrapped to a third line and the open menu was cut off at the left.
+    The menu button now always stands at the right edge, the search field may shrink, and the menu opens over the
+    cards' links.
+  - Tests: `FrameTest`, `ErrorPagesTest`, `GalleryPageTest`; the menu keeps its words where a narrow bar hides them.
 
-### 2. System pages in the breadcrumbs  ☐
+### 2. System pages in the breadcrumbs  ☑
 - A crumb knows whether it is a system page's (`.git`, `.search`, `.tags`, `.mail`, and what lies below them, such as
   `.search` / `index` or `.git` / `diff`): such a crumb shows its name as in the address and is drawn as a chip
   (rounded, tinted background, D3), with a tooltip and an accessible name such as "Git page of repo".
@@ -42,17 +50,30 @@ breadcrumbs beyond what they share with the frame.
   one.
 - Tests: `FrameTest` (the crumbs of each system page and of a folder named `Git`); the CSS class defined
   (`GalleryPageTest`); the gallery shows both kinds in both colour schemes.
+- *Done 2026-12-21:* `Frame.Crumb.system` says what the page is, or is null for a repository, folder or file
+  (`FrameInterceptor.system`): "Git page of notes", "Search index of notes", "Search page of all repositories". On a
+  diff every step after `.git` is a chip too, the file's folders as well ("Changes in projects/plan.md"): they lead to
+  addresses of the Git page, not to the folders.
+  - Links unchanged (D3), so on a diff `diff` and the file's folders still lead to "Not found", as since f22.
+  - Tests: `FrameTest`, `MailWebTest` (the mail page needs a mail account), `GalleryPageTest`.
 
-### 3. Links on the search page  ☐
+### 3. Links on the search page  ☑
 - The search page's toolbar gets **Search index** (`fa-database`) and **Tags** (`fa-tags`), as buttons with icon and
   label like every toolbar (D4). The search of all repositories (`/.search`) links to its own index page; it has no
   tags page, so no Tags there.
 - Tests: `SearchPageTest` (both links, and their absence where the page does not exist).
+- *Done 2026-12-21:* `search.html`, a bar under the heading that keeps its words on the phone; also there when the search
+  cannot answer because the index is missing.
+- *Review with the tools (2026-12-21, steps 1–3):* crapper: highest 8.0 (`FrameInterceptor.system`, a `switch` over the
+  four pages); dryer: only two short CSS checks in `GalleryPageTest` of the same shape, left; mutator on
+  `FrameInterceptor`: 45 of 46 killed, the survivor an older guard against a page without a view name, not touched.
 
 ### 4. Live check  ☐
 - The header on the computer and on the phone (the menu, Copy link, Log out); the breadcrumbs of the Git page, a
   diff, the search, its index, the tags and the mail page, against a folder named `Git`, light and dark; the search
   page's links.
+- *Checked by the user 2026-12-21:* the menu in the browser on the computer, "works as expected". Open: the phone, the
+  breadcrumbs, the search page's links.
 
 ## Decisions
 

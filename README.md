@@ -181,9 +181,10 @@ is shown, no files.
 
 Every page has the same **top bar**: Mizoine (to the start), the place as links (repository / folder / … / file;
 on a phone the middle steps of a long way shorten to "…"), a search field (this repository, or all on the start
-page), **Inbox** and **Git** with their numbers, **Pages** (the repository's Search, Tags, Git and Search index, those
-you may use), **Copy link** (the page's address, its permalink; on a phone **Share**), your name and **Log out**. On
-a wide screen it is one line; on a phone two, with icons and numbers. Error pages show it too, with the way back,
+page), **Inbox** and **Git** with their numbers, and the menu **☰**: the repository's Search, Search index, Tags and
+Git (those you may use), then **Copy link** (the page's address, its permalink; on a phone **Share**) and **Log out**
+with your name. Mizoine's own pages show in the place by their name in the address, as a chip (`.git`, `.search`), so
+that they are never mistaken for a folder. On a wide screen the bar is one line; on a phone two, with icons and numbers. Error pages show it too, with the way back,
 and never more than "not found, or no access".
 
 The start page leads with a search over all repositories, then each repository as a card: its description's
@@ -606,8 +607,8 @@ curl -u alice -H 'Content-Type: application/json' -X POST http://127.0.0.1:12013
 curl -u alice -H 'Content-Type: application/json' -X POST http://127.0.0.1:12013/notes/.search/update
 ```
 
-- **In the browser:** "Search index" in the top bar's **Pages** menu and "Search indexes" at the end of the start
-  page lead to the state pages `/notes/.search/index` and `/.search/index`; the state in words ("Up to date", "Out
+- **In the browser:** "Search index" in the top bar's menu **☰** and on the search page, and "Search indexes" at the end
+  of the start page lead to the state pages `/notes/.search/index` and `/.search/index`; the state in words ("Up to date", "Out
   of date", "Not indexed yet", "Being rebuilt"); with the whole repository they have **Update** and **Reindex**
   buttons. While one runs, reload the page to see how far it is.
 - **The state** (JSON): `status`, `mayReindex` (whether you may reindex and update), `indexedAt` (the last reindexing),

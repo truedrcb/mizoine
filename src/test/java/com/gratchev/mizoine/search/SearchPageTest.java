@@ -124,6 +124,22 @@ class SearchPageTest {
 				.andExpect(content().string(containsString("name=\"q\"")));
 	}
 
+	/** f23 step 3 (D4): the way to the index and the tags; also where the search cannot answer yet. */
+	@Test
+	void theToolbarLeadsToTheIndexAndTheTags() throws Exception {
+		final String index = "\" title=\"Search index: its state, update and reindex\"><i class=\"fa-solid fa-database\" "
+				+ "aria-hidden=\"true\"></i><span class=\"label\">Search index</span></a>";
+		page(GUEST, "/notes/.search?q=apples").andExpect(content().string(containsString(
+				"<a class=\"button\" href=\"/notes/.search/index" + index)))
+				.andExpect(content().string(containsString("<a class=\"button\" href=\"/notes/.tags/\" title=\"All tags in use\">"
+						+ "<i class=\"fa-solid fa-tags\" aria-hidden=\"true\"></i><span class=\"label\">Tags</span></a>")));
+		page(ARTEM, "/other/.search?q=apples").andExpect(status().isServiceUnavailable())
+				.andExpect(content().string(containsString("href=\"/other/.search/index" + index)));
+		// all repositories: their index page, no tags page
+		page(GUEST, "/.search").andExpect(content().string(containsString("<a class=\"button\" href=\"/.search/index" + index)))
+				.andExpect(content().string(not(containsString("fa-tags"))));
+	}
+
 	@Test
 	void allRepositoriesSayWhichHaveNoIndex() throws Exception {
 		json(ARTEM, "/.search?q=apples")

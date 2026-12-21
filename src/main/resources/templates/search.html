@@ -5,7 +5,11 @@
 	<header th:replace="~{fragments/frame :: frame}"></header>
 	<!-- step 96 (D127): the page's name; the repository is in the breadcrumbs, its other pages in the frame's menu -->
 	<h1>Search</h1>
-	<p th:unless="${repository}"><a href="/.search/index">Search indexes</a></p>
+	<!-- f23 step 3 (D4): plain links, without the index's state; no tags page for all repositories -->
+	<div class="toolbar few">
+		<a class="button" th:href="${repository} ? @{/{r}/.search/index(r=${repository})} : @{/.search/index}" title="Search index: its state, update and reindex"><i class="fa-solid fa-database" aria-hidden="true"></i><span class="label">Search index</span></a>
+		<a th:if="${repository}" class="button" th:href="@{/{r}/.tags/(r=${repository})}" title="All tags in use"><i class="fa-solid fa-tags" aria-hidden="true"></i><span class="label">Tags</span></a>
+	</div>
 	<form method="get" th:action="@{${searchUrl}}" role="search">
 		<input type="search" name="q" th:value="${query}" maxlength="200" aria-label="Search for">
 		<button type="submit" title="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="label">Search</span></button>

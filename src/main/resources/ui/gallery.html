@@ -151,5 +151,24 @@
 			<a class="button" href="#" title="Back to the inbox"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span class="label">Back to the inbox</span></a>
 		</div>
 	</section>
+
+	<h2>Frame</h2>
+	<!-- f23: the last one, its menu open over the empty space below: a folder named Git, then the Git page's chip -->
+	<header class="frame">
+		<a class="home" href="#"><img class="logo" src="/ui/mizoine.svg" alt="" width="24" height="24"> Mizoine</a>
+		<nav class="crumbs" aria-label="A folder"><a href="#">notes</a><a href="#">Git</a></nav>
+	</header>
+	<header class="frame">
+		<a class="home" href="#"><img class="logo" src="/ui/mizoine.svg" alt="" width="24" height="24"> Mizoine</a>
+		<nav class="crumbs" aria-label="A system page"><a href="#">notes</a><a href="#" class="system" title="Git page of notes" aria-label="Git page of notes"><span>.git</span></a></nav>
+		<form class="search" role="search"><input type="search" name="q" aria-label="Search"><button type="button" aria-label="Search" title="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></form>
+		<a class="inbox" href="#" title="Inbox: 2 items to sort"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span class="label">Inbox</span> <span class="badge">2</span></a>
+		<a class="git" href="#" title="Git: 3 changes"><i class="fa-solid fa-code-branch" aria-hidden="true"></i><span class="label">Git</span> <span class="badge">3</span></a>
+		<details class="menu" open>
+			<summary aria-label="Menu" title="Menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></summary>
+			<div><ul><li><a href="#"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search</a></li><li><a href="#"><i class="fa-solid fa-database" aria-hidden="true"></i> Search index</a></li><li><a href="#"><i class="fa-solid fa-tags" aria-hidden="true"></i> Tags</a></li><li><a href="#"><i class="fa-solid fa-code-branch" aria-hidden="true"></i> Git</a></li></ul><ul><li><button type="button" title="Copy link"><i class="fa-solid fa-link" aria-hidden="true"></i><span class="label">Copy link</span></button></li>
+				<li><button type="button" title="Log out alice"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span class="label">Log out alice</span></button></li></ul></div>
+		</details>
+	</header>
 </body>
 </html>

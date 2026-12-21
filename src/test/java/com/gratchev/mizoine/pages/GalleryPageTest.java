@@ -99,10 +99,7 @@ class GalleryPageTest {
 	 */
 	@Test
 	void theLightboxBarTakesTheWholeWidth() throws Exception {
-		final String css = css();
-		final int bar = css.indexOf(".lightbox .toolbar {");
-
-		assertThat(css.substring(bar, css.indexOf('}', bar))).contains("align-self: stretch");
+		assertThat(rule(".lightbox .toolbar {")).contains("align-self: stretch");
 	}
 
 	/** f16 (D2, f13 D130): the drop field only for a computer, as "Upload from phone"; shown in the gallery. */
@@ -150,6 +147,37 @@ class GalleryPageTest {
 		assertThat(css()).contains("input[name]:not([type=\"checkbox\"])").doesNotContain("input[name],");
 	}
 
+	/** f23: the frame with a folder's crumb beside a system page's chip, and its menu open. */
+	@Test
+	void theGalleryShowsTheFrameWithItsMenuOpen() throws Exception {
+		assertThat(gallery()).contains("<header class=\"frame\">", "<details class=\"menu\" open>", "Log out alice",
+				"<a href=\"#\">Git</a>", "<a href=\"#\" class=\"system\" title=\"Git page of notes\" "
+						+ "aria-label=\"Git page of notes\"><span>.git</span></a>");
+	}
+
+	/**
+	 * f23 step 1 (seen at 360 px): the menu opens to the left of its button, so the button stays at the right edge
+	 * whatever stands before it, else the menu is cut off; and it opens over the cards' links (z-index 1).
+	 */
+	@Test
+	void theOpenMenuIsInsideThePageAndOverItsContent() throws Exception {
+		assertThat(rule("\ndetails.menu {")).contains("margin-left: auto");
+		assertThat(rule("\ndetails.menu > div {")).contains("right: 0", "z-index: 2");
+	}
+
+	private String rule(final String selector) throws Exception {
+		final String css = css();
+		final int start = css.indexOf(selector);
+		assertThat(start).as(selector).isNotNegative();
+		return css.substring(start, css.indexOf('}', start));
+	}
+
+	/** f23 step 1: a narrow bar hides its buttons' words, but the menu's entries keep theirs. */
+	@Test
+	void theMenuKeepsItsWordsOnThePhone() throws Exception {
+		assertThat(css()).contains(":is(button, a.button):not(.primary, .menu button) > .label");
+	}
+
 	@Test
 	void theKeyboardFocusIsVisibleAndTheSizesAreNamedOnce() throws Exception {
 		assertThat(css()).contains(":focus-visible").contains("--space-1:").contains("--space-2:").contains("--text-small:");
@@ -162,11 +190,7 @@ class GalleryPageTest {
 	 */
 	@Test
 	void theFramesBandSpansTheWholeWindow() throws Exception {
-		final String css = css();
-		final int start = css.indexOf("\nheader.frame {");
-		final String rule = css.substring(start, css.indexOf('}', start));
-
-		assertThat(rule).containsPattern("border-image:[^;]*\\bfill\\b[^;]*\\b100vw\\b");
+		assertThat(rule("\nheader.frame {")).containsPattern("border-image:[^;]*\\bfill\\b[^;]*\\b100vw\\b");
 	}
 
 	private static Set<String> classes(final String html) {

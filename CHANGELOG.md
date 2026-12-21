@@ -20,6 +20,11 @@ What changed in each release of Mizoine, newest first. Details of each feature a
 
 ### Changed
 
+- **A tidier header:** one menu button **☰** holds the repository's pages (Search, Search index, Tags, Git), then
+  **Copy link** and **Log out**. It replaces the **Pages** menu and the two buttons beside it.
+- **Git, Search, Tags and Mail in the breadcrumbs** show as a chip with their name in the address (`.git`), so they no
+  longer look like a folder of the same name.
+- **The search page** links to the search index and the tags.
 - **The logo** is drawn pixel by pixel: rounded squares with a gap between them, each its own shade of the same
   green, mixed, some with a gradient. The browser tab's icon (favicon) is the same logo now.
 - **Libraries updated:** Spring Boot 4.2.1, Lucene 10.6.1, the MCP SDK 2.2.1, the editor (CodeMirror) and its

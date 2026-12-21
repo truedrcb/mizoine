@@ -7,7 +7,7 @@ import org.springframework.web.util.UriUtils;
 
 /**
  * Step 36a (D90): the top bar of every server page: the place as breadcrumbs, where the search field searches, the
- * Git link with the number of changes, and the user (Log out). Nullable fields, for the templates.
+ * Git link with the number of changes, and the menu (f23) with the user's Log out. Nullable fields, for the templates.
  *
  * @param user the logged-in user; null on an error page without login
  * @param crumbs the way to the place, each a link to its own URL; empty on the start page
@@ -18,8 +18,12 @@ import org.springframework.web.util.UriUtils;
  */
 public record Frame(String user, List<Crumb> crumbs, String searchUrl, GitLink git, InboxLink inbox, List<PageLink> pages) {
 
-	/** One step of the way: a name and its URL (encoded). */
-	public record Crumb(String name, String href) {
+	/**
+	 * One step of the way: a name and its URL (encoded).
+	 *
+	 * @param system f23 (D3): what a system page is, such as "Git page of notes"; null for a repository, folder or file
+	 */
+	public record Crumb(String name, String href, String system) {
 	}
 
 	/** @param changes the number of changed files; null if the repository is no Git working tree */

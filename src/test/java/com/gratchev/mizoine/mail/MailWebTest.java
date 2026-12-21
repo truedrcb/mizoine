@@ -241,8 +241,9 @@ class MailWebTest {
 		final String html = page(ARTEM, "/notes/.mail/");
 
 		assertThat(html).contains("<h1>Mail</h1>")
-				// the frame: the repository, then this page
-				.contains("<a href=\"/notes/.mail/\">Mail</a>")
+				// the frame: the repository, then this page as a system page's chip (f23 D3)
+				.contains("<a href=\"/notes/.mail/\" class=\"system\" title=\"Mail page of notes\" "
+						+ "aria-label=\"Mail page of notes\"><span>.mail</span></a>")
 				.contains("<section id=\"mail\" data-url=\"/notes/.mail\" data-inbox=\"/notes/inbox/\">")
 				.contains("<form class=\"search\" role=\"search\">").contains("class=\"select-all\"")
 				.contains("<ul class=\"mails\"></ul>").contains("class=\"primary import\"")

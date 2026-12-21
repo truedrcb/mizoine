@@ -4,7 +4,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -29,9 +28,6 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 class FrameInterceptor implements HandlerInterceptor {
 
-	/** The technical pages directly below a repository (or below {@code /}), by their name in the URL. */
-	private static final Map<String, String> TECHNICAL = Map.of(".search", "Search", ".git", "Git", ".tags", "Tags",
-			".mail", "Mail");
 	private static final String UPLOAD_LINKS = "/.upload/";
 
 	private final RepositoryFiles files;
@@ -70,35 +66,39 @@ class FrameInterceptor implements HandlerInterceptor {
 			return new Frame(user, error ? List.of() : global(segments), "/.search", null, null, List.of());
 		}
 		final String root = Frame.root(repository.get().name());
-		final List<Frame.Crumb> crumbs = new ArrayList<>(List.of(new Frame.Crumb(repository.get().name(), root)));
+		final List<Frame.Crumb> crumbs = new ArrayList<>(List.of(new Frame.Crumb(repository.get().name(), root, null)));
 		if (!error) {
-			crumbs.addAll(below(root, segments.subList(1, segments.size()), path.endsWith("/")));
+			crumbs.addAll(below(repository.get().name(), root, segments.subList(1, segments.size()), path.endsWith("/")));
 		}
 		final Frame.GitLink gitLink = badges.git(repository.get()).orElse(null);
 		return new Frame(user, crumbs, root + ".search", gitLink, badges.inbox(user, repository.get().name()).orElse(null),
 				pages(root, gitLink));
 	}
 
-	/** Step 94 (D125): the repository's pages for its menu: Git only with Git access (as its link). */
+	/** Step 94 (D125), f23 (D2): the repository's pages for the menu: Git only with Git access (as its link). */
 	private static List<Frame.PageLink> pages(final String root, final Frame.GitLink gitLink) {
 		final List<Frame.PageLink> pages = new ArrayList<>(List.of(
 				new Frame.PageLink("Search", root + ".search", "fa-magnifying-glass"),
+				new Frame.PageLink("Search index", root + ".search/index", "fa-database"),
 				new Frame.PageLink("Tags", root + ".tags/", "fa-tags")));
 		if (gitLink != null) {
 			pages.add(new Frame.PageLink("Git", gitLink.href(), "fa-code-branch"));
 		}
-		pages.add(new Frame.PageLink("Search index", root + ".search/index", "fa-database"));
 		return pages;
 	}
 
 	/** {@code /.search} and {@code /.search/index}: the search of all repositories. */
 	private static List<Frame.Crumb> global(final List<String> segments) {
 		return segments.isEmpty() || !".search".equals(segments.getFirst()) ? List.of()
-				: below("/", segments, false);
+				: below("all repositories", "/", segments, false);
 	}
 
-	/** The steps below {@code base}, each ending as its URL does: folders with '/', the last one as the URL ends. */
-	private static List<Frame.Crumb> below(final String base, final List<String> segments, final boolean folder) {
+	/**
+	 * The steps below {@code base}, each ending as its URL does: folders with '/', the last one as the URL ends.
+	 *
+	 * @param place whose pages they are, in words: the repository's name, or all repositories
+	 */
+	private static List<Frame.Crumb> below(final String place, final String base, final List<String> segments, final boolean folder) {
 		final List<Frame.Crumb> crumbs = new ArrayList<>();
 		String href = base;
 		for (int i = 0; i < segments.size(); i++) {
@@ -106,21 +106,31 @@ class FrameInterceptor implements HandlerInterceptor {
 			final String step = href + encode(segments.get(i));
 			href = step + (last && !folder ? "" : "/");
 			// the search page is .search without '/', also when the index below it is shown
-			crumbs.add(new Frame.Crumb(name(segments, i), i == 0 && ".search".equals(segments.get(i)) ? step : href));
+			crumbs.add(new Frame.Crumb(segments.get(i), i == 0 && ".search".equals(segments.get(i)) ? step : href,
+					system(place, segments.subList(0, i + 1))));
 		}
 		return crumbs;
 	}
 
 	/**
-	 * A technical page by its name ({@code .search} → Search, {@code .search/index} → Index), only directly below
-	 * the repository. (The tags file {@code .tags} is a download, never a page with a frame.)
+	 * f23 (D3): what the system page at this way below the repository is, in words; null for a folder or file. Its first
+	 * step tells: a name with a dot in front is hidden, so no folder can have it. (The tags file {@code .tags} is a
+	 * download, never a page with a frame.)
 	 */
-	private static String name(final List<String> segments, final int index) {
-		final String segment = segments.get(index);
-		if (index == 0 && TECHNICAL.containsKey(segment)) {
-			return TECHNICAL.get(segment);
-		}
-		return index == 1 && ".search".equals(segments.getFirst()) && "index".equals(segment) ? "Index" : segment;
+	private static String system(final String place, final List<String> way) {
+		final boolean itself = way.size() == 1;
+		return switch (way.getFirst()) {
+			case ".git" -> itself ? "Git page of " + place : changes(place, way.subList(2, way.size()));
+			case ".search" -> (itself ? "Search page of " : "Search index of ") + place;
+			case ".tags" -> "Tags page of " + place;
+			case ".mail" -> "Mail page of " + place;
+			default -> null;
+		};
+	}
+
+	/** The way {@code .git/diff/…} to the changes of one file (f22): of the repository, its folder, the file. */
+	private static String changes(final String place, final List<String> path) {
+		return "Changes in " + (path.isEmpty() ? place : String.join("/", path));
 	}
 
 	private static List<String> segments(final String path) {

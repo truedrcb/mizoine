@@ -82,7 +82,7 @@ class ErrorPagesTest {
 		// step 96 (D127): the heading in words, not the number
 		assertThat(missing.body()).contains("<header class=\"frame\">", "<h1>Not found</h1>", "<p class=\"notice refused\" role=\"status\">Not found, or no access.</p>")
 				.contains("<nav class=\"crumbs\" aria-label=\"Where you are\"><a href=\"/notes/\">notes</a></nav>")
-				.contains("<span class=\"user\">guest</span>")
+				.contains("<span class=\"label\">Log out guest</span>")
 				// only the repository: the rest of the requested path is not confirmed
 				.doesNotContain("missing.md");
 	}
@@ -104,7 +104,7 @@ class ErrorPagesTest {
 
 		assertThat(rejected.statusCode()).isEqualTo(400);
 		assertThat(rejected.body()).contains("<header class=\"frame\">", "The request could not be answered.")
-				.doesNotContain("Log out", "class=\"user\"");
+				.doesNotContain("Log out", "class=\"menu\"");
 	}
 
 	@Test

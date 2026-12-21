@@ -165,7 +165,7 @@ input[type="checkbox"][role="switch"]:checked::before { transform: translateX(1.
 /* a bar of two or three actions (Git's Pull and Push) has room for their words on any phone: it keeps them */
 td .toolbar, .toolbar.few { container-type: normal; }
 @container (max-width: 36em) {
-	:is(button, a.button):not(.primary) > .label, header.frame :is(a, summary) > .label {
+	:is(button, a.button):not(.primary, .menu button) > .label, header.frame :is(a, summary) > .label {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -221,13 +221,17 @@ header.frame .crumbs a + a::before {
 	margin: 0 0.35em;
 	color: var(--muted);
 }
+/* f23 (D3): a system page's name as in the address, as a chip: never mistaken for a folder; the "/" stays outside */
+header.frame .crumbs .system { text-decoration: none; }
+header.frame .crumbs .system > span { display: inline-block; padding: 0 var(--space-2); border: 1px solid var(--line);
+	border-radius: 1em; background: var(--accent); }
 header.frame .search { display: flex; flex: 1 1 10em; max-width: 24em; gap: var(--space-1); }
 header.frame .search input { flex: 1; min-width: 0; }
 header.frame .inbox, header.frame .git { display: inline-flex; align-items: center; gap: var(--space-1); text-decoration: none; }
-header.frame .user { color: var(--muted); }
 header.frame form { margin: 0; }
-/* step 94 (D125): the repository's menu, opening below its button */
-details.menu { position: relative; }
+/* step 94 (D125), f23: the menu, opening below its button: the repository's pages, a line, then the user's actions */
+/* always at the right edge: the menu opens to the left of its button */
+details.menu { position: relative; margin-left: auto; }
 details.menu > summary {
 	display: inline-flex;
 	align-items: center;
@@ -236,24 +240,40 @@ details.menu > summary {
 	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
+	box-sizing: border-box;
 	list-style: none;
 	cursor: pointer;
 }
 details.menu > summary::-webkit-details-marker { display: none; }
-details.menu > ul {
+details.menu > div {
 	position: absolute;
 	right: 0;
-	z-index: 1;
+	z-index: 2;
 	min-width: 12em;
 	margin: var(--space-1) 0 0;
-	padding: var(--space-1) 0;
-	list-style: none;
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
 	background: var(--background);
 }
-details.menu > ul a { display: block; padding: var(--space-2) var(--space-3); text-decoration: none; }
-details.menu > ul a:hover { background: var(--surface); }
+details.menu ul { margin: 0; padding: var(--space-1) 0; list-style: none; }
+details.menu ul + ul { border-top: 1px solid var(--line); }
+details.menu li { margin: 0; }
+details.menu ul :is(a, button) {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--space-2);
+	width: 100%;
+	padding: var(--space-2) var(--space-3);
+	border: 0;
+	border-radius: 0;
+	background: none;
+	color: var(--link);
+	text-decoration: none;
+	box-sizing: border-box;
+}
+details.menu ul :is(a, button):hover { background: var(--surface); }
+details.menu ul i { width: 1.2em; text-align: center; }
 /* a phone: logo and breadcrumbs on the first line, the middle steps of a long way as "…"; then search and icons */
 @media (max-width: 40em) {
 	header.frame .crumbs { flex-basis: calc(100% - 9em); }
@@ -264,8 +284,9 @@ details.menu > ul a:hover { background: var(--surface); }
 		margin-left: 0.35em;
 		color: var(--muted);
 	}
-	header.frame .search { max-width: none; }
-	header.frame .user { display: none; }
+	header.frame { column-gap: var(--space-2); }
+	/* narrow enough for the icons and their numbers beside it at 360 px */
+	header.frame .search { flex-basis: 7em; min-width: 0; max-width: none; }
 }
 
 /* 36e: the listing: the actions behind "⋯" */
@@ -439,7 +460,7 @@ label.field { display: grid; gap: var(--space-1); }
 
 /* step 97 (D124): with a finger, everything to tap at least 44 px high */
 @media (pointer: coarse) {
-	button, a.button, summary, input[type="search"], input[type="text"], input[name]:not([type="checkbox"]), ul.files > li, details.menu > ul a {
+	button, a.button, summary, input[type="search"], input[type="text"], input[name]:not([type="checkbox"]), ul.files > li, details.menu ul a {
 		min-height: 44px;
 	}
 	ul.files > li { align-items: center; }

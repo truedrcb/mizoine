@@ -65,6 +65,8 @@ only the box takes the click, and the page has its own look. Only a page of Mizo
 ### 3. Live check  ☐
 - The login page on the computer and the phone, both schemes: a wrong password, Log out, "Remember me" by its words;
   the checkboxes on the Git page, the mail page and "From inbox" (tap, keyboard, "Select all").
+- *Checked by the user 2026-12-21:* the login in the browser on the computer, "works as expected". Open: the phone, the
+  checkboxes.
 
 ## Decisions
 
