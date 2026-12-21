@@ -133,11 +133,12 @@ class FrameTest {
 		final String git = "/notes/.git/ .git: Git page of notes";
 		final String search = "/notes/.search .search: Search page of notes";
 		assertThat(systemCrumbs("/notes/.git/")).containsExactly(git);
+		// a diff's steps have no pages of their own: they lead back to the Git page
 		assertThat(systemCrumbs("/notes/.git/diff/public/a%20b/plan%20%C3%BC.md")).containsExactly(git,
-				"/notes/.git/diff/ diff: Changes in notes",
-				"/notes/.git/diff/public/ public: Changes in public",
-				"/notes/.git/diff/public/a%20b/ a b: Changes in public/a b",
-				"/notes/.git/diff/public/a%20b/plan%20%C3%BC.md plan ü.md: Changes in public/a b/plan ü.md");
+				"/notes/.git/ diff: Changes in notes",
+				"/notes/.git/ public: Changes in public",
+				"/notes/.git/ a b: Changes in public/a b",
+				"/notes/.git/ plan ü.md: Changes in public/a b/plan ü.md");
 		assertThat(systemCrumbs("/notes/.search?q=plan")).containsExactly(search);
 		assertThat(systemCrumbs("/notes/.search/index")).containsExactly(search,
 				"/notes/.search/index index: Search index of notes");

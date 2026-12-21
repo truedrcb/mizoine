@@ -1170,7 +1170,13 @@ paths:
         \ with words, only the mails that hold every word (in a sender, a recipient,\
         \ the subject or the body). Nothing in the mailboxes changes, not even a mail's\
         \ \"read\" mark. An account that could not be searched is listed with the\
-        \ reason; the others still answer."
+        \ reason; the others still answer. Asked for as application/x-ndjson, the\
+        \ same list comes in steps as they are done, a JSON object on each line, its\
+        \ kind in 'step': first 'started' with the accounts; then for each account,\
+        \ those of several mixed, 'opened' (mails: how many are in the mailbox), 'matched'\
+        \ (total: how many match), 'read' (mails: the next up to 10, newest first)\
+        \ as often as needed, and at last 'done' or 'failed' (reason). An answer that\
+        \ ends before every account is done or failed broke off."
       operationId: listMail
       parameters:
       - name: repository
@@ -1189,11 +1195,18 @@ paths:
       responses:
         "200":
           description: "The mails, how many matched in all, and the accounts that\
-            \ failed"
+            \ failed; or the same in steps"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Listed"
+            application/x-ndjson:
+              schema:
+                type: string
+              example:
+                step: matched
+                account: home
+                total: 120
         "401":
           description: "Not logged in (non-browser clients): HTTP Basic challenge"
         "404":

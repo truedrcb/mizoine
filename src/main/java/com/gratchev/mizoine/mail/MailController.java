@@ -1,7 +1,10 @@
 package com.gratchev.mizoine.mail;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.stream.IntStream;
 
 import org.springframework.http.MediaType;
@@ -19,16 +22,20 @@ import com.gratchev.mizoine.mail.MailImport.Imported;
 import com.gratchev.mizoine.mail.MailImport.Requested;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import tools.jackson.databind.json.JsonMapper;
 
 /** f15 step 111 (D151): the user's mail list and the import into a repository's inbox over HTTP. No MCP tools. */
 @RestController
@@ -65,10 +72,12 @@ class MailController {
 
 	private final MailSearch search;
 	private final MailImport mailImport;
+	private final JsonMapper json;
 
-	MailController(final MailSearch search, final MailImport mailImport) {
+	MailController(final MailSearch search, final MailImport mailImport, final JsonMapper json) {
 		this.search = search;
 		this.mailImport = mailImport;
+		this.json = json;
 	}
 
 	@GetMapping(value = "/{repository}/.mail", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -77,21 +86,51 @@ class MailController {
 					+ "account, id, date, sender, subject and size; with words, only the mails that hold every word (in a "
 					+ "sender, a recipient, the subject or the body). Nothing in the mailboxes changes, not even a mail's "
 					+ "\"read\" mark. An account that could not be searched is listed with the reason; the others still "
-					+ "answer.")
-	@ApiResponse(responseCode = "200", description = "The mails, how many matched in all, and the accounts that failed",
-			content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-					schema = @Schema(implementation = MailSearch.Listed.class)))
+					+ "answer. Asked for as application/x-ndjson, the same list comes in steps as they are done, a JSON object "
+					+ "on each line, its kind in 'step': first 'started' with the accounts; then for each account, those of "
+					+ "several mixed, 'opened' (mails: how many are in the mailbox), 'matched' (total: how many match), "
+					+ "'read' (mails: the next up to 10, newest first) as often as needed, and at last 'done' or 'failed' "
+					+ "(reason). An answer that ends before every account is done or failed broke off.")
+	@ApiResponse(responseCode = "200", description = "The mails, how many matched in all, and the accounts that failed; "
+			+ "or the same in steps", content = {
+					@Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+							schema = @Schema(implementation = MailSearch.Listed.class)),
+					@Content(mediaType = MediaType.APPLICATION_NDJSON_VALUE, schema = @Schema(type = "string"),
+							examples = @ExampleObject("{\"step\":\"matched\",\"account\":\"home\",\"total\":120}"))})
 	@ApiResponse(responseCode = "401", description = ApiTexts.NOT_LOGGED_IN, content = @Content)
 	@ApiResponse(responseCode = "404", description = NOT_FOUND, content = @Content)
 	MailSearch.Listed list(@PathVariable(REPOSITORY) @Parameter(description = "Repository name") final String repository,
 			@RequestParam(name = "q", defaultValue = "") @Parameter(description = "Words to search for; none lists the "
 					+ "newest mails") final String words,
 			final Principal principal) {
+		return search.search(allowed(principal, repository), words);
+	}
+
+	/** f25 step 2 (D1): the request's own thread waits for the accounts, as for the list; each step is sent at once. */
+	@GetMapping(value = "/{repository}/.mail", produces = MediaType.APPLICATION_NDJSON_VALUE)
+	@Hidden // documented together with the list in one piece on list(...)
+	void steps(@PathVariable(REPOSITORY) final String repository,
+			@RequestParam(name = "q", defaultValue = "") final String words, final Principal principal,
+			final HttpServletResponse response) throws IOException {
+		final String user = allowed(principal, repository);
+		response.setContentType(MediaType.APPLICATION_NDJSON_VALUE);
+		response.setCharacterEncoding(StandardCharsets.UTF_8);
+		// nginx would collect the lines and pass them on together
+		response.setHeader("X-Accel-Buffering", "no");
+		try {
+			search.search(user, words, new MailStepWriter(response.getOutputStream(), json));
+		} catch (final CancellationException e) {
+			// gone before the first step: nobody to answer
+		}
+	}
+
+	/** @return the user, who may list mails here (D151) */
+	private String allowed(final Principal principal, final String repository) {
 		final String user = principal.getName();
 		if (!mailImport.available(user, repository)) {
 			throw RepositoryFiles.notVisible(repository, List.of());
 		}
-		return search.search(user, words);
+		return user;
 	}
 
 	// "consumes" as the other JSON actions: a form of another site cannot send it (no CSRF token needed)

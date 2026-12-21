@@ -75,7 +75,7 @@ class GalleryPageTest {
 	/** f15 step 112, f20: the mail page's list, with lines long enough to see them cut and wrap on the phone. */
 	@Test
 	void theGalleryShowsTheMailPage() throws Exception {
-		assertThat(gallery()).contains("<section id=\"mail\">").contains("<ul class=\"mails\">")
+		assertThat(gallery()).contains("<section id=\"mail\">").contains("<ul class=\"progress\">", "<ul class=\"mails\">")
 				.contains("<p class=\"result done\">").contains("Back to the inbox")
 				.doesNotContain("<dialog id=\"mail\"");
 	}

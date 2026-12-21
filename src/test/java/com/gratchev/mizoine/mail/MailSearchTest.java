@@ -9,18 +9,26 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.user.GreenMailUser;
 import com.icegreen.greenmail.util.ServerSetupTest;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
 
 /**
  * f15 step 109 (D147): all of a user's accounts searched at once, in one list, newest first, the newest 50; an
@@ -128,6 +136,88 @@ class MailSearchTest {
 		assertThat(listed.mails()).extracting(MailSummary::subject).containsExactly("Holiday");
 		assertThat(listed.failed()).containsExactly(new MailSearch.Failure("work", "the server answered with an error"));
 		assertThat(output).contains("work").contains("IllegalStateException: a mail the library cannot read");
+	}
+
+	/** f25 step 1: every account is named first; a slow one holds up neither the others nor their mails. */
+	@Test
+	void aFastAccountTellsItsStepsWhileASlowOneIsHeldBack() throws Exception {
+		deliver(home, "bob@example.com", "Holiday", "x", day(0));
+		deliver(work, "boss@work.example", "Meeting", "x", day(1));
+		Files.writeString(dir.resolve("alice.yaml"), "accounts:\n" + account("work", "alice-work", "other")
+				+ account("home", "alice", "secret"));
+		final CountDownLatch homeIsDone = new CountDownLatch(1);
+		final MailServers slowWork = new MailServers(Duration.ofSeconds(5)) {
+			@Override
+			public Open open(final MailAccount account) throws MailException {
+				if ("work".equals(account.name())) {
+					try {
+						assertThat(homeIsDone.await(10, TimeUnit.SECONDS)).isTrue();
+					} catch (final InterruptedException e) {
+						throw new IllegalStateException(e);
+					}
+				}
+				return TestMail.SERVERS.open(account);
+			}
+		};
+		final List<MailStep> steps = new CopyOnWriteArrayList<>();
+
+		final MailSearch.Listed listed = new MailSearch(new MailAccounts(dir, List::of), slowWork).search("alice", "", step -> {
+			steps.add(step);
+			if (step.equals(new MailStep.Done("home"))) {
+				homeIsDone.countDown();
+			}
+		});
+
+		assertThat(steps).hasSize(9);
+		assertThat(steps.getFirst()).isEqualTo(new MailStep.Started(List.of("work", "home")));
+		assertThat(steps.subList(1, 3)).containsExactly(new MailStep.Opened("home", 1), new MailStep.Matched("home", 1));
+		assertThat(steps.get(4)).isEqualTo(new MailStep.Done("home"));
+		assertThat(steps.get(5)).isEqualTo(new MailStep.Opened("work", 1));
+		assertThat(steps.getLast()).isEqualTo(new MailStep.Done("work"));
+		// the list as a whole is the same
+		assertThat(listed.mails()).extracting(MailSummary::subject).containsExactly("Meeting", "Holiday");
+	}
+
+	@Test
+	void anAccountThatFailsTellsItsReasonAsItsLastStep() throws IOException {
+		final List<MailStep> steps = new CopyOnWriteArrayList<>();
+
+		search(account("work", "alice-work", "wrong")).search("alice", "", steps::add);
+
+		assertThat(steps).containsExactly(new MailStep.Started(List.of("work")),
+				new MailStep.Failed("work", "the login was refused"));
+	}
+
+	/** f25 step 2: nobody listens any more (the browser is gone): the search stops, and this is no failure to log. */
+	@Test
+	void theSearchStopsWhenNobodyListens(final CapturedOutput output) throws IOException {
+		deliver(home, "bob@example.com", "Holiday", "x", day(0));
+		final List<MailStep> steps = new CopyOnWriteArrayList<>();
+
+		search(account("home", "alice", "secret")).search("alice", "", step -> {
+			steps.add(step);
+			if (step instanceof MailStep.Opened) {
+				throw new CancellationException();
+			}
+		});
+
+		assertThat(steps).containsExactly(new MailStep.Started(List.of("home")), new MailStep.Opened("home", 1));
+		assertThat(output).doesNotContain("failed");
+	}
+
+	/** f25 step 1 (D4): how long each step took, to decide by the real accounts what is worth making faster. */
+	@Test
+	void theTimeOfEachStepIsLoggedForDebuggingWithoutTheWords(final CapturedOutput output) throws IOException {
+		final Logger logger = (Logger) LoggerFactory.getLogger(MailSearch.class);
+		logger.setLevel(Level.DEBUG);
+		try {
+			search(account("home", "alice", "secret")).search("alice", "confidential");
+		} finally {
+			logger.setLevel(null);
+		}
+
+		assertThat(output.getAll()).containsPattern("'home': logged in \\d+ ms, opened \\d+ ms, matched \\d+ ms, done \\d+ ms")
+				.doesNotContain("confidential");
 	}
 
 	@Test

@@ -10,11 +10,13 @@ import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.time.Instant;
@@ -150,6 +152,35 @@ class MailWebTest {
 				.andExpect(jsonPath("$.failed[0].reason").value("the login was refused"));
 	}
 
+	/** f25 step 2 (D1): the same list as it comes, a JSON object on each line. */
+	@Test
+	void theListInStepsAsLinesOfJson() throws Exception {
+		final var response = mockMvc.perform(get("/notes/.mail").param("q", "holiday").with(loggedInAs(ARTEM))
+				.accept(MediaType.APPLICATION_NDJSON)).andExpect(status().isOk())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_NDJSON))
+				// nginx passes each line on at once
+				.andExpect(header().string("X-Accel-Buffering", "no")).andReturn().getResponse();
+
+		final List<String> lines = response.getContentAsString(StandardCharsets.UTF_8).lines().toList();
+		assertThat(lines).hasSize(6).startsWith("{\"step\":\"started\",\"accounts\":[\"home\",\"broken\"]}")
+				.contains("{\"step\":\"opened\",\"account\":\"home\",\"mails\":3}",
+						"{\"step\":\"matched\",\"account\":\"home\",\"total\":1}", "{\"step\":\"done\",\"account\":\"home\"}",
+						"{\"step\":\"failed\",\"account\":\"broken\",\"reason\":\"the login was refused\"}")
+				.anySatisfy(line -> assertThat(line).startsWith("{\"step\":\"read\",\"account\":\"home\",\"mails\":[{")
+						.contains("\"subject\":\"Holiday photos\"", "\"date\":\"2026-11-30T09:15:00Z\""));
+	}
+
+	@Test
+	void theStepsAreRefusedAsTheList() throws Exception {
+		for (final String[] userAndRepository : new String[][] {{GUEST, "notes"}, {ARTEM, "nobox"}, {ARTEM, "bare"}}) {
+			mockMvc.perform(get("/" + userAndRepository[1] + "/.mail").with(loggedInAs(userAndRepository[0]))
+					.accept(MediaType.APPLICATION_NDJSON)).andExpect(status().isNotFound());
+		}
+		// as the page's script asks: no redirect to the login page, which it would read as the list
+		mockMvc.perform(get("/notes/.mail").accept(MediaType.APPLICATION_NDJSON).header("X-Requested-With", "XMLHttpRequest"))
+				.andExpect(status().isUnauthorized());
+	}
+
 	@Test
 	void wordsNarrowTheList() throws Exception {
 		list(ARTEM, "notes", "holiday").andExpect(jsonPath("$.mails[*].subject", contains("Holiday photos")));
@@ -246,7 +277,7 @@ class MailWebTest {
 						+ "aria-label=\"Mail page of notes\"><span>.mail</span></a>")
 				.contains("<section id=\"mail\" data-url=\"/notes/.mail\" data-inbox=\"/notes/inbox/\">")
 				.contains("<form class=\"search\" role=\"search\">").contains("class=\"select-all\"")
-				.contains("<ul class=\"mails\"></ul>").contains("class=\"primary import\"")
+				.contains("<ul class=\"progress\" hidden></ul>", "<ul class=\"mails\"></ul>").contains("class=\"primary import\"")
 				.contains("<a class=\"button\" href=\"/notes/inbox/\" title=\"Back to the inbox\">")
 				.contains("<script type=\"module\" src=\"/ui/mail/page.js\"></script>")
 				// only the import: no folder of its own, no upload or new file

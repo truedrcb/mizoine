@@ -10,12 +10,14 @@ import java.security.GeneralSecurityException;
 import java.time.Duration;
 import java.text.ParseException;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.function.Consumer;
 
 import javax.net.ssl.SSLException;
 
@@ -70,6 +72,9 @@ public class MailServers {
 	private static final String DATE = "Date";
 	private static final String FROM = "From";
 	private static final String SUBJECT = "Subject";
+
+	/** f25 (D2): how many mails' headers are read at a time: soon something to see, and few round trips. */
+	private static final int BATCH = 10;
 
 	private final Duration timeout;
 	private final Map<String, String> testOnly;
@@ -164,18 +169,36 @@ public class MailServers {
 		 * newest of all without words.
 		 */
 		public Found search(final String words, final int limit) throws MailException {
+			return search(words, limit, step -> {
+			});
+		}
+
+		/** f25 step 1: the same, each step told when it is done: how many mails, how many match, then the batches (D2). */
+		public Found search(final String words, final int limit, final Consumer<MailStep> steps) throws MailException {
 			try {
 				final Folder open = folder();
+				steps.accept(new MailStep.Opened(account.name(), open.getMessageCount()));
 				final Message[] matching = words.isBlank() ? open.getMessages() : open.search(term(words));
-				final Message[] newest = Arrays.copyOfRange(matching, Math.max(0, matching.length - limit), matching.length);
-				fetchHeaders(open, newest);
+				steps.accept(new MailStep.Matched(account.name(), matching.length));
 				final long validity = ((UIDFolder) open).getUIDValidity();
-				final List<MailSummary> mails = Arrays.stream(newest).map(message -> summary(message, validity))
-						.sorted(Comparator.comparing(MailSummary::date).reversed()).toList();
-				return new Found(mails, matching.length);
+				final int oldest = Math.max(0, matching.length - limit);
+				final List<MailSummary> mails = new ArrayList<>();
+				// the mailbox has them in the order they arrived: the newest are at the end
+				for (int end = matching.length; end > oldest; end -= BATCH) {
+					final List<MailSummary> batch = read(open, Arrays.copyOfRange(matching, Math.max(oldest, end - BATCH), end),
+							validity);
+					steps.accept(new MailStep.Read(account.name(), batch));
+					mails.addAll(batch);
+				}
+				return new Found(newestFirst(mails), matching.length);
 			} catch (final MessagingException e) {
 				throw new MailException(reason(e));
 			}
+		}
+
+		private List<MailSummary> read(final Folder open, final Message[] messages, final long validity) throws MessagingException {
+			fetchHeaders(open, messages);
+			return newestFirst(Arrays.stream(messages).map(message -> summary(message, validity)).toList());
 		}
 
 		/** Step 110: the mail exactly as stored, unless it is larger than the limit (then not even fetched). */
@@ -248,6 +271,11 @@ public class MailServers {
 				// read-only: nothing is lost when closing fails
 			}
 		}
+	}
+
+	/** By the date each was sent, which need not be the order they arrived. */
+	static List<MailSummary> newestFirst(final List<MailSummary> mails) {
+		return mails.stream().sorted(Comparator.comparing(MailSummary::date).reversed()).toList();
 	}
 
 	/** D145: every word, each in a sender, a recipient (To, Cc), the subject or the body. */

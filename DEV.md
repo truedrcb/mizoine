@@ -1,11 +1,11 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-21): 1636 Java and 225 JavaScript tests green. Done: f00–f03, f05–f18, f20–f24, except
+**Status** (updated: 2026-12-21): 1645 Java and 232 JavaScript tests green. Done: f00–f03, f05–f18, f20–f25, except
 the live checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03; f17, unpacking mails, f18,
 pasting HTML as Markdown, and f20, the mail page, on 2026-12-04; f21, a page shown large from its preview, waits for
 its live check; f22, recent commits and diffs on the Git page, live-checked 2026-12-04; f24, the login page in
 Mizoine's look, switches and checkboxes, and f23, the header menu, system pages in the breadcrumbs and links on the
-search page, built 2026-12-21, wait for their live checks). Released: 1.0.0.delta (2026-12-04). Planned: f19 (paste
+search page, and f25, the mail list step by step, built 2026-12-21, wait for their live checks). Released: 1.0.0.delta (2026-12-04). Planned: f19 (paste
 files into the editor; decided). Fixed 2026-12-21: agents' versions without quotes were refused
 (f02 step 42). Changed 2026-12-21: libraries updated (f00), the logo and the favicon redrawn (f12 step 89). Postponed: f04, stable URLs.
 
@@ -48,6 +48,7 @@ How the plan is kept (one file per feature, naming steps and decisions, Done not
 | [f22](docs/dev/f22-git-history-diff.md) | Recent commits and the diff of a changed file on the Git page | f22 1–5 | f22 D1–D8 | done |
 | [f23](docs/dev/f23-navigation.md) | Navigation: the header menu, system pages in the breadcrumbs, links on the search page | f23 1–4 | f23 D1–D4 | done, live check open |
 | [f24](docs/dev/f24-login-page.md) | The login page in Mizoine's look; switches and checkboxes | f24 1–3 | f24 D1–D4 | done, live check open |
+| [f25](docs/dev/f25-mail-progress.md) | The mail list appears step by step | f25 1–4 | f25 D1–D4 | done, live check open |
 
 Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-decisions.md).
 
@@ -62,7 +63,8 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
     folders; one large file checked 2026-12-04), f21 step 4 (a page shown large: photo, scanned letter,
     long PDF; computer and phone), f23 step 4 (the breadcrumbs, the search page's
     links, the phone; the menu checked on the computer 2026-12-21), f24 step 3 (the login page on the phone, checked on the computer 2026-12-21; the
-    checkboxes on the Git page, the mail page and "From inbox").
+    checkboxes on the Git page, the mail page and "From inbox"), f25 step 4 (the mail list step by step, behind nginx;
+    the times in the log).
 - **Postponed:** f04 steps 49–54 (stable URLs; proposals D39–D46 kept as a draft); f02 D101 (the Git count in the
   frame).
 - **Open decisions:** D26 (which small UI library), in [docs/technology-decisions.md](docs/technology-decisions.md);

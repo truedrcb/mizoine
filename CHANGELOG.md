@@ -10,9 +10,13 @@ What changed in each release of Mizoine, newest first. Details of each feature a
   name or password was wrong, after logging out, and after too many attempts how long to wait.
 - **Modern checkboxes and a switch:** larger, easier to tap, and "Select all" shows when only some items are selected.
   **Remember me** is a switch.
+- **The mail list appears step by step:** each account says what it is doing ("home: 20 of 50 mails read"), and the
+  newest mails show as soon as they are read, ready to be ticked; a slow account no longer holds up the others. A new
+  search replaces one that still runs.
 
 ### Fixed
 
+- **The breadcrumbs of a file's changes** led to "Not found"; they lead back to the Git page now.
 - **Remember me** on the login page now also reacts to a click on its words, not only on the box.
 - **Agents' versions without quotes:** an agent that passed back the version of its last `read_file` or
   `write_file` without the quotes was refused ("was changed since that version"), though nothing had changed. MCP

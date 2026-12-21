@@ -497,7 +497,8 @@ there for a user who has mail accounts and may write in the inbox.
 - **Search:** one field over all the user's accounts at once (IMAP). Empty, it lists the newest 50 mails; with words,
   the newest 50 that hold every word, in a sender, a recipient, the subject or the body. Each line: date, sender,
   subject, account and size. An account that cannot be searched is named with the reason ("work (the login was
-  refused)"); the others still answer.
+  refused)"); the others still answer. While it runs, each account says what it is doing ("home: 20 of 50 mails
+  read"), and the newest mails show as they are read, ready to be ticked; a new search replaces one that runs.
 - **Import:** tick mails (or **Select all**) and press **Import**. Each becomes `2026-11-30 0915 Holiday photos.eml`
   in the inbox (date and time in the server's time zone, then the subject; characters not allowed in file names on
   Linux or Windows, such as `/` or `:`, become spaces), an upload like any other: the same file
@@ -542,6 +543,12 @@ Agents have no mail tools. Over HTTP, see `.mail` in [docs/openapi.yaml](docs/op
 ```sh
 curl -u alice -H 'Accept: application/json' 'http://127.0.0.1:12013/notes/.mail?q=invoice'
 # {"mails":[{"account":"gmail","id":"1764000000-42","date":"2026-11-30T09:15:00Z","from":"Shop <shop@example.com>","subject":"Your invoice","size":48213}],"total":1,"failed":[]}
+curl -u alice -N -H 'Accept: application/x-ndjson' http://127.0.0.1:12013/notes/.mail     # the same in steps, a line each
+# {"step":"started","accounts":["gmail"]}
+# {"step":"opened","account":"gmail","mails":12480}
+# {"step":"matched","account":"gmail","total":12480}
+# {"step":"read","account":"gmail","mails":[…the next 10, newest first…]}   (as often as needed)
+# {"step":"done","account":"gmail"}                                         (or "failed" with a "reason")
 curl -u alice -X POST -H 'Content-Type: application/json' -d '{"mails":[{"account":"gmail","id":"1764000000-42"}]}' \
   http://127.0.0.1:12013/notes/.mail/import
 # {"mails":[{"account":"gmail","id":"1764000000-42","result":"imported","name":"2026-11-30 1015 Your invoice.eml","url":"/notes/inbox/2026-11-30%201015%20Your%20invoice.eml"}]}

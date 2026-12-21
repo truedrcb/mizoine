@@ -52,9 +52,11 @@ breadcrumbs beyond what they share with the frame.
   (`GalleryPageTest`); the gallery shows both kinds in both colour schemes.
 - *Done 2026-12-21:* `Frame.Crumb.system` says what the page is, or is null for a repository, folder or file
   (`FrameInterceptor.system`): "Git page of notes", "Search index of notes", "Search page of all repositories". On a
-  diff every step after `.git` is a chip too, the file's folders as well ("Changes in projects/plan.md"): they lead to
-  addresses of the Git page, not to the folders.
-  - Links unchanged (D3), so on a diff `diff` and the file's folders still lead to "Not found", as since f22.
+  diff every step after `.git` is a chip too, the file's folders as well ("Changes in projects/plan.md"): they belong
+  to the Git page, not to the folders.
+  - Links unchanged (D3), except on a diff: `diff` and the file's folders led to "Not found" since f22, and so did the
+    file when only staged changes exist (its link has no `?staged`). They all lead to the Git page now (the user,
+    2026-12-21: "yes, point the diff breadcrumbs to the Git page").
   - Tests: `FrameTest`, `MailWebTest` (the mail page needs a mail account), `GalleryPageTest`.
 
 ### 3. Links on the search page  ☑

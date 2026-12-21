@@ -19,6 +19,7 @@ import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
@@ -88,6 +89,34 @@ class MailServersTest {
 		assertThat(plan.from()).isEqualTo("carol@example.com");
 		assertThat(plan.size()).isPositive();
 		assertThat(found.mails().get(1).id()).isNotEqualTo(plan.id());
+	}
+
+	/** f25 step 1 (D2): how many first, then the newest mails in batches of ten. */
+	@Test
+	void theStepsAreToldAsTheyAreDone() throws MailException {
+		for (int i = 0; i < 25; i++) {
+			deliver(alice, "bob@example.com", (i % 2 == 0 ? "even " : "odd ") + i, "x", day(i));
+		}
+		final List<MailStep> all = new ArrayList<>();
+		final List<MailStep> odd = new ArrayList<>();
+
+		try (MailServers.Open mailbox = SERVERS.open(account)) {
+			assertThat(mailbox.search("", 22, all::add).mails()).hasSize(22);
+			assertThat(mailbox.search("odd", 50, odd::add).total()).isEqualTo(12);
+		}
+
+		assertThat(all.subList(0, 2)).containsExactly(new MailStep.Opened("gmail", 25), new MailStep.Matched("gmail", 25));
+		assertThat(batches(all)).hasSize(3);
+		assertThat(batches(all).get(0)).hasSize(10).startsWith("even 24", "odd 23").endsWith("odd 15");
+		assertThat(batches(all).get(1)).hasSize(10).startsWith("even 14");
+		assertThat(batches(all).get(2)).containsExactly("even 4", "odd 3");
+		assertThat(odd.subList(0, 2)).containsExactly(new MailStep.Opened("gmail", 25), new MailStep.Matched("gmail", 12));
+		assertThat(batches(odd)).extracting(List::size).containsExactly(10, 2);
+	}
+
+	private static List<List<String>> batches(final List<MailStep> steps) {
+		return steps.stream().filter(MailStep.Read.class::isInstance).map(MailStep.Read.class::cast)
+				.map(read -> read.mails().stream().map(MailSummary::subject).toList()).toList();
 	}
 
 	@Test

@@ -473,6 +473,7 @@ label.field { display: grid; gap: var(--space-1); }
 #mail .toolbar { position: sticky; bottom: 0; background: var(--background); padding: var(--space-2) 0; }
 #mail form.search { display: flex; gap: var(--space-2); }
 #mail form.search input { flex: 1; min-width: 0; }
+#mail ul.progress { list-style: none; margin: var(--space-2) 0; padding-left: 0; color: var(--muted); }
 #mail ul.mails { list-style: none; padding-left: 0; }
 #mail ul.mails > li { border-bottom: 1px solid var(--line); }
 #mail ul.mails label { display: grid; grid-template-columns: auto 9em minmax(0, 14em) minmax(0, 1fr) auto;

@@ -105,9 +105,13 @@ class FrameInterceptor implements HandlerInterceptor {
 			final boolean last = i == segments.size() - 1;
 			final String step = href + encode(segments.get(i));
 			href = step + (last && !folder ? "" : "/");
-			// the search page is .search without '/', also when the index below it is shown
-			crumbs.add(new Frame.Crumb(segments.get(i), i == 0 && ".search".equals(segments.get(i)) ? step : href,
-					system(place, segments.subList(0, i + 1))));
+			crumbs.add(new Frame.Crumb(segments.get(i), switch (segments.getFirst()) {
+				// the search page is .search without '/', also when the index below it is shown
+				case ".search" -> step;
+				// the steps of a diff (f22) have no pages of their own, and the file's may be of its staged side only
+				case ".git" -> base + ".git/";
+				default -> href;
+			}, system(place, segments.subList(0, i + 1))));
 		}
 		return crumbs;
 	}
