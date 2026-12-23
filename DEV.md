@@ -1,12 +1,13 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-21): 1645 Java and 232 JavaScript tests green. Done: f00–f03, f05–f18, f20–f25, except
+**Status** (updated: 2026-12-23): 1645 Java and 232 JavaScript tests green. Done: f00–f03, f05–f18, f20–f25, except
 the live checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03; f17, unpacking mails, f18,
 pasting HTML as Markdown, and f20, the mail page, on 2026-12-04; f21, a page shown large from its preview, waits for
 its live check; f22, recent commits and diffs on the Git page, live-checked 2026-12-04; f24, the login page in
 Mizoine's look, switches and checkboxes, and f23, the header menu, system pages in the breadcrumbs and links on the
 search page, and f25, the mail list step by step, built 2026-12-21, wait for their live checks). Released: 1.0.0.delta (2026-12-04). Planned: f19 (paste
-files into the editor; decided). Fixed 2026-12-21: agents' versions without quotes were refused
+files into the editor; decided); f26–f29 (2026-12-23, decisions proposed): the converter against the old Mizoine's
+cases, Mermaid diagrams, facts about files in `meta.yaml`, migrating an old Mizoine repository. Fixed 2026-12-21: agents' versions without quotes were refused
 (f02 step 42). Changed 2026-12-21: libraries updated (f00), the logo and the favicon redrawn (f12 step 89). Postponed: f04, stable URLs.
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
@@ -49,6 +50,10 @@ How the plan is kept (one file per feature, naming steps and decisions, Done not
 | [f23](docs/dev/f23-navigation.md) | Navigation: the header menu, system pages in the breadcrumbs, links on the search page | f23 1–4 | f23 D1–D4 | done, live check open |
 | [f24](docs/dev/f24-login-page.md) | The login page in Mizoine's look; switches and checkboxes | f24 1–3 | f24 D1–D4 | done, live check open |
 | [f25](docs/dev/f25-mail-progress.md) | The mail list appears step by step | f25 1–4 | f25 D1–D4 | done, live check open |
+| [f26](docs/dev/f26-converter-old-cases.md) | The HTML-to-Markdown converter checked against the old Mizoine's cases | f26 1–3 | f26 D1–D4 | planned |
+| [f27](docs/dev/f27-mermaid.md) | Mermaid diagrams in Markdown pages | f27 1–3 | f27 D1–D5 | planned |
+| [f28](docs/dev/f28-file-facts.md) | Facts about files in `meta.yaml`, found by search | f28 1–7 | f28 D1–D9 | planned |
+| [f29](docs/dev/f29-migrate-old-mizoine.md) | Migrating a repository of the old Mizoine (0.1) | f29 1–4 | f29 D1–D8 | planned |
 
 Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-decisions.md).
 
@@ -69,7 +74,7 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
   frame).
 - **Open decisions:** D26 (which small UI library), in [docs/technology-decisions.md](docs/technology-decisions.md);
   f00: roles, ending the sessions of removed users, the dependency check (see its decisions).
-- **Later, not planned yet:** copy, live Markdown preview in the editor, Obsidian `[[wiki links]]`, links relative to the repository root (`/…`), syntax highlighting of code blocks in the page, per-grant read-only permissions, the text of pictures and PDFs as Markdown (OCR, unpacking a PDF; BACKLOG §4), simpler installation, updates and configuration, offline access (both BACKLOG §4).
+- **Later, not planned yet:** copy, live Markdown preview in the editor, Obsidian `[[wiki links]]`, links relative to the repository root (`/…`), syntax highlighting of code blocks in the page, per-grant read-only permissions, the text of pictures and PDFs as Markdown (OCR, unpacking a PDF; BACKLOG §4), simpler installation, updates and configuration (with Docker revisited), offline access, a demo repository and demo image (all BACKLOG §4).
 
 ## Glossary
 

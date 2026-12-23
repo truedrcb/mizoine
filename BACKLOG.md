@@ -95,7 +95,18 @@ Rules:
       - **Unpack** on a PDF or a picture does as for mails (f17): a folder named as the file, the file moved into it,
         a `README.md` made. For a PDF the README holds its text as Markdown; for a picture, the text read by OCR.
       - **OCR** on a PDF already unpacked: reads its pages by OCR (a scan, or a PDF with little text of its own).
-    - Open: the OCR engine (local such as Tesseract, or an AI model) and its languages; where OCR's text of an
+    - *The engine (the user, 2026-12-23):* optional, a program installed on the system such as Tesseract, called like
+      `git` (fixed arguments, no shell, a time limit); Mizoine stays one jar. Decided by the user:
+      - No check at start: Tesseract may be installed or removed at any time.
+      - No language setting of its own: the OCR button offers the search's languages at once (today English,
+        German, French, Russian; Tesseract's `eng`, `deu`, `fra`, `rus`, several at once possible).
+      - Only when recognition is asked for, Mizoine checks what Tesseract can do (`tesseract --list-langs`), then
+        recognises, or says clearly why not: not installed (with the install command), a language missing (with the
+        installed ones and the package to add), failed or timed out.
+      - Notes, nothing decided: scanned PDFs reuse the page images of the previews (only PDFs without their own
+        text); the text goes into the search index and as Markdown; the language and date of recognition in the
+        folder's `meta.yaml` (f28); a Docker image could include Tesseract with the search's languages.
+    - Open: where OCR's text of an
       unpacked PDF goes (into the README, or a file beside it); the tag, such as `unpacked:pdf` and
       `unpacked:picture` (f17 D3); a picture document (a folder of scans, f14 D140); headings and tables; running in
       the background like the thumbnail jobs. The search index then finds the text.
@@ -118,10 +129,36 @@ Rules:
     repositories, grants, mail accounts and OAuth clients that still writes the same files (files stay the source of
     truth); updates by a package repository (`apt upgrade`) or by Mizoine itself (it notices a release, offers
     **Update**, restarts), with settings migrated on their own.
-  - Mizoine stays an ordinary process of the user on the host, so `git` and its keys work as now. **Docker is not
-    preferred** (the user): it eases upgrades but makes installation harder; a container does not see the host's Git
+  - Mizoine stays an ordinary process of the user on the host, so `git` and its keys work as now. **Docker was not
+    preferred** (the user, 2026-12-10; revisited 2026-12-22, below): it eases upgrades but makes installation harder; a container does not see the host's Git
     keys (SSH agent, credential helper) and needs the host user's ID, or Git refuses the repositories.
+  - *Docker revisited (the user, 2026-12-22):* one container with Mizoine **and Git**, Git's settings and keys in
+    mounted files, one or several repositories mounted from outside. This answers most of the objection above, so
+    Docker becomes one of the ways, next to the native package. How it can work without changes to Mizoine (notes,
+    not tried):
+    - Two mounts: the repositories, and one configuration folder (e.g. `/config`) with the users file, the repository
+      files, the mail accounts, `.gitconfig` and `.ssh/`. `HOME=/config` in the container, so `git` and `ssh` find
+      them as for any user; one folder to back up or move.
+    - To take care of: the container runs with the files' owner's ID (else "dubious ownership"); `ssh` wants `600`
+      and `700` (to check with Docker Desktop on macOS and Windows); `known_hosts` filled, or `StrictHostKeyChecking
+      accept-new`; a deploy key without passphrase for the needed repositories only, not the personal key.
+    - The first-start page could make the key in `/config/.ssh`, show its public part ("add this as a deploy key")
+      and ask for the name and email for commits; useful without Docker too.
+    - Then: install = a compose file with two mounts, start, paste the key on the Git server; update = `docker pull`.
   - Open: which step first.
+- **A demo repository and a demo image** *(idea, 2026-12-23, from the user)*: a public repository on GitHub, apart
+  from the code, with a typical structure that shows everything Mizoine can do.
+  - Uses: linked from the documentation and the project site; shows installation and configuration variants; the
+    source of screenshots for the documentation, the changelog and the site; test data.
+  - With it a demo Docker image, so anyone can try Mizoine without any configuration, and a mail server only for the
+    demonstration.
+  - Notes, nothing decided: invented people and `example.org` addresses, own or freely licensed pictures and PDFs;
+    fixed dates, so screenshots stay comparable; the setup (users, repository files, mail, compose) outside the folder
+    Mizoine serves. Mail: GreenMail (already used by the tests) preloaded from `.eml` files, with its own certificate
+    trusted by Mizoine's Java (Mizoine accepts only checked TLS). The image: Java, a released jar, `git`, GreenMail and
+    the content; `docker run --rm -p 127.0.0.1:12013:12013 …`, published on localhost only, as the demo password is
+    public; the same data at every start; built for amd64 and arm64. A first step towards the Docker way above.
+  - Open: where screenshots are made from it and how they stay current.
 - **Offline access to documents** *(idea, 2026-12-04, from the user)*: important documents readable without internet.
   - A: in the browser, folders marked "available offline" are kept and refreshed when possible, with limited functions
     offline.
