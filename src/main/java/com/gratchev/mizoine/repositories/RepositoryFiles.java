@@ -521,7 +521,8 @@ public class RepositoryFiles {
 		return granted.access().isGrantedFolder(requested) || granted.access().isGrantedFolder(real);
 	}
 
-	static List<String> child(final List<String> segments, final String name) {
+	/** The place of a file or folder in this folder. */
+	public static List<String> child(final List<String> segments, final String name) {
 		return Stream.concat(segments.stream(), Stream.of(name)).toList();
 	}
 

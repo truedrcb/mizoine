@@ -293,6 +293,12 @@ details.menu ul i { width: 1.2em; text-align: center; }
 ul { padding-left: 1.2em; }
 li { margin: 0.2em 0; }
 .details { color: var(--muted); }
+/* f28 step 6: a folder's facts (meta.yaml) above its files; their line in a folder card */
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-2); margin: 0 0 var(--space-2); font-size: var(--text-small); }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+dl.facts a { white-space: nowrap; }
+small.facts { color: var(--muted); }
 details.actions { display: inline-block; }
 details.actions summary { display: inline-block; cursor: pointer; padding: 0 0.5em; list-style: none; }
 details.actions summary::-webkit-details-marker { display: none; }

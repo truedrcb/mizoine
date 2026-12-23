@@ -1,5 +1,7 @@
 package com.gratchev.mizoine.thumbnails;
 
+import static com.gratchev.mizoine.repositories.RepositoryFiles.child;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -18,6 +20,7 @@ import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.gratchev.mizoine.files.FileVersion;
+import com.gratchev.mizoine.facts.MetaFile;
 import com.gratchev.mizoine.repositories.FolderListing;
 import com.gratchev.mizoine.repositories.RepositoryChange;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
@@ -99,8 +102,20 @@ public class Thumbnails {
 	public record Image(Path path, String etag) {
 	}
 
-	/** One file of a job: its place below the repository, and its name as the job reports it. */
-	record Item(List<String> segments, String name) {
+	/** What a job does with an item. */
+	enum Work {
+		/** Makes a file's thumbnails. */
+		THUMBNAILS,
+		/** f28 step 4: adds the facts of an unpacked folder to its {@code meta.yaml}. */
+		FACTS
+	}
+
+	/** One file or folder of a job: its place below the repository, its name as the job reports it, and the work. */
+	record Item(List<String> segments, String name, Work work) {
+
+		Item(final List<String> segments, final String name) {
+			this(segments, name, Work.THUMBNAILS);
+		}
 	}
 
 	private final RepositoryFiles files;
@@ -163,7 +178,10 @@ public class Thumbnails {
 		}
 	}
 
-	/** D140: only pictures (besides {@code .tags}), at least one, no subfolders; a README makes it an ordinary folder. */
+	/**
+	 * D140: only pictures (besides {@code .tags} and, f28, {@code meta.yaml}), at least one, no subfolders; a README makes
+	 * it an ordinary folder.
+	 */
 	private Optional<Map<String, FileThumbnails>> pictureFolder(final String user, final String repository,
 			final List<String> folder) {
 		final FolderListing listing;
@@ -172,7 +190,8 @@ public class Thumbnails {
 		} catch (final NotVisibleException e) {
 			return Optional.empty();
 		}
-		final List<String> content = listing.files().stream().filter(name -> !TagsFile.NAME.equals(name)).toList();
+		final List<String> content = listing.files().stream()
+				.filter(name -> !TagsFile.NAME.equals(name) && !MetaFile.NAME.equals(name)).toList();
 		if (content.isEmpty() || !listing.folders().isEmpty()
 				|| !content.stream().allMatch(name -> kind(name).filter(Kind.PICTURE::equals).isPresent())) {
 			return Optional.empty();
@@ -348,9 +367,5 @@ public class Thumbnails {
 
 	private static NotVisibleException notVisible(final String repository, final List<String> segments) {
 		return RepositoryFiles.notVisible(repository, segments);
-	}
-
-	private static List<String> child(final List<String> folder, final String name) {
-		return Stream.concat(folder.stream(), Stream.of(name)).toList();
 	}
 }

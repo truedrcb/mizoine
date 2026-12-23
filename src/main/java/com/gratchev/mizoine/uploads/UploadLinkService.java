@@ -1,10 +1,11 @@
 package com.gratchev.mizoine.uploads;
 
+import static com.gratchev.mizoine.repositories.RepositoryFiles.child;
+
 import java.io.InputStream;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -136,9 +137,5 @@ public class UploadLinkService {
 	/** A plain file name, and the link's one name if it was made for one (D83). */
 	private static boolean takes(final UploadLink link, final String name) {
 		return RepositoryFiles.isFileName(name) && link.name().map(name::equals).orElse(true);
-	}
-
-	private static List<String> child(final List<String> folder, final String name) {
-		return Stream.concat(folder.stream(), Stream.of(name)).toList();
 	}
 }

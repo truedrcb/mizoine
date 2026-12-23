@@ -2,6 +2,7 @@ package com.gratchev.mizoine.thumbnails;
 
 import java.net.URI;
 import java.security.Principal;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.core.io.FileSystemResource;
@@ -21,10 +22,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.view.RedirectView;
 
 import com.gratchev.mizoine.ApiTexts;
+import com.gratchev.mizoine.facts.MetaFile;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 import com.gratchev.mizoine.thumbnails.ThumbnailJobs.JobStatus;
 import com.gratchev.mizoine.thumbnails.Thumbnails.FileThumbnails;
 import com.gratchev.mizoine.thumbnails.Thumbnails.FolderThumbnails;
+import com.gratchev.mizoine.unpack.UnpackedFacts;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
@@ -49,10 +52,12 @@ class ThumbnailsController {
 
 	private final Thumbnails thumbnails;
 	private final ThumbnailJobs jobs;
+	private final UnpackedFacts facts;
 
-	ThumbnailsController(final Thumbnails thumbnails, final ThumbnailJobs jobs) {
+	ThumbnailsController(final Thumbnails thumbnails, final ThumbnailJobs jobs, final UnpackedFacts facts) {
 		this.thumbnails = thumbnails;
 		this.jobs = jobs;
+		this.facts = facts;
 	}
 
 	@GetMapping(value = "/{repository}/.thumbnails/{*path}", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -110,7 +115,10 @@ class ThumbnailsController {
 	@Operation(operationId = "makeThumbnails", summary = "Make thumbnails in the background",
 			description = "Starts a job that makes the thumbnails of a file, or of what a folder's page shows (its "
 					+ "pictures and PDFs, and the pictures of its subfolders of only pictures; nothing deeper). Only "
-					+ "those missing or out of date are made. One job runs at a time, the others wait in order. Its "
+					+ "those missing or out of date are made. For a folder it also writes the facts of the folder and its "
+					+ "subfolders that were unpacked (from a mail, picture or PDF) without them, to their meta.yaml, from "
+					+ "the file inside named as the folder; such a folder counts as one file of the job, named as its "
+					+ "meta.yaml. One job runs at a time, the others wait in order. Its "
 					+ "state is at the address in Location, for the user who started it. Send Content-Type: "
 					+ "application/json; the body may be empty.")
 	@ApiResponse(responseCode = "202", description = "Queued; the job's state, its address in Location",
@@ -122,9 +130,14 @@ class ThumbnailsController {
 			@PathVariable(PATH) @Parameter(description = WHAT) final String path, final Principal principal) {
 		final String user = principal.getName();
 		final List<String> segments = RepositoryFiles.segments(path);
-		final List<Thumbnails.Item> items = thumbnails.items(user, repository, segments, RepositoryFiles.isFolder(path));
-		final JobStatus job = jobs.submit(user, repository, items,
-				item -> thumbnails.make(user, repository, item.segments()));
+		final boolean folder = RepositoryFiles.isFolder(path);
+		final List<Thumbnails.Item> items = new ArrayList<>(thumbnails.items(user, repository, segments, folder));
+		if (folder) {
+			// f28 step 4 (D4): unpacked folders without meta.yaml get it, as far as the previews go
+			facts.missing(user, repository, segments).forEach(unpacked -> items.add(factsOf(segments, unpacked)));
+		}
+		final JobStatus job = jobs.submit(user, repository, items, item -> item.work() == Thumbnails.Work.FACTS
+				? facts.add(user, repository, item.segments()) : thumbnails.make(user, repository, item.segments()));
 		// JSON also without an Accept header, where the pages' default (HTML) would not fit
 		return ResponseEntity.accepted().location(URI.create("/" + repository + "/.thumbnail-jobs/" + job.id()))
 				.contentType(MediaType.APPLICATION_JSON).body(job);
@@ -190,6 +203,13 @@ class ThumbnailsController {
 		final RedirectView page = new RedirectView("/" + repository + "/.search/index");
 		page.setStatusCode(HttpStatus.SEE_OTHER);
 		return page;
+	}
+
+	/** f28 step 4: the facts of a folder, named in the job as its meta.yaml below the job's folder. */
+	static Thumbnails.Item factsOf(final List<String> folder, final List<String> unpacked) {
+		final List<String> name = new ArrayList<>(unpacked.subList(folder.size(), unpacked.size()));
+		name.add(MetaFile.NAME);
+		return new Thumbnails.Item(unpacked, String.join("/", name), Thumbnails.Work.FACTS);
 	}
 
 	/** f21 (D3): none for the thumbnail, {@code large} for the large image. */

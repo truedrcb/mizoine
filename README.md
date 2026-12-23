@@ -569,10 +569,11 @@ curl -u alice -X POST -H 'Content-Type: application/json' -d '{"mails":[{"accoun
 # {"mails":[{"account":"gmail","id":"1764000000-42","result":"imported","name":"2026-11-30 1015 Your invoice.eml","url":"/notes/inbox/2026-11-30%201015%20Your%20invoice.eml"}]}
 ```
 
-### Unpack a mail
+### Unpack a mail, picture or PDF
 
-Any `.eml` file in a folder where you may write offers **Unpack** in its **⋯** menu. It turns the mail into a
-folder beside it, named as the mail without `.eml`, and opens it:
+Any mail (`.eml`), picture (`.jpg`, `.png`, `.heic`, `.webp`, …) or PDF in a folder where you may write offers
+**Unpack** in its **⋯** menu. It turns the file into a folder beside it, named as the file without its ending, and
+opens it. A mail becomes:
 
 - `README.md`: the subject as heading; from, to, cc, the date (the server's time zone), links to the attachments;
   then the mail's text: the plain text as written, or, when the mail has only HTML, the HTML turned into Markdown
@@ -582,13 +583,18 @@ folder beside it, named as the mail without `.eml`, and opens it:
   It is shown as every Markdown file: nothing from the mail runs.
 - `mail.html`: the HTML as sent, when the text came from it (a download; the conversion may lose things).
 - `headers.yaml`: all headers, decoded, in order; a header that occurs several times as a list.
+- `meta.yaml`: the mail's facts (see [Facts](#facts-metayaml)): its original name, subject, from, to, cc, date.
 - every attachment and inline picture as a file. Names are made plain (no `/`, `%`, control or
   Windows-forbidden characters, no dot first, at most 80 characters); a name taken gets ` (2)`, ` (3)`; a part
   without a name is `part-N` with the extension of its type; a mail inside the mail becomes its own `.eml`, which can
   be unpacked in turn.
 - the mail itself, moved in last, and the tag `unpacked:email`.
 
-All or nothing: if the folder's name is taken, the mail cannot be read, it would make more than 100 files or
+A picture or PDF becomes a folder with the file itself, its `meta.yaml` and the tag `unpacked:picture` or
+`unpacked:pdf`. Mizoine reads the file to know: a file named `.jpg` that is no picture is not unpacked. (Its text, by
+OCR or from the PDF, is not read yet.)
+
+All or nothing: if the folder's name is taken, the file cannot be read, a mail would make more than 100 files or
 anything fails on the way, nothing is left changed and the reason is said. A part that cannot be decoded is listed in
 `README.md` as "could not be read", and the rest is unpacked.
 
@@ -596,6 +602,35 @@ anything fails on the way, nothing is left changed and the reason is said. A par
 curl -u alice -X POST -H 'Content-Type: application/json' 'http://127.0.0.1:12013/notes/inbox/2026-11-30%201015%20Your%20invoice.eml?unpack'
 # 201 {"url":"/notes/inbox/2026-11-30%201015%20Your%20invoice/"}; refused: {"message":"… is there already (a folder or a file of that name): nothing unpacked."}
 ```
+
+### Facts: `meta.yaml`
+
+A folder's `meta.yaml` holds facts about the folder as a whole, one key per line:
+
+```yaml
+original-name: IMG_20260714_153201.jpg
+type: image/jpeg
+taken: 2026-07-14T15:32:01+02:00
+camera: Google Pixel 9
+lens: Pixel 9 back camera 6.9mm f/1.68
+exposure: 1/120 sec, f/1.7, ISO 100
+width: 4080
+height: 3072
+position: [54.1234, 12.0567]
+```
+
+- **Who writes it:** Unpack, from the file (a picture's EXIF, a PDF's properties, a mail's headers). Folders unpacked
+  before Mizoine wrote it get it from **Update previews** on their folder's page or its parent's. You and agents may
+  write and edit it like any text file, also for any other folder.
+- **Mizoine only adds:** keys missing in the file are added at its end; a value that is there is never changed, and
+  comments and layout stay. To have a fact read again, delete its line. A file that is not keys and values is left
+  as it is.
+- **Privacy:** it is a plain file in the repository, in Git: the position where a photo was taken too. Keep such
+  repositories private.
+- **Search** finds a folder by the values in its `meta.yaml` (a camera, a sender, a PDF's author); the hit is the
+  folder, with the lines that matched.
+- **The folder's page** shows the facts above its files; a position with **Map** (OpenStreetMap) and **Maps app**
+  (`geo:`, the phone's maps). A folder's card in its parent shows the day and who wrote it.
 
 ### Search
 

@@ -105,7 +105,7 @@ Rules:
         installed ones and the package to add), failed or timed out.
       - Notes, nothing decided: scanned PDFs reuse the page images of the previews (only PDFs without their own
         text); the text goes into the search index and as Markdown; the language and date of recognition in the
-        folder's `meta.yaml` (f28); a Docker image could include Tesseract with the search's languages.
+        unpacked folder's `meta.yaml` (f28); a Docker image could include Tesseract with the search's languages.
     - Open: where OCR's text of an
       unpacked PDF goes (into the README, or a file beside it); the tag, such as `unpacked:pdf` and
       `unpacked:picture` (f17 D3); a picture document (a folder of scans, f14 D140); headings and tables; running in

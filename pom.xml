@@ -30,6 +30,7 @@
 		<lucene.version>10.6.1</lucene.version>
 		<!-- steps 99–106 (D135): the pages of a PDF as thumbnails -->
 		<pdfbox.version>3.0.8</pdfbox.version>
+		<metadata-extractor.version>2.22.0</metadata-extractor.version>
 		<!-- f17 (D6): a mail's HTML read for its conversion to Markdown; MIT, no dependencies -->
 		<jsoup.version>1.24.1</jsoup.version>
 		<!-- f15 (mail import): an IMAP server in the tests only -->
@@ -70,6 +71,12 @@
 			<groupId>org.apache.pdfbox</groupId>
 			<artifactId>pdfbox</artifactId>
 			<version>${pdfbox.version}</version>
+		</dependency>
+		<!-- f28 (D5): the facts of pictures (EXIF, XMP; JPEG, HEIC, PNG, WebP …), pure Java, Apache 2.0 -->
+		<dependency>
+			<groupId>com.drewnoakes</groupId>
+			<artifactId>metadata-extractor</artifactId>
+			<version>${metadata-extractor.version}</version>
 		</dependency>
 		<!-- f15 (D142): IMAP for the mail import, Jakarta Mail with Eclipse Angus; the version from Spring Boot -->
 		<dependency>

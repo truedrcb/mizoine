@@ -12,22 +12,25 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import com.gratchev.mizoine.MizoineProperties;
 import com.gratchev.mizoine.repositories.RepositoryChange;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
+import com.gratchev.mizoine.unpack.UnpackedFacts;
 
 /** Steps 99–106: thumbnails, a layer of its own on top of the files (BACKLOG §3). */
 @Configuration
 class ThumbnailsConfig implements WebMvcConfigurer {
 
 	private final Thumbnails thumbnails;
+	private final UnpackedFacts facts;
 
 	/** Lazy: the interceptors are asked for before this configuration's own beans exist. */
-	ThumbnailsConfig(@Lazy final Thumbnails thumbnails) {
+	ThumbnailsConfig(@Lazy final Thumbnails thumbnails, @Lazy final UnpackedFacts facts) {
 		this.thumbnails = thumbnails;
+		this.facts = facts;
 	}
 
 	/** Step 103: the folder page's previews. */
 	@Override
 	public void addInterceptors(final InterceptorRegistry registry) {
-		registry.addInterceptor(new PreviewsInterceptor(thumbnails));
+		registry.addInterceptor(new PreviewsInterceptor(thumbnails, facts));
 	}
 
 	/** Step 104 (D141): Mizoine's own writes of pictures and PDFs get their thumbnails at once, in the background. */

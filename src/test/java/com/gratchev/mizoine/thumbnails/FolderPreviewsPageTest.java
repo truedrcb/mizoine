@@ -46,6 +46,7 @@ class FolderPreviewsPageTest {
 			.folder("notes/fresh")
 			.folder("notes/texts")
 			.folder("notes/albums/summer")
+			.folder("notes/mails/2026-12-02 Invoices")
 			.repository("notes", "path: notes\naccess:\n  artem: [\"/\"]\n  guest: [albums/summer]\n");
 
 	@DynamicPropertySource
@@ -156,6 +157,19 @@ class FolderPreviewsPageTest {
 		assertThat(page).contains("Update previews", "<p class=\"notice\" role=\"status\"></p>",
 				"<script type=\"module\" src=\"/ui/folder/previews.js\"></script>")
 				.doesNotContain("New file", "/ui/folder/page.js");
+	}
+
+	/** f28 step 4 (D4): a mail unpacked before meta.yaml existed: the job adds its facts, so the page offers it. */
+	@Test
+	void aFolderUnpackedWithoutFactsOffersUpdatePreviews() throws Exception {
+		final Path mail = REPOSITORIES.path("notes/mails/2026-12-02 Invoices");
+		Files.writeString(mail.resolve(".tags"), "unpacked:email\n");
+		Files.writeString(mail.resolve("2026-12-02 Invoices.eml"), "From: bob@example.com\r\nSubject: Invoices\r\n\r\nHi\r\n");
+
+		assertThat(page(ARTEM, "/notes/mails/")).contains("Update previews", "previews.js");
+
+		Files.writeString(mail.resolve("meta.yaml"), "subject: Invoices\n");
+		assertThat(page(ARTEM, "/notes/mails/")).doesNotContain("Update previews", "previews.js");
 	}
 
 	@Test

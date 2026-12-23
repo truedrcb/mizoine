@@ -596,12 +596,20 @@ test('a tag leads to its search in the repository, as the server links it', () =
 
 // f17 step 5 (D1): Unpack on a mail: POST …name.eml?unpack, then the new folder opens
 
-test('only a mail is offered for unpacking', () => {
-	assert.equal(unpacks('2026-11-30 0915 Holiday photos.eml'), true);
-	assert.equal(unpacks('OLD.EML'), true);
-	assert.equal(unpacks('notes.md'), false);
-	assert.equal(unpacks('eml'), false);
-	assert.equal(unpacks('mail.eml.txt'), false);
+test('only a mail, a picture or a PDF is offered for unpacking', () => {
+	assert.equal(unpacks('2026-11-30 0915 Holiday photos.eml'), 'mail');
+	assert.equal(unpacks('OLD.EML'), 'mail');
+	assert.equal(unpacks('notes.md'), null);
+	assert.equal(unpacks('eml'), null);
+	assert.equal(unpacks('mail.eml.txt'), null);
+	// f28 step 3 (D10): pictures and PDFs too
+	assert.equal(unpacks('Scan 2026.PDF'), 'pdf');
+	for (const picture of ['beach.jpg', 'b.JPEG', 'c.png', 'd.gif', 'e.webp', 'f.heic', 'g.heif', 'h.tif', 'i.tiff', 'j.bmp']) {
+		assert.equal(unpacks(picture), 'picture', picture);
+	}
+	assert.equal(unpacks('pdf'), null);
+	assert.equal(unpacks('jpg'), null);
+	assert.equal(unpacks('photo.jpg.md'), null);
 });
 
 test('unpacking is one POST, as JSON with the CSRF header; the answer is the new folder', async () => {

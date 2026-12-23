@@ -283,6 +283,38 @@ class SearchTest {
 				.hasMessageContaining("Not a tag");
 	}
 
+	/** f28 step 5 (D8): an unpacked photo found by its camera, a PDF by its author: the hit is the folder. */
+	@Test
+	void foldersByTheirFactsWithAPassageOfThem() throws IOException {
+		Files.createDirectories(repositories.resolve("notes/public/beach"));
+		write("notes/public/beach/meta.yaml", "original-name: beach.jpg\ncamera: Google Pixel 9\n");
+		write("notes/public/beach/beach.jpg", "\u0000picture");
+		Files.createDirectories(repositories.resolve("notes/public/invoice"));
+		write("notes/public/invoice/meta.yaml", "type: application/pdf\nauthor: Carol Smith\n");
+		reindex("notes");
+
+		final SearchResults camera = inNotes("guest", "pixel");
+		assertThat(paths(camera)).containsExactly("notes/public/beach/");
+		assertThat(camera.hits().getFirst().snippets().getFirst().parts()).contains(new Snippet.Part("Pixel", true));
+		assertThat(paths(inNotes("guest", "carol"))).containsExactly("notes/public/invoice/");
+	}
+
+	/** A meta.yaml that is a link (here to a file the guest may not read) is no fact, nor a passage of one. */
+	@Test
+	void aLinkedMetaFileIsNotShown() throws IOException {
+		Files.createDirectories(repositories.resolve("notes/public/apples"));
+		Files.createSymbolicLink(repositories.resolve("notes/public/apples/meta.yaml"),
+				repositories.resolve("notes/private/apples.md"));
+		reindex("notes");
+
+		// "artem" is only in the linked file
+		assertThat(paths(inNotes("guest", "artem"))).doesNotContain("notes/public/apples/");
+		// found by its name, the folder shows no passage of the linked file
+		final SearchResults byName = inNotes("guest", "apples");
+		assertThat(byName.hits().stream().filter(hit -> hit.path().equals("public/apples/")).findFirst().orElseThrow()
+				.snippets()).isEmpty();
+	}
+
 	@Test
 	void aTagFilterHoldsAtEveryLevel() throws IOException {
 		tags("notes/public/garden", "project status:open");

@@ -19,7 +19,7 @@ old Mizoine issue tracker into Mizoine 1.0's plain structure: `description.md` �
 
 **What a user sees (the goal):** one command turns an old repository into folders and files that Mizoine 1.0 shows
 well: a folder per project and issue with its `README.md`, tags in `.tags`, comments and attachments beside it named
-by date, nothing lost (the rest in `meta.yaml`, f28). First it shows what it would do; then it does it.
+by date, nothing lost (the rest in the folder's `meta.yaml`, f28, or in the text). First it shows what it would do; then it does it.
 
 **Scope now:** the old layout as above. **Not now:** the old settings file (`mizoine-config.json`: repositories are
 described anew in YAML), old users, the old search index (dropped; Mizoine 1.0 builds its own).
@@ -58,9 +58,11 @@ described anew in YAML), old users, the old search index (dropped; Mizoine 1.0 b
 - **D5 — comments and attachments:** *Proposed:* a comment → `YYYY-MM-DD HHMM comment.md` in the issue's folder (its
   author and date in `meta.yaml`); an attachment → `YYYY-MM-DD <original name>` in the issue's folder, the date from
   `creationDate`, else the file's Git date; its own `description.md` → `YYYY-MM-DD <original name>.md` beside it. The
-  same name rule as mail import and pasted files (f19 D2), clashes numbered ` (2)`.
-- **D6 — kept and dropped:** *Proposed:* `meta.json` facts (creator, created, original name, content type) go into
-  `meta.yaml` (f28), so f29 comes after f28; dropped: previews (`preview*`, `original.*` duplicates), `.mizoine/`, the
+  same name rule as mail import and pasted files (f19 D2), clashes numbered ` (2)`. A comment's author goes into its
+  file as the first line (`*Alice, 2019-04-29 08:59*`), as `meta.yaml` is about a whole folder (f28 D2).
+- **D6 — kept and dropped:** *Proposed:* a project's or issue's `meta.json` (title, creator, created) goes into its
+  folder's `meta.yaml` (f28, a whole folder's facts), so f29 comes after f28; an attachment's original name lives on in
+  its new name, its creator and content type are dropped (named in the report); dropped: previews (`preview*`, `original.*` duplicates), `.mizoine/`, the
   emptied old folders. The root `meta.json` is kept, renamed `mizoine-0.1-meta.json`, and named in the report.
 - **D7 — Git:** *Proposed:* with `git mv` when the folder is a Git working tree, so history follows the files; no
   commit (the user commits, as always). Alternative: plain moves (Git usually finds renames itself, but less surely

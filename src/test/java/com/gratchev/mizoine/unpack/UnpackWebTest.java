@@ -1,4 +1,4 @@
-package com.gratchev.mizoine.mail;
+package com.gratchev.mizoine.unpack;
 
 import static com.gratchev.mizoine.TestUsers.ARTEM;
 import static com.gratchev.mizoine.TestUsers.GUEST;
@@ -27,16 +27,17 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.gratchev.mizoine.TestRepositories;
 
-/** f17 step 4 (D1): {@code POST …/name.eml?unpack}: the new folder's address, or the reason. */
+/** f17 step 4 (D1), f28 step 3 (D10): {@code POST …/name?unpack} of a mail, picture or PDF: the new folder's address, or the reason. */
 @SpringBootTest
 @AutoConfigureMockMvc
-class MailUnpackWebTest {
+class UnpackWebTest {
 
 	private static final TestRepositories REPOSITORIES = TestRepositories.create()
 			.file("notes/inbox/Hello.eml", sample("plain.eml"))
 			.file("notes/inbox/Taken.eml", sample("plain.eml"))
 			.folder("notes/inbox/Taken")
 			.file("notes/inbox/plan.md", "# Plan")
+			.file("notes/inbox/photo.png", png())
 			.file("notes/inbox/Broken.eml", "no header\n")
 			.file("notes/private/Mine.eml", sample("plain.eml"))
 			.repository("notes", "path: notes\naccess:\n  artem: [\"/\"]\n  guest: [inbox]\n");
@@ -52,8 +53,19 @@ class MailUnpackWebTest {
 		REPOSITORIES.delete();
 	}
 
+	private static byte[] png() {
+		try {
+			final java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+			javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(4, 3, java.awt.image.BufferedImage.TYPE_INT_RGB),
+					"png", png);
+			return png.toByteArray();
+		} catch (final IOException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	private static byte[] sample(final String name) {
-		try (InputStream in = MailUnpackWebTest.class.getResourceAsStream("/mails/" + name)) {
+		try (InputStream in = UnpackWebTest.class.getResourceAsStream("/mails/" + name)) {
 			return in.readAllBytes();
 		} catch (final IOException e) {
 			throw new IllegalStateException(e);
@@ -62,7 +74,7 @@ class MailUnpackWebTest {
 
 	private final MockMvc mockMvc;
 
-	MailUnpackWebTest(@Autowired final MockMvc mockMvc) {
+	UnpackWebTest(@Autowired final MockMvc mockMvc) {
 		this.mockMvc = mockMvc;
 	}
 
@@ -83,11 +95,22 @@ class MailUnpackWebTest {
 	}
 
 	@Test
+	void aPictureBecomesAFolderWithItsFacts() throws Exception {
+		unpack("/notes/inbox/photo.png", GUEST)
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.url").value("/notes/inbox/photo/"));
+
+		assertThat(REPOSITORIES.path("notes/inbox/photo/photo.png")).exists();
+		assertThat(Files.readString(REPOSITORIES.path("notes/inbox/photo/meta.yaml")))
+				.isEqualTo("original-name: photo.png\ntype: image/png\nwidth: 4\nheight: 3\n");
+	}
+
+	@Test
 	void theReasonWhenNot() throws Exception {
 		unpack("/notes/inbox/Taken.eml", ARTEM).andExpect(status().isConflict())
 				.andExpect(jsonPath("$.message").value("Taken is there already (a folder or a file of that name): nothing unpacked."));
 		unpack("/notes/inbox/plan.md", ARTEM).andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.message").value("Not a mail: only .eml files are unpacked."));
+				.andExpect(jsonPath("$.message").value("Only mails (.eml), pictures and PDFs are unpacked."));
 		unpack("/notes/inbox/Broken.eml", ARTEM).andExpect(status().isBadRequest());
 		unpack("/notes/inbox/", ARTEM).andExpect(status().isBadRequest());
 	}

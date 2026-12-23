@@ -2,6 +2,8 @@ package com.gratchev.mizoine.search;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +21,7 @@ import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.ScoreDoc;
 
+import com.gratchev.mizoine.facts.MetaFile;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 import com.gratchev.mizoine.repositories.RepositoryFiles.SearchArea;
 import com.gratchev.mizoine.repositories.TextFile;
@@ -158,12 +161,18 @@ public class Search {
 		final List<String> segments = RepositoryFiles.segments(path);
 		return files.findable(user, repository, segments, folder).map(real -> new SearchResults.Hit(repository, path,
 				RepositoryFiles.url(repository, segments, folder), document.get(IndexDocuments.KIND),
-				document.get(SearchAnalysis.TITLE), folder ? List.of() : passages(asked, real),
+				document.get(SearchAnalysis.TITLE), folder ? factPassages(asked, real) : passages(asked, real),
 				List.of(document.getValues(IndexDocuments.TAGS))));
 	}
 
 	private List<Snippet> passages(final Query asked, final Path file) {
 		return TextFile.read(file).map(text -> snippets.of(asked, text)).orElse(List.of());
+	}
+
+	/** f28 step 5: a folder's passages are of its facts; a {@code meta.yaml} that is a link is none (as in the index). */
+	private List<Snippet> factPassages(final Query asked, final Path folder) {
+		final Path facts = folder.resolve(MetaFile.NAME);
+		return Files.isRegularFile(facts, LinkOption.NOFOLLOW_LINKS) ? passages(asked, facts) : List.of();
 	}
 
 	private static void release(final IndexLease lease) {

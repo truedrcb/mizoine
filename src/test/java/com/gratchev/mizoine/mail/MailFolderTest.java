@@ -59,15 +59,37 @@ class MailFolderTest {
 		final MailParts plain = mail("Plain", Optional.of("text"), Optional.empty(), two);
 		final MailParts fromHtml = mail("Html", Optional.empty(), Optional.of("<p>text</p>"), two);
 
-		assertThat(MailFolder.count(plain)).isEqualTo(4).isEqualTo(files(plain).size());
-		assertThat(MailFolder.count(fromHtml)).isEqualTo(5).isEqualTo(files(fromHtml).size());
+		assertThat(MailFolder.count(plain)).isEqualTo(5).isEqualTo(files(plain).size());
+		assertThat(MailFolder.count(fromHtml)).isEqualTo(6).isEqualTo(files(fromHtml).size());
+	}
+
+	@Test
+	void theFactsWorthSearchingAndTheMailsNameAreInMetaYaml() throws IOException {
+		// f28 step 3 (D7): beside every header in headers.yaml
+		assertThat(text(files(read("plain.eml")), "meta.yaml")).isEqualTo("original-name: " + MAIL + """
+
+				type: message/rfc822
+				subject: Grüße aus Berlin
+				from: Jürgen Müller <jm@example.com>
+				to: "Alice <alice@example.com>, bob@example.com"
+				cc: carol@example.com
+				date: 2026-11-30T10:15:00+01:00
+				""");
+	}
+
+	@Test
+	void anAttachmentNamedMetaYamlIsNumbered() {
+		final MailParts mail = mail("Meta", Optional.of("text"), Optional.empty(), List.of(part("meta.yaml", "text/plain")));
+
+		assertThat(files(mail)).extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "meta.yaml",
+				"meta (2).yaml");
 	}
 
 	@Test
 	void theReadmeOfAPlainMail() throws IOException {
 		final List<MailFile> files = files(read("plain.eml"));
 
-		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml");
+		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "meta.yaml");
 		assertThat(text(files, "README.md")).isEqualTo("""
 				# Grüße aus Berlin
 
@@ -102,7 +124,7 @@ class MailFolderTest {
 	void anHtmlMailIsConvertedAndItsHtmlKept() throws IOException {
 		final List<MailFile> files = files(read("html-only.eml"));
 
-		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "mail.html");
+		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "meta.yaml", "mail.html");
 		assertThat(text(files, "README.md")).contains("- **The HTML as sent:** [mail.html](mail.html)\n")
 				.endsWith("\n\n# Big sale\n\nAll **half** price.\n");
 		assertThat(text(files, "mail.html")).contains("<h1>Big sale</h1>");
@@ -112,7 +134,7 @@ class MailFolderTest {
 	void theAttachmentsAreFilesAndLinked() throws IOException {
 		final List<MailFile> files = files(read("attachments.eml"));
 
-		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "invoice.pdf",
+		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "meta.yaml", "invoice.pdf",
 				"Счёт.pdf", "Übersicht.txt");
 		// the plain text is there: no conversion, no mail.html
 		assertThat(text(files, "README.md")).contains("- **Attachments:** [invoice.pdf](invoice.pdf), "
@@ -125,7 +147,7 @@ class MailFolderTest {
 	void aPictureInTheTextLeadsToItsFile() throws IOException {
 		final List<MailFile> files = files(read("inline-picture.eml"));
 
-		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "mail.html",
+		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "meta.yaml", "mail.html",
 				"part-1.png");
 		assertThat(text(files, "README.md")).endsWith("\n\nOur logo: ![Logo](<part-1.png>)\n");
 	}
@@ -134,7 +156,7 @@ class MailFolderTest {
 	void aForwardedMailIsAnEmlNamedByItsSubject() throws IOException {
 		final List<MailFile> files = files(read("forwarded.eml"));
 
-		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "Plan.eml");
+		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "meta.yaml", "Plan.eml");
 		assertThat(text(files, "Plan.eml")).contains("Subject: Plan");
 	}
 
@@ -152,7 +174,7 @@ class MailFolderTest {
 				part(MAIL, "message/rfc822"), part(null, "application/x-unknown"), part("  ", "image/jpeg"),
 				part("x".repeat(200) + ".jpeg", "image/jpeg"), part("Plan.eml", "message/rfc822"))));
 
-		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml",
+		assertThat(files).extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "meta.yaml",
 				"etc passwd", "htaccess", "README (2).md", "a b .pdf", "a b.pdf", "A b (2).PDF",
 				"2026-11-30 1015 Grüße aus Berlin (2).eml", "part-8.bin", "part-9.jpg", "x".repeat(MailFolder.NAME_LENGTH - 5) + ".jpeg", "Plan.eml");
 	}
@@ -186,7 +208,7 @@ class MailFolderTest {
 
 		assertThat(files(mail("x", Optional.of("t"), Optional.empty(), List.of(part(fits, "application/pdf"),
 				part(over, "application/pdf"), part(tenLong, "text/plain"), part(elevenLong, "text/plain")))))
-				.extracting(MailFile::name).containsExactly("README.md", "headers.yaml", fits,
+				.extracting(MailFile::name).containsExactly("README.md", "headers.yaml", "meta.yaml", fits,
 						"b" + "x".repeat(MailFolder.NAME_LENGTH - 5) + ".pdf",
 						"c" + "x".repeat(MailFolder.NAME_LENGTH - 11) + ".abcdefghi",
 						"d" + "x".repeat(MailFolder.NAME_LENGTH - 1));
@@ -196,6 +218,6 @@ class MailFolderTest {
 	void aShortNameTakenKeepsItsEnding() {
 		assertThat(files(mail("x", Optional.of("t"), Optional.empty(), List.of(part("a.pdf", "application/pdf"),
 				part("a.pdf", "application/pdf"))))).extracting(MailFile::name)
-				.containsExactly("README.md", "headers.yaml", "a.pdf", "a (2).pdf");
+				.containsExactly("README.md", "headers.yaml", "meta.yaml", "a.pdf", "a (2).pdf");
 	}
 }

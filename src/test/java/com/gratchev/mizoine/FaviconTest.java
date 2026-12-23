@@ -38,6 +38,23 @@ class FaviconTest {
 				.andExpect(content().bytes(Files.readAllBytes(Path.of("src/main/resources/ui/favicon.ico"))));
 	}
 
+	/**
+	 * Fixed in use 2026-12-23 (f12 step 89): the pages name their icons, as mizoine.info does: the logo as SVG, which
+	 * browsers prefer, and the bitmap. A browser keeps an icon it found by itself at /favicon.ico for long, whatever
+	 * the server says: without these it went on showing the old logo.
+	 */
+	@Test
+	void everyPageNamesItsIcons() throws Exception {
+		final String icons = "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/ui/mizoine.svg\">\n"
+				+ "\t<link rel=\"icon\" href=\"/ui/favicon.ico\" sizes=\"16x16 32x32 48x48\">";
+		// the server pages' one head, here the login page's
+		mockMvc.perform(get("/login").accept(MediaType.TEXT_HTML))
+				.andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString(icons)));
+		// the editor, a static page
+		org.assertj.core.api.Assertions.assertThat(Files.readString(Path.of("src/main/resources/ui/editor.html")))
+				.contains(icons);
+	}
+
 	@Test
 	void browsersMayCacheTheIcon() throws Exception {
 		mockMvc.perform(get(WebConfig.FAVICON_PATH))

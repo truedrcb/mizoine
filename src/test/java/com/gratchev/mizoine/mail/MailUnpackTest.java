@@ -19,7 +19,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import com.gratchev.mizoine.mail.MailUnpack.Unpacked;
+import com.gratchev.mizoine.repositories.Unpacked;
 import com.gratchev.mizoine.repositories.RepositoryChange;
 import com.gratchev.mizoine.repositories.RepositoryFileParser;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
@@ -81,6 +81,7 @@ class MailUnpackTest {
 		final Path folder = inbox.resolve("2026-12-02 1000 Invoices");
 		assertThat(names(inbox)).containsExactly("2026-12-02 1000 Invoices");
 		assertThat(names(folder)).containsExactly(".tags", MAIL, "README.md", "headers.yaml", "invoice.pdf",
+				"meta.yaml",
 				"Übersicht.txt", "Счёт.pdf");
 		assertThat(Files.readString(folder.resolve("README.md"))).startsWith("# Invoices\n");
 		assertThat(Files.readString(folder.resolve(".tags"))).contains("unpacked:email");
@@ -105,8 +106,8 @@ class MailUnpackTest {
 		Files.writeString(inbox.resolve("notes.txt"), "From: x\n\ntext\n");
 		Files.writeString(inbox.resolve("Broken.EML"), "no header here\n");
 
-		assertThat(unpack("alice", "notes.txt")).isEqualTo(new Unpacked.NotAMail());
-		assertThat(unpack("alice", "Broken.EML")).isEqualTo(new Unpacked.NotAMail());
+		assertThat(unpack("alice", "notes.txt")).isEqualTo(new Unpacked.NotUnpackable());
+		assertThat(unpack("alice", "Broken.EML")).isEqualTo(new Unpacked.NotUnpackable());
 		assertThat(names(inbox)).containsExactly("Broken.EML", "notes.txt");
 	}
 
@@ -135,13 +136,13 @@ class MailUnpackTest {
 
 	@Test
 	void atMostOneHundredFiles() throws IOException {
-		Files.writeString(inbox.resolve("Many.eml"), many(MailUnpack.MAX_FILES - 1), StandardCharsets.UTF_8);
+		Files.writeString(inbox.resolve("Many.eml"), many(MailUnpack.MAX_FILES - 2), StandardCharsets.UTF_8);
 
-		// README.md and headers.yaml, and 99 attachments
+		// README.md, headers.yaml and meta.yaml (f28), and 98 attachments
 		assertThat(unpack("alice", "Many.eml")).isEqualTo(new Unpacked.TooMany(MailUnpack.MAX_FILES + 1));
 		assertThat(names(inbox)).containsExactly("Many.eml");
 		// one fewer is just right
-		Files.writeString(inbox.resolve("Enough.eml"), many(MailUnpack.MAX_FILES - 2), StandardCharsets.UTF_8);
+		Files.writeString(inbox.resolve("Enough.eml"), many(MailUnpack.MAX_FILES - 3), StandardCharsets.UTF_8);
 		assertThat(unpack("alice", "Enough.eml")).isInstanceOf(Unpacked.Done.class);
 	}
 
@@ -193,7 +194,7 @@ class MailUnpackTest {
 		Files.writeString(inbox.resolve("Flood.eml"), mail.append("--b--\r\n"), StandardCharsets.UTF_8);
 
 		assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThat(unpack(10_000_000, changes::add)
-				.unpack("alice", "notes", List.of("inbox", "Flood.eml"))).isEqualTo(new Unpacked.TooMany(parts + 2)));
+				.unpack("alice", "notes", List.of("inbox", "Flood.eml"))).isEqualTo(new Unpacked.TooMany(parts + 3)));
 	}
 
 	@Test

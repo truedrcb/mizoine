@@ -25,3 +25,8 @@
   library only; run it after every change of the logo): 16, 32 and 48 px, transparent, whole pixels per cell so that the
   small sizes stay sharp. Test (red first): `LogoTest.theFaviconShowsTheLogo` compares every cell in every size with
   the logo. Browsers keep the old icon for up to 7 days (its `Cache-Control`).
+- *Fixed in use 2026-12-23 (the user: the favicon still showed the old logo; mizoine.info shows the new one):* the
+  icon file was right; the pages named no icon, so browsers kept the `/favicon.ico` they had found by themselves, in a
+  store of their own that outlives its `Cache-Control`. Now every page's head (`fragments/head.html`, the editor)
+  names the logo as SVG, which browsers prefer, and the bitmap at `/ui/favicon.ico`, as mizoine.info does: new
+  addresses, fetched anew. Test (red first): `FaviconTest.everyPageNamesItsIcons`.

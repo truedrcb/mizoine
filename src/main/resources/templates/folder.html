@@ -97,6 +97,9 @@
 		<!-- rendered by MarkdownRenderer: HTML from the file is escaped, unsafe links dropped (D24) -->
 		<div class="markdown" th:utext="${page.description.html}">description</div>
 	</section>
+	<!-- f28 step 6 (D9): the folder's meta.yaml, as text; a position with its map and the phone's maps app -->
+	<dl class="facts" th:if="${page.facts}"><th:block th:each="fact : ${page.facts.list}"><dt th:text="${fact.key}">camera</dt><dd><th:block th:text="${fact.value}">Pixel 9</th:block><th:block
+		th:if="${fact.map}"> <a class="map" th:href="${fact.map}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Map</a> <a class="geo" th:href="${fact.geo}">Maps app</a></th:block></dd></th:block></dl>
 	<!-- step 95 (D121, D129): the previews as cards (side by side where there is room), each opening as a whole; the
 	     other files as lines; before each name the icon of its kind -->
 	<ul class="notes" th:unless="${page.notes.isEmpty()}">
@@ -108,7 +111,8 @@
 	<ul class="folders" th:unless="${page.folders.isEmpty() or (previews != null and previews.folders() == page.folders.size())}">
 		<li th:each="part : ${page.folders}" th:unless="${previews != null and previews.folder(part.link.name)}" th:data-folder="${listing.writable} ? ${part.link.name}" class="card"><span class="title"><i th:class="|fa-solid ${part.link.icon()}|" aria-hidden="true"></i> <a th:href="${part.link.href}" th:text="${part.link.name}">folder</a><th:block
 			th:if="${part.title}"> <strong th:text="${part.title}">title</strong></th:block><th:block
-			th:each="tag : ${listing.folderTags.getOrDefault(part.link.name, {})}"> <span class="tag" th:text="${tag}">project</span></th:block></span><th:block
+			th:each="tag : ${listing.folderTags.getOrDefault(part.link.name, {})}"> <span class="tag" th:text="${tag}">project</span></th:block><th:block
+			th:if="${part.facts}"> <small class="facts" th:text="${part.facts}">2026-12-02 · bob@example.com</small></th:block></span><th:block
 			th:if="${part.html}">
 			<div class="excerpt" th:utext="${part.html}">first lines</div></th:block><a class="more" th:if="${part.more}" th:href="${part.link.href}">Read on</a></li>
 	</ul>
@@ -120,7 +124,8 @@
 			<p class="pages" th:unless="${shown.pages.isEmpty()}"><a th:each="image : ${shown.pages}" th:href="${link.kind == 'pdf'} ? |${link.href}#page=${image.page}| : ${link.href}"><img th:src="${image.image}" th:width="${image.width}" th:height="${image.height}" loading="lazy" th:alt="${link.kind == 'pdf'} ? |${link.name}, page ${image.page}| : ${link.name}" th:data-large="${image.large}"></a></p>
 			<p class="state" th:if="${shown.words()}" th:text="${shown.words()}">No preview yet.</p></li>
 		<li th:each="part : ${page.folders}" th:if="${previews.folder(part.link.name)}" th:with="pictures=${previews.pictures(part.link.name)}" th:data-folder="${listing.writable} ? ${part.link.name}" class="card document"><span class="title"><i th:class="|fa-solid ${part.link.icon()}|" aria-hidden="true"></i> <a th:href="${part.link.href}" th:text="${part.link.name}">scans</a><th:block
-			th:each="tag : ${listing.folderTags.getOrDefault(part.link.name, {})}"> <span class="tag" th:text="${tag}">letter</span></th:block></span>
+			th:each="tag : ${listing.folderTags.getOrDefault(part.link.name, {})}"> <span class="tag" th:text="${tag}">letter</span></th:block><th:block
+			th:if="${part.facts}"> <small class="facts" th:text="${part.facts}">2026-07-14</small></th:block></span>
 			<p class="pages"><th:block th:each="picture : ${pictures}"><a th:each="image : ${picture.value.pages}" th:href="${part.link.href + #uris.escapePathSegment(picture.key)}"><img th:src="${image.image}" th:width="${image.width}" th:height="${image.height}" loading="lazy" th:alt="${picture.key}" th:data-large="${image.large}"></a></th:block></p>
 			<p class="state" th:if="${previews.folderWords(part.link.name)}" th:text="${previews.folderWords(part.link.name)}">No preview yet.</p></li>
 	</ul>

@@ -9,8 +9,10 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -25,6 +27,7 @@ import org.apache.lucene.document.TextField;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gratchev.mizoine.facts.MetaFile;
 import com.gratchev.mizoine.files.FileVersion;
 import com.gratchev.mizoine.files.PathSegments;
 import com.gratchev.mizoine.repositories.FolderNames;
@@ -47,6 +50,8 @@ final class IndexDocuments {
 	static final String TAGS = "tags";
 	static final String FILE = "file";
 	static final String FOLDER = "folder";
+	/** f28 step 5 (D8): before a key of a folder's {@code meta.yaml}, the field of its value: {@code fact.camera}. */
+	static final String FACT = "fact.";
 
 	private static final Logger log = LoggerFactory.getLogger(IndexDocuments.class);
 	/** The first heading of a Markdown file: {@code # Title}. */
@@ -55,8 +60,8 @@ final class IndexDocuments {
 	/**
 	 * A file or folder as it is now.
 	 *
-	 * @param version of a file its own; of a folder that of its {@code .tags} file, if it has one, so that an update
-	 *            sees tags changed by hand
+	 * @param version of a file its own; of a folder that of its own files, {@code .tags} and {@code meta.yaml}, if it
+	 *            has them, so that an update sees tags and facts changed by hand
 	 */
 	record Entry(List<String> segments, boolean folder, Optional<FileVersion> version) {
 
@@ -110,9 +115,8 @@ final class IndexDocuments {
 
 				@Override
 				public FileVisitResult visitFile(final Path file, final BasicFileAttributes attributes) {
-					// a folder's tags file is no entry of its own: its words are the folder's tags (step 70)
 					final String name = file.getFileName().toString();
-					if (attributes.isRegularFile() && !FolderNames.isHidden(name) && !TagsFile.NAME.equals(name)) {
+					if (attributes.isRegularFile() && !FolderNames.isHidden(name) && !ofFolder(name)) {
 						FileVersion.of(file).ifPresent(version -> entries.accept(new Entry(PathSegments.below(root, file), false,
 								Optional.of(version))));
 					}
@@ -145,8 +149,30 @@ final class IndexDocuments {
 		return times.stream().max(Comparator.naturalOrder());
 	}
 
+	/**
+	 * A folder's own files, no entries of their own: its tags (step 70) and its facts (f28 step 5) are the folder's
+	 * words.
+	 */
+	static boolean ofFolder(final String name) {
+		return TagsFile.NAME.equals(name) || MetaFile.NAME.equals(name);
+	}
+
 	private static Entry folder(final Path root, final Path dir) {
-		return new Entry(PathSegments.below(root, dir), true, FileVersion.of(dir.resolve(TagsFile.NAME)));
+		return new Entry(PathSegments.below(root, dir), true, folderVersion(dir));
+	}
+
+	/**
+	 * The version of a folder's own files together: their sizes added, the latest change. With one of them, its own
+	 * version, as before there were facts.
+	 */
+	static Optional<FileVersion> folderVersion(final Path dir) {
+		final Optional<FileVersion> tags = FileVersion.of(dir.resolve(TagsFile.NAME));
+		final Optional<FileVersion> facts = FileVersion.of(dir.resolve(MetaFile.NAME));
+		if (tags.isEmpty() || facts.isEmpty()) {
+			return tags.or(() -> facts);
+		}
+		return Optional.of(new FileVersion(tags.get().size() + facts.get().size(),
+				Collections.max(List.of(tags.get().modified(), facts.get().modified()))));
 	}
 
 	/**
@@ -184,7 +210,9 @@ final class IndexDocuments {
 	static Document document(final String repository, final Path root, final Entry entry, final SearchAnalysis analysis) {
 		final String name = entry.segments().getLast();
 		final Path path = PathSegments.resolve(root, entry.segments());
-		final Optional<String> text = entry.folder() ? Optional.empty() : TextFile.read(path);
+		final Map<String, Object> facts = entry.folder() && MetaFile.read(path) instanceof final MetaFile.Read.Found found
+				? found.facts().values() : Map.of();
+		final Optional<String> text = entry.folder() ? facts(facts) : TextFile.read(path);
 		final Document document = new Document();
 		document.add(new StringField(REPOSITORY, repository, Field.Store.YES));
 		document.add(new StringField(PATH, entry.path(), Field.Store.YES));
@@ -195,6 +223,7 @@ final class IndexDocuments {
 				document.add(new TextField(SearchAnalysis.TAG, tag.text(), Field.Store.NO));
 				document.add(new StoredField(TAGS, tag.text()));
 			});
+			facts.forEach((key, value) -> document.add(new TextField(FACT + key, words(value), Field.Store.NO)));
 		}
 		document.add(new TextField(SearchAnalysis.NAME, name, Field.Store.NO));
 		document.add(new TextField(SearchAnalysis.NAME_PARTS, name, Field.Store.NO));
@@ -203,6 +232,18 @@ final class IndexDocuments {
 		text.ifPresent(content -> Stream.concat(analysis.textFields().stream(), Stream.of(SearchAnalysis.TOKENS))
 				.forEach(field -> document.add(new TextField(field, content, Field.Store.NO))));
 		return document;
+	}
+
+	/** f28 step 5 (D8): a folder's text is its facts' values, one per line; their keys would find every folder. */
+	private static Optional<String> facts(final Map<String, Object> facts) {
+		return facts.isEmpty() ? Optional.empty()
+				: Optional.of(String.join("\n", facts.values().stream().map(IndexDocuments::words).toList()));
+	}
+
+	/** A value as words: a list's items one after the other. */
+	private static String words(final Object value) {
+		return value instanceof final List<?> list ? String.join(", ", list.stream().map(String::valueOf).toList())
+				: String.valueOf(value);
 	}
 
 	/** A Markdown file's first heading. */

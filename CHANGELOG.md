@@ -13,9 +13,17 @@ What changed in each release of Mizoine, newest first. Details of each feature a
 - **The mail list appears step by step:** each account says what it is doing ("home: 20 of 50 mails read"), and the
   newest mails show as soon as they are read, ready to be ticked; a slow account no longer holds up the others. A new
   search replaces one that still runs.
+- **Facts in `meta.yaml`, found by search:** unpacking a mail, picture or PDF writes the folder's `meta.yaml` with
+  its facts: when a photo was taken, with what camera and where, a PDF's title, author and pages, a mail's sender and
+  date, and the original file name. Search finds the folder by them; its page shows them above the files, with a map
+  link where there is a position, and its card shows the day and who wrote it. Mizoine only adds keys that are
+  missing: what you write stays. **Update previews** adds the file to folders unpacked before.
+- **Unpack pictures and PDFs,** not only mails: the file goes into a folder of its own, with its facts.
 
 ### Fixed
 
+- **The browser tab showed the old logo:** the pages now name their icon, so browsers show the new logo instead of
+  an old icon they kept.
 - **The breadcrumbs of a file's changes** led to "Not found"; they lead back to the Git page now.
 - **Remember me** on the login page now also reacts to a click on its words, not only on the box.
 - **Agents' versions without quotes:** an agent that passed back the version of its last `read_file` or

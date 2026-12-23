@@ -11,8 +11,9 @@ import com.gratchev.mizoine.thumbnails.Thumbnails.FolderThumbnails;
  * leave the lists), their pages, the state in words, and where Update previews starts its job.
  *
  * @param url where a job for this folder starts, and where its previews are read
+ * @param factsMissing f28 step 4 (D4): an unpacked folder here lacks its {@code meta.yaml}, which the job adds
  */
-public record FolderPreviews(FolderThumbnails thumbnails, String url) {
+public record FolderPreviews(FolderThumbnails thumbnails, String url, boolean factsMissing) {
 
 	public boolean isEmpty() {
 		return thumbnails.files().isEmpty() && thumbnails.folders().isEmpty();
@@ -20,7 +21,7 @@ public record FolderPreviews(FolderThumbnails thumbnails, String url) {
 
 	/** Whether Update previews would make anything. */
 	public boolean wanted() {
-		return thumbnails.wanted();
+		return thumbnails.wanted() || factsMissing;
 	}
 
 	/** Whether this file is shown as a document. */

@@ -21,6 +21,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.gratchev.mizoine.files.FileVersion;
+
 /**
  * Step 56: the index of one repository, on real files. "Found" asks the index for one word of one field, as the
  * search of step 57 will.
@@ -139,6 +141,57 @@ class RepositoryIndexTest {
 		assertThat(found(index, SearchAnalysis.TAG, "project")).isEmpty();
 		index.update(root);
 		assertThat(found(index, SearchAnalysis.TAG, "project")).containsExactly("projects/");
+	}
+
+	/** f28 step 5 (D8): a folder's facts are its own words; meta.yaml is no entry of its own. */
+	@Test
+	void foldersAreFoundByTheirFacts() throws IOException {
+		write("projects/beach/meta.yaml", "camera: Google Pixel 9\nposition: [54.1234, 12.0567]\n");
+
+		final RepositoryIndex index = indexed();
+
+		assertThat(found(index, SearchAnalysis.EXACT, "pixel")).containsExactly("projects/beach/");
+		// the values only, not the keys; each also in a field of its key, for a search by key later
+		assertThat(found(index, SearchAnalysis.EXACT, "camera")).isEmpty();
+		assertThat(found(index, "fact.camera", "pixel")).containsExactly("projects/beach/");
+		assertThat(found(index, "fact.position", "54.1234")).containsExactly("projects/beach/");
+		assertThat(found(index, SearchAnalysis.NAME_PARTS, "meta")).isEmpty();
+	}
+
+	/** The version of a folder's own files: their sizes added, the latest change; one of them alone as it is. */
+	@Test
+	void aFoldersVersionIsThatOfItsOwnFilesTogether() throws IOException {
+		final Path folder = root.resolve("projects/archive");
+		assertThat(IndexDocuments.folderVersion(folder)).isEmpty();
+		write("projects/archive/meta.yaml", "a: b\n");
+		Files.setLastModifiedTime(folder.resolve("meta.yaml"), FileTime.fromMillis(2_000_000));
+		assertThat(IndexDocuments.folderVersion(folder)).contains(new FileVersion(5, FileTime.fromMillis(2_000_000)));
+
+		write("projects/archive/.tags", "old\n");
+		Files.setLastModifiedTime(folder.resolve(".tags"), FileTime.fromMillis(1_000_000));
+		assertThat(IndexDocuments.folderVersion(folder)).contains(new FileVersion(9, FileTime.fromMillis(2_000_000)));
+		Files.setLastModifiedTime(folder.resolve(".tags"), FileTime.fromMillis(3_000_000));
+		assertThat(IndexDocuments.folderVersion(folder)).contains(new FileVersion(9, FileTime.fromMillis(3_000_000)));
+	}
+
+	@Test
+	void factsChangedByMizoineAtOnceByHandAfterAnUpdate() throws IOException {
+		write("projects/archive/.tags", "old");
+		final RepositoryIndex index = indexed();
+
+		write("projects/archive/meta.yaml", "author: Carol\n");
+		index.changed(root, List.of("projects", "archive", "meta.yaml"));
+		assertThat(found(index, SearchAnalysis.EXACT, "carol")).containsExactly("projects/archive/");
+		// the folder's entry once, with its tags; its content stays
+		assertThat(found(index, SearchAnalysis.NAME, "archive")).containsExactly("projects/archive/");
+		assertThat(found(index, SearchAnalysis.TAG, "old")).containsExactly("projects/archive/");
+		assertThat(found(index, SearchAnalysis.EXACT, "apples")).containsExactly("projects/plan.md");
+
+		// by hand: the folder's version is that of both files together
+		write("projects/archive/meta.yaml", "author: Dave Longer\n");
+		index.update(root);
+		assertThat(found(index, SearchAnalysis.EXACT, "dave")).containsExactly("projects/archive/");
+		assertThat(found(index, SearchAnalysis.EXACT, "carol")).isEmpty();
 	}
 
 	@Test

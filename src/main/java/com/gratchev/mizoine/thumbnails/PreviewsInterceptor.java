@@ -11,6 +11,7 @@ import com.gratchev.mizoine.files.FileSizes;
 import com.gratchev.mizoine.repositories.FolderListing;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 import com.gratchev.mizoine.repositories.RepositoryFiles.NotVisibleException;
+import com.gratchev.mizoine.unpack.UnpackedFacts;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -22,9 +23,11 @@ import jakarta.servlet.http.HttpServletResponse;
 class PreviewsInterceptor implements HandlerInterceptor {
 
 	private final Thumbnails thumbnails;
+	private final UnpackedFacts facts;
 
-	PreviewsInterceptor(final Thumbnails thumbnails) {
+	PreviewsInterceptor(final Thumbnails thumbnails, final UnpackedFacts facts) {
 		this.thumbnails = thumbnails;
+		this.facts = facts;
 	}
 
 	@Override
@@ -47,7 +50,8 @@ class PreviewsInterceptor implements HandlerInterceptor {
 			final Thumbnails.FolderThumbnails shown = thumbnails.folder(principal.getName(), listing.repository(), folder);
 			final String url = RepositoryFiles.url(listing.repository(),
 					Stream.concat(Stream.of(".thumbnails"), folder.stream()).toList(), true);
-			modelAndView.addObject("previews", new FolderPreviews(shown, url));
+			modelAndView.addObject("previews", new FolderPreviews(shown, url,
+					!facts.missing(principal.getName(), listing.repository(), folder).isEmpty()));
 		} catch (final NotVisibleException e) {
 			// the listing was just shown: changed meanwhile; the page shows its lists without previews
 		}

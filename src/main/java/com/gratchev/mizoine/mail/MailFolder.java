@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import com.gratchev.mizoine.facts.Facts;
+import com.gratchev.mizoine.facts.MetaFile;
 import com.gratchev.mizoine.markdown.HtmlMarkdown;
 
 import tools.jackson.dataformat.yaml.YAMLMapper;
@@ -21,7 +23,7 @@ import tools.jackson.dataformat.yaml.YAMLWriteFeature;
 
 /**
  * f17 step 2 (D2, D4, D5, D7): the files of an unpacked mail's folder, from its parts: {@code README.md} to read,
- * {@code headers.yaml} with every header, {@code mail.html} where the text came from the HTML, and every other part as
+ * {@code headers.yaml} with every header, {@code meta.yaml} with the facts worth searching (f28 step 3), {@code mail.html} where the text came from the HTML, and every other part as
  * a file of a plain name that no other file of the folder has. Pure: the repository writes them (step 3).
  */
 final class MailFolder {
@@ -29,6 +31,8 @@ final class MailFolder {
 	static final String README = "README.md";
 	static final String HEADERS = "headers.yaml";
 	static final String HTML = "mail.html";
+	/** f28 step 3 (D7): the facts worth searching, beside every header in {@link #HEADERS}. */
+	static final String META = MetaFile.NAME;
 	/** D7: a part's file name keeps at most this many characters, its extension included (before a clash's number). */
 	static final int NAME_LENGTH = 80;
 
@@ -54,7 +58,7 @@ final class MailFolder {
 
 	/** How many files {@link #files} makes of these parts: known before any is named. */
 	static int count(final MailParts parts) {
-		return 2 + (fromHtml(parts) ? 1 : 0) + parts.parts().size();
+		return 3 + (fromHtml(parts) ? 1 : 0) + parts.parts().size();
 	}
 
 	/** D4, D5: no plain text, but HTML: the text is converted from it, and the HTML kept. */
@@ -80,11 +84,17 @@ final class MailFolder {
 		final List<MailFile> files = new ArrayList<>();
 		files.add(utf8(README, readme(parts, zone, attachments, fromHtml, text)));
 		files.add(utf8(HEADERS, YAML.writeValueAsString(headers(parts.headers()))));
+		files.add(utf8(META, meta(parts, mail, zone)));
 		if (fromHtml) {
 			files.add(utf8(HTML, parts.html().orElseThrow()));
 		}
 		files.addAll(attachments);
 		return files;
+	}
+
+	/** A new folder's file: every fact is new. */
+	private static String meta(final MailParts parts, final String mail, final ZoneId zone) {
+		return MetaFile.text(Facts.builder().text(Facts.ORIGINAL_NAME, mail).all(MailFacts.of(parts, zone)).build());
 	}
 
 	private static String readme(final MailParts parts, final ZoneId zone, final List<MailFile> attachments,
@@ -137,7 +147,7 @@ final class MailFolder {
 	/** D7: every part as a file; no two names alike, in any case, nor like the folder's other files. */
 	private static List<MailFile> attachments(final List<MailPart> parts, final String mail) {
 		final Set<String> taken = new HashSet<>();
-		for (final String name : List.of(README, HEADERS, HTML, mail)) {
+		for (final String name : List.of(README, HEADERS, META, HTML, mail)) {
 			taken.add(name.toLowerCase(Locale.ROOT));
 		}
 		final List<MailFile> files = new ArrayList<>();

@@ -5,6 +5,15 @@ import { showSelected } from '../select-all.js';
 import { readDropped, dropPlan, uploadDropped, asksFirst } from './drop.js';
 import { checkNewFileName, editorUrl, FolderActions, renameCheck, moveCheck, itemHere, dialogState, checkFolderName, reloads, uploadOne, withTag, withoutTag, qrPath, moveFromInbox, describe, whileBusy, opened, tagSearchUrl, unpacks } from './folder.js';
 
+/** f17 step 5, f28 step 3: what unpacking makes, by what is unpacked. */
+const UNPACKED = {
+	mail: 'A folder of the same name is made beside it, with the text, the attachments and the mail itself.',
+	picture: 'A folder of the same name is made beside it, with the picture and its facts in meta.yaml: when, where '
+		+ 'and with what it was taken.',
+	pdf: 'A folder of the same name is made beside it, with the PDF and its facts in meta.yaml: its title, author and '
+		+ 'pages.',
+};
+
 const MESSAGES = {
 	uploaded: 'uploaded.',
 	replaced: 'replaced.',
@@ -399,11 +408,12 @@ function itemActions(item, actions, folderUrl, folder) {
 			return message(result);
 		},
 	}))));
-	// f17 step 5 (D1): a mail becomes a folder beside it, which then opens
-	if (!folder && unpacks(name)) {
+	// f17 step 5 (D1), f28 step 3 (D10): a mail, picture or PDF becomes a folder beside it, which then opens
+	const kind = folder ? null : unpacks(name);
+	if (kind) {
 		menu.append(button('fa-box-open', 'Unpack', closing(() => ask({
 			heading: `Unpack ${shown}?`,
-			text: 'A folder of the same name is made beside it, with the text, the attachments and the mail itself.',
+			text: UNPACKED[kind],
 			ok: 'Unpack',
 			okIcon: 'fa-box-open',
 			run: async () => {

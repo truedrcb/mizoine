@@ -68,6 +68,8 @@ class ThumbnailsApiTest {
 		Files.write(photos.resolve("scans/001.png"), encode(marked(200, 300), "png"));
 		Files.write(photos.resolve("scans/002.png"), encode(marked(200, 300), "png"));
 		Files.writeString(photos.resolve("scans/.tags"), "letter\n");
+		// f28 step 4: its facts, as of an unpacked picture, keep it a folder of pictures
+		Files.writeString(photos.resolve("scans/meta.yaml"), "type: image/png\n");
 		Files.write(photos.resolve("notes-folder/a.png"), encode(marked(10, 10), "png"));
 		Files.writeString(photos.resolve("notes-folder/README.md"), "# Not only pictures\n");
 		Files.write(photos.resolve("album/a.png"), encode(marked(10, 10), "png"));
@@ -113,6 +115,25 @@ class ThumbnailsApiTest {
 			Thread.sleep(50);
 		}
 		throw new AssertionError("job did not end");
+	}
+
+	/** f28 step 4 (D4): a folder unpacked before meta.yaml existed gets it from the job, beside its thumbnails. */
+	@Test
+	void theJobAddsTheFactsOfAnUnpackedFolder() throws Exception {
+		final Path beach = Files.createDirectories(REPOSITORIES.path("notes/unpacked-before/beach"));
+		Files.writeString(beach.resolve(".tags"), "unpacked:picture\n");
+		Files.write(beach.resolve("beach.png"), encode(marked(10, 8), "png"));
+
+		final String job = made(ARTEM, "/notes/.thumbnails/unpacked-before/");
+
+		// the picture's thumbnail and the folder's facts
+		assertThat((Integer) JsonPath.read(job, "$.total")).isEqualTo(2);
+		assertThat((Integer) JsonPath.read(job, "$.done")).isEqualTo(2);
+		assertThat((java.util.List<?>) JsonPath.read(job, "$.failed")).isEmpty();
+		assertThat(Files.readString(beach.resolve("meta.yaml")))
+				.isEqualTo("original-name: beach.png\ntype: image/png\nwidth: 10\nheight: 8\n");
+		// done once: the next job has only the thumbnail, made already
+		assertThat((Integer) JsonPath.read(made(ARTEM, "/notes/.thumbnails/unpacked-before/"), "$.total")).isEqualTo(1);
 	}
 
 	@Test

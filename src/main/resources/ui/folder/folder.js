@@ -274,9 +274,18 @@ export function describe(item) {
 }
 
 /** The editor of a file (D28): the file's URL path as the one parameter. */
-/** f17 (D1): a mail file, which can be unpacked into a folder. */
+/**
+ * f17 (D1), f28 step 3 (D10): what a file can be unpacked as, into a folder of its own: 'mail', 'picture' or 'pdf'; null
+ * for anything else. By its ending: the server reads the file and says if it is not what its name claims.
+ */
 export function unpacks(name) {
-	return /.\.eml$/i.test(name);
+	if (/.\.eml$/i.test(name)) {
+		return 'mail';
+	}
+	if (/.\.pdf$/i.test(name)) {
+		return 'pdf';
+	}
+	return /.\.(jpe?g|png|gif|webp|hei[cf]|tiff?|bmp)$/i.test(name) ? 'picture' : null;
 }
 
 export function editorUrl(fileUrl) {
