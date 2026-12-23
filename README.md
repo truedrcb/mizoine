@@ -63,6 +63,21 @@ kill $(cat mizoine.pid)              # ends gracefully: running requests are fin
   written (writes are atomic).
 - `mizoine.pid` may stay behind after a crash or a reboot; the next `./mizoine.sh` notices and replaces it.
 
+**Restart**, e.g. after replacing the jar: save this as `restart.sh` anywhere, set `dir` to the folder with
+`mizoine.sh`, and `chmod +x restart.sh`. Settings are passed on as with `mizoine.sh`.
+
+```sh
+#!/usr/bin/env bash
+dir=/srv/mizoine                     # the folder with mizoine.sh
+cd "$dir" || exit 1
+if [ -f mizoine.pid ]; then
+	pid=$(cat mizoine.pid)
+	kill "$pid" 2>/dev/null
+	while kill -0 "$pid" 2>/dev/null; do sleep 1; done   # wait until it has ended: requests are finished first
+fi
+./mizoine.sh "$@"
+```
+
 A reboot does not restart Mizoine. For that, run it as a systemd service (`ExecStart=java -jar …` with
 `Environment=LANG=C.UTF-8`) instead of this script.
 
