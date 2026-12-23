@@ -107,8 +107,8 @@ Rules:
         text); the text goes into the search index and as Markdown; the language and date of recognition in the
         unpacked folder's `meta.yaml` (f28); a Docker image could include Tesseract with the search's languages.
     - Open: where OCR's text of an
-      unpacked PDF goes (into the README, or a file beside it); the tag, such as `unpacked:pdf` and
-      `unpacked:picture` (f17 D3); a picture document (a folder of scans, f14 D140); headings and tables; running in
+      unpacked PDF goes (into the README, or a file beside it; unpacking itself and the tags `unpacked:pdf` and
+      `unpacked:picture` exist since f28); a picture document (a folder of scans, f14 D140); headings and tables; running in
       the background like the thumbnail jobs. The search index then finds the text.
   - **HTML → Markdown** (see the current first step)
 - Automatic **naming** of folders/files (short ID based on date and time, as in the current mizoine version). Easy to sort and quick to type by hand.

@@ -6,7 +6,7 @@ pasting HTML as Markdown, and f20, the mail page, on 2026-12-04; f21, a page sho
 its live check; f22, recent commits and diffs on the Git page, live-checked 2026-12-04; f24, the login page in
 Mizoine's look, switches and checkboxes, and f23, the header menu, system pages in the breadcrumbs and links on the
 search page, and f25, the mail list step by step, built 2026-12-21, wait for their live checks; f28, facts in a
-folder's `meta.yaml` and unpacking pictures and PDFs, built 2026-12-23 (steps 1–6), waits for its live check). Released: 1.0.0.delta (2026-12-04). Planned: f19 (paste
+folder's `meta.yaml` and unpacking pictures and PDFs, built 2026-12-23 (steps 1–6), waits for its live check). Released: 1.0.0.echo (2026-12-24; f28 in it before its live check). Planned: f19 (paste
 files into the editor; decided); f26, f27, f29 (2026-12-23; decisions proposed): the converter against the old Mizoine's
 cases, Mermaid diagrams, migrating an old Mizoine repository. Fixed 2026-12-21: agents' versions without quotes were refused
 (f02 step 42). Changed 2026-12-21: libraries updated (f00), the logo and the favicon redrawn (f12 step 89). Postponed: f04, stable URLs.
@@ -70,12 +70,13 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
     long PDF; computer and phone), f23 step 4 (the breadcrumbs, the search page's
     links, the phone; the menu checked on the computer 2026-12-21), f24 step 3 (the login page on the phone, checked on the computer 2026-12-21; the
     checkboxes on the Git page, the mail page and "From inbox"), f25 step 4 (the mail list step by step, behind nginx;
-    the times in the log).
+    the times in the log), f28 step 7 (unpacking photos from the phone, a scanned PDF, a mail; search and the map on
+    the phone; Update previews on folders unpacked before).
 - **Postponed:** f04 steps 49–54 (stable URLs; proposals D39–D46 kept as a draft); f02 D101 (the Git count in the
   frame).
 - **Open decisions:** D26 (which small UI library), in [docs/technology-decisions.md](docs/technology-decisions.md);
   f00: roles, ending the sessions of removed users, the dependency check (see its decisions).
-- **Later, not planned yet:** copy, live Markdown preview in the editor, Obsidian `[[wiki links]]`, links relative to the repository root (`/…`), syntax highlighting of code blocks in the page, per-grant read-only permissions, the text of pictures and PDFs as Markdown (OCR, unpacking a PDF; BACKLOG §4), simpler installation, updates and configuration (with Docker revisited), offline access, a demo repository and demo image (all BACKLOG §4).
+- **Later, not planned yet:** copy, live Markdown preview in the editor, Obsidian `[[wiki links]]`, links relative to the repository root (`/…`), syntax highlighting of code blocks in the page, per-grant read-only permissions, the text of pictures and PDFs as Markdown (OCR, a PDF's text in its unpacked folder; BACKLOG §4), simpler installation, updates and configuration (with Docker revisited), offline access, a demo repository and demo image (all BACKLOG §4).
 
 ## Glossary
 

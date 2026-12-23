@@ -237,10 +237,16 @@ paths:
           type: string
       responses:
         "201":
-          description: Moved; Location of the new place
+          description: "Moved; Location of the new place, no body. ?unpack: unpacked;\
+            \ {\"url\"} of the new folder"
+          content:
+            application/json: {}
         "400":
           description: "No Destination, or not a path in this repository, or a folder\
-            \ URL for a file (or the other way round)"
+            \ URL for a file (or the other way round); no body. ?unpack: not a mail,\
+            \ picture or PDF that can be read; {\"message\"}"
+          content:
+            application/json: {}
         "401":
           description: "Not logged in (non-browser clients): HTTP Basic challenge"
         "403":
@@ -249,9 +255,12 @@ paths:
           description: "Unknown repository or path, no write access, or a hidden name\
             \ — deliberately the same answer; for the source or the destination"
         "409":
-          description: The destination's folder does not exist; a folder into itself;
-            the repository root or a granted folder; source and destination on different
-            file systems
+          description: "The destination's folder does not exist; a folder into itself;\
+            \ the repository root or a granted folder; source and destination on different\
+            \ file systems; no body. ?unpack: a folder or file of the folder's name\
+            \ exists; {\"message\"}"
+          content:
+            application/json: {}
         "412":
           description: "The destination exists (never overwritten), or If-Match not\
             \ met"
@@ -264,7 +273,10 @@ paths:
           content:
             application/json: {}
         "500":
-          description: Repository configured wrongly
+          description: "Repository configured wrongly; no body. ?unpack: failed, nothing\
+            \ left of it; {\"message\"}"
+          content:
+            application/json: {}
     delete:
       tags:
       - Repositories
@@ -410,12 +422,12 @@ paths:
         \ folder's page shows (its pictures and PDFs, and the pictures of its subfolders\
         \ of only pictures; nothing deeper). Only those missing or out of date are\
         \ made. For a folder it also writes the facts of the folder and its subfolders\
-        \ that were unpacked (from a mail, picture or PDF) without them, to their\
-        \ meta.yaml, from the file inside named as the folder; such a folder counts\
-        \ as one file of the job, named as its meta.yaml. One job runs at a time,\
-        \ the others wait in order. Its state is at the address in Location, for the\
-        \ user who started it. Send Content-Type: application/json; the body may be\
-        \ empty."
+        \ that were unpacked (from a mail, picture or PDF) without them, where the\
+        \ user may write, to their meta.yaml, from the file inside named as the folder;\
+        \ such a folder counts as one file of the job, named as its meta.yaml. One\
+        \ job runs at a time, the others wait in order. Its state is at the address\
+        \ in Location, for the user who started it. Send Content-Type: application/json;\
+        \ the body may be empty."
       operationId: makeThumbnails
       parameters:
       - name: repository

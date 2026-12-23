@@ -638,7 +638,8 @@ position: [54.1234, 12.0567]
 box on the start page) all of them. Everyone finds what they may read, and only that: no grant of its own. The
 search is part of the URL, so a search can be bookmarked and opened in several windows.
 
-- **What is found:** every file and folder by its name, and text files (UTF-8, up to 2 MB) by their content. A
+- **What is found:** every file and folder by its name (except a folder's `meta.yaml`, whose values belong to its
+  folder; see [Facts](#facts-metayaml)), and text files (UTF-8, up to 2 MB) by their content. A
   Markdown file's first heading is its title. A match in a name or title ranks above one in the text.
 - **The query:** words (all must be found), `"a phrase"`, `-leftout`, `prefix*`; at most 200 characters.
 - **Strict, then loose:** if no file has all the words, any of them; if still nothing, words of a similar spelling

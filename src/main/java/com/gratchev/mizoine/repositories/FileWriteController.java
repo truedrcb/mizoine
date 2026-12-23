@@ -182,22 +182,26 @@ class FileWriteController {
 					+ "Content-Type: application/json, no body: 201 with {\"url\"} of the folder; 400 not a mail, picture "
 					+ "or PDF that can be read, 404 where the user may not write, 409 a folder of that name exists, 413 "
 					+ "too large or more than 100 files, 500 failed (nothing left of it); refusals as {\"message\"}.")
-	@ApiResponse(responseCode = "201", description = "Moved; Location of the new place", content = @Content)
+	@ApiResponse(responseCode = "201", description = "Moved; Location of the new place, no body. ?unpack: unpacked; "
+			+ "{\"url\"} of the new folder", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
 	@ApiResponse(responseCode = "400", description = "No Destination, or not a path in this repository, or a folder URL "
-			+ "for a file (or the other way round)", content = @Content)
+			+ "for a file (or the other way round); no body. ?unpack: not a mail, picture or PDF that can be read; "
+			+ "{\"message\"}", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
 	@ApiResponse(responseCode = "401", description = ApiTexts.NOT_LOGGED_IN, content = @Content)
 	@ApiResponse(responseCode = "403", description = "Browser session: POST without Destination (CSRF)", content = @Content)
 	@ApiResponse(responseCode = "404", description = NOT_FOUND + "; for the source or the destination", content = @Content)
 	@ApiResponse(responseCode = "409", description = "The destination's folder does not exist; a folder into itself; "
-			+ "the repository root or a granted folder; source and destination on different file systems",
-			content = @Content)
+			+ "the repository root or a granted folder; source and destination on different file systems; no body. "
+			+ "?unpack: a folder or file of the folder's name exists; {\"message\"}",
+			content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
 	@ApiResponse(responseCode = "412", description = "The destination exists (never overwritten), or If-Match not met",
 			content = @Content)
 	@ApiResponse(responseCode = "413", description = "?unpack: the file too large, or a mail of more than 100 files",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
 	@ApiResponse(responseCode = "429", description = "?upload-link: too many open upload links",
 			content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
-	@ApiResponse(responseCode = "500", description = "Repository configured wrongly", content = @Content)
+	@ApiResponse(responseCode = "500", description = "Repository configured wrongly; no body. ?unpack: failed, nothing "
+			+ "left of it; {\"message\"}", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
 	ResponseEntity<Void> move(
 			@PathVariable(REPOSITORY) @Parameter(description = "Repository name") final String repository,
 			@PathVariable(PATH) @Parameter(description = "File; or folder, ending with '/'") final String path,

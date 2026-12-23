@@ -112,6 +112,13 @@ plain upload is not kept yet; OCR and the text of PDFs (BACKLOG §4); office doc
   card, also a picture folder's, shows the day (`date`, `taken` or `created`; an ISO time shortened to its day, other
   text as written) and who wrote it (`from` or `author`). A broken `meta.yaml`, or one that is a link, shows nothing.
   Tests: `PageFactsTest`, `FolderFactsPageTest`.
+- *Review with the tools (2026-12-23, steps 1–6):* crapper: all below 10 (highest 8.1, `PictureFacts`; then
+  `MetaFile.added` and `PreviewsInterceptor.postHandle` 8.0); dryer: one duplicate (the two `Facts.time` methods),
+  joined into one; mutator on every changed class with its tests: all killed but the races named above, one equivalent
+  mutant (`FolderUnpack`, create only) and older code only reformatted (`IndexDocuments.indexable`, the description's
+  `more` in `FolderPage`, the space and cleanup in `PreviewsInterceptor` and `ThumbnailsController`, tested by other
+  classes); JavaScript: all 186 mutants of `folder.js` killed. The consistency check (2026-12-24) found the API
+  answers of `?unpack` without their JSON media type (added) and stale notes in f17, f29, DEV.md and BACKLOG (fixed).
 
 ### 7. Review and live check  ☐
 - Tools, Done notes, README (the format), CHANGELOG; the user: unpacking photos from the phone, a scanned PDF, a mail;

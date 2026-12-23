@@ -55,13 +55,13 @@ described anew in YAML), old users, the old search index (dropped; Mizoine 1.0 b
   issue is. Alternative: `PROJ/PROJ-123/` as the user first wrote (shorter, but the list shows only numbers).
 - **D4 — texts and tags:** *Proposed:* every `description.md` → `README.md`, with `# <title>` from `meta.json` on top
   when the text has no heading; `tags/x` → tag `x`, `status/y` → tag `status:y` in the folder's `.tags` (f06).
-- **D5 — comments and attachments:** *Proposed:* a comment → `YYYY-MM-DD HHMM comment.md` in the issue's folder (its
-  author and date in `meta.yaml`); an attachment → `YYYY-MM-DD <original name>` in the issue's folder, the date from
+- **D5 — comments and attachments:** *Proposed:* a comment → `YYYY-MM-DD HHMM comment.md` in the issue's folder; an attachment → `YYYY-MM-DD <original name>` in the issue's folder, the date from
   `creationDate`, else the file's Git date; its own `description.md` → `YYYY-MM-DD <original name>.md` beside it. The
   same name rule as mail import and pasted files (f19 D2), clashes numbered ` (2)`. A comment's author goes into its
   file as the first line (`*Alice, 2019-04-29 08:59*`), as `meta.yaml` is about a whole folder (f28 D2).
 - **D6 — kept and dropped:** *Proposed:* a project's or issue's `meta.json` (title, creator, created) goes into its
-  folder's `meta.yaml` (f28, a whole folder's facts), so f29 comes after f28; an attachment's original name lives on in
+  folder's `meta.yaml` (f28, a whole folder's facts), so f29 comes after f28; the creator, a person, as `author` (in
+  f28 `creator` is a PDF's creating program; `author` shows on the folder's card); an attachment's original name lives on in
   its new name, its creator and content type are dropped (named in the report); dropped: previews (`preview*`, `original.*` duplicates), `.mizoine/`, the
   emptied old folders. The root `meta.json` is kept, renamed `mizoine-0.1-meta.json`, and named in the report.
 - **D7 — Git:** *Proposed:* with `git mv` when the folder is a Git working tree, so history follows the files; no

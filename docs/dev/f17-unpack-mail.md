@@ -82,6 +82,8 @@ unpacking a whole folder of mails at once, "pack" back.
   write, 409 a folder of that name exists, 413 too large or too many files, 500 failed. The operation is hidden and
   described on the move, as `?upload-link`. Tests: `MailUnpackWebTest`, `MailUnpackControllerTest` (every
   outcome), `OpenApiDocumentationTest` (the move's description names `?unpack`).
+- *Replaced 2026-12-23* by `unpack.UnpackController`, for mails, pictures and PDFs (f28 step 3); the tests are now
+  `UnpackWebTest` and `UnpackControllerTest`. `meta.yaml` is a reserved name in the mail's folder too (f28).
 
 ### 5. The Unpack action on the folder page  ☑
 - On `.eml` items where the user may write, beside the other actions; after it, the new folder opens.

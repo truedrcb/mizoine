@@ -273,7 +273,6 @@ export function describe(item) {
 	return parts.join(' · ');
 }
 
-/** The editor of a file (D28): the file's URL path as the one parameter. */
 /**
  * f17 (D1), f28 step 3 (D10): what a file can be unpacked as, into a folder of its own: 'mail', 'picture' or 'pdf'; null
  * for anything else. By its ending: the server reads the file and says if it is not what its name claims.
@@ -288,6 +287,7 @@ export function unpacks(name) {
 	return /.\.(jpe?g|png|gif|webp|hei[cf]|tiff?|bmp)$/i.test(name) ? 'picture' : null;
 }
 
+/** The editor of a file (D28): the file's URL path as the one parameter. */
 export function editorUrl(fileUrl) {
 	return '/ui/editor.html?file=' + encodeURIComponent(fileUrl);
 }
@@ -552,8 +552,8 @@ export class FolderActions {
 	}
 
 	/**
-	 * f17 step 5 (D1): a mail unpacked into a new folder beside it; the folder's address, or the server's reason
-	 * (a folder of that name, not a mail, too large).
+	 * f17 step 5 (D1), f28 step 3: a mail, picture or PDF unpacked into a new folder beside it; the folder's address,
+	 * or the server's reason (a folder of that name, not unpackable, too large).
 	 */
 	async unpack(name) {
 		const response = await send(this.#fetch, this.fileUrl(name) + '?unpack', {

@@ -2,7 +2,11 @@
 
 What changed in each release of Mizoine, newest first. Details of each feature are in the [README](README.md).
 
-## Unreleased
+## 1.0.0.echo (2026-12-24)
+
+Photos, PDFs and mails tell what they are: when and where a photo was taken, who wrote a PDF or a mail. Mizoine keeps
+these facts in a plain `meta.yaml` and finds folders by them. A login page in Mizoine's look, a tidier header, and a
+mail list that appears step by step.
 
 ### New
 
@@ -41,6 +45,38 @@ What changed in each release of Mizoine, newest first. Details of each feature a
   green, mixed, some with a gradient. The browser tab's icon (favicon) is the same logo now.
 - **Libraries updated:** Spring Boot 4.2.1, Lucene 10.6.1, the MCP SDK 2.2.1, the editor (CodeMirror) and its
   languages, and the icons (Font Awesome 7.3.1).
+
+### Security
+
+- **Positions of photos go into Git:** an unpacked photo's `meta.yaml` holds where it was taken, as plain text in the
+  repository. Keep repositories with such photos private.
+- **A `meta.yaml` that is a link is no fact:** it is not read, not indexed and not shown, so it cannot reveal a file
+  elsewhere in the repository.
+- **Unpack reads the file before it trusts its name:** a file named `.jpg` or `.pdf` that is not one is refused, and
+  nothing larger than any upload may be is read.
+- **Update previews writes facts only where the user may write;** someone who may only read gets the previews alone.
+
+### Upgrading from 1.0.0.delta
+
+- Nothing to migrate: your files and settings stay as they are. No new settings.
+- **Facts of folders unpacked before:** press **Update previews** on the folder that holds unpacked mails (the inbox,
+  for example); it adds their `meta.yaml`. The search finds them at once.
+- **The new logo in the browser tab:** reload the page once; if the old icon stays, empty the browser's cache.
+
+### Known limitations
+
+- **Facts are kept for a whole folder only,** so an unpacked file has them, a plain upload does not (its original name
+  is not kept yet). The search finds the facts' values; a search by key (`from:alice`) is not there yet.
+- **The text of pictures and PDFs is not read yet** (no OCR, no PDF text in the unpacked folder).
+- **Some things are kept in memory and end at a restart:** upload links, chat apps' OAuth logins, and "Remember
+  me" without `mizoine.remember-me-key`.
+- **The search index and the previews follow only Mizoine's own changes.** After a `git pull` or edits by hand,
+  press **Update** on the search index page and **Update previews** on the folder.
+- **No previews of WebP, HEIC and SVG pictures** (their facts are read); PDFs show their first 50 pages.
+- **Mail accounts take an app password only;** OAuth for mail may come later. Agents have no mail tools yet.
+- **Links are not updated after a move or rename.**
+- **Git in the browser covers the everyday steps only.** Merges, conflicts and branches are handled on the
+  server.
 
 ## 1.0.0.delta (2026-12-04)
 

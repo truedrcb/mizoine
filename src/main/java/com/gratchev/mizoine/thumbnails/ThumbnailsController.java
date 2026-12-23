@@ -116,9 +116,9 @@ class ThumbnailsController {
 			description = "Starts a job that makes the thumbnails of a file, or of what a folder's page shows (its "
 					+ "pictures and PDFs, and the pictures of its subfolders of only pictures; nothing deeper). Only "
 					+ "those missing or out of date are made. For a folder it also writes the facts of the folder and its "
-					+ "subfolders that were unpacked (from a mail, picture or PDF) without them, to their meta.yaml, from "
-					+ "the file inside named as the folder; such a folder counts as one file of the job, named as its "
-					+ "meta.yaml. One job runs at a time, the others wait in order. Its "
+					+ "subfolders that were unpacked (from a mail, picture or PDF) without them, where the user may "
+					+ "write, to their meta.yaml, from the file inside named as the folder; such a folder counts as one "
+					+ "file of the job, named as its meta.yaml. One job runs at a time, the others wait in order. Its "
 					+ "state is at the address in Location, for the user who started it. Send Content-Type: "
 					+ "application/json; the body may be empty.")
 	@ApiResponse(responseCode = "202", description = "Queued; the job's state, its address in Location",
