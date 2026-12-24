@@ -16,6 +16,7 @@ import java.util.Set;
 
 import com.gratchev.mizoine.facts.Facts;
 import com.gratchev.mizoine.facts.MetaFile;
+import com.gratchev.mizoine.files.FileNames;
 import com.gratchev.mizoine.markdown.HtmlMarkdown;
 
 import tools.jackson.dataformat.yaml.YAMLMapper;
@@ -37,7 +38,6 @@ final class MailFolder {
 	static final int NAME_LENGTH = 80;
 
 	private static final String EML = ".eml";
-	private static final int EXTENSION_LENGTH = 10;
 	private static final DateTimeFormatter MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 	private static final YAMLMapper YAML = YAMLMapper.builder().disable(YAMLWriteFeature.WRITE_DOC_START_MARKER).build();
 	private static final Map<String, String> EXTENSIONS = Map.of("image/png", ".png", "image/jpeg", ".jpg",
@@ -153,15 +153,15 @@ final class MailFolder {
 		final List<MailFile> files = new ArrayList<>();
 		for (int i = 0; i < parts.size(); i++) {
 			final MailPart part = parts.get(i);
-			files.add(new MailFile(free(name(part, i + 1), taken), part.content()));
+			files.add(new MailFile(FileNames.free(name(part, i + 1), taken), part.content()));
 		}
 		return files;
 	}
 
 	private static String name(final MailPart part, final int number) {
-		final String written = part.name().or(() -> subject(part)).map(MailFolder::plain).orElse("");
+		final String written = part.name().or(() -> subject(part)).map(FileNames::plain).orElse("");
 		final String extension = EXTENSIONS.getOrDefault(part.type(), ".bin");
-		return written.isEmpty() ? "part-" + number + extension : cut(written);
+		return written.isEmpty() ? "part-" + number + extension : FileNames.cut(written, NAME_LENGTH);
 	}
 
 	/** A mail in the mail without a name: its subject, as {@code Subject.eml}. */
@@ -171,38 +171,6 @@ final class MailFolder {
 		}
 		return MailReader.read(part.content()) instanceof final MailReader.Read.Mail inner
 				&& !inner.parts().subject().isBlank() ? Optional.of(inner.parts().subject() + EML) : Optional.empty();
-	}
-
-	/** The rules of the mail's own file name; never hidden: no dot first. */
-	private static String plain(final String name) {
-		return MailFileName.plain(MailFileName.plain(name).replaceFirst("^[.\\s]+", ""));
-	}
-
-	private static String cut(final String name) {
-		if (name.codePointCount(0, name.length()) <= NAME_LENGTH) {
-			return name;
-		}
-		final String extension = extension(name);
-		final String base = name.substring(0, name.length() - extension.length());
-		return base.codePoints().limit(NAME_LENGTH - extension.codePointCount(0, extension.length()))
-				.collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString().strip()
-				+ extension;
-	}
-
-	/** The name's ending from its last dot, if short; else none. */
-	private static String extension(final String name) {
-		final int dot = name.lastIndexOf('.');
-		return dot > 0 && name.length() - dot <= EXTENSION_LENGTH ? name.substring(dot) : "";
-	}
-
-	private static String free(final String name, final Set<String> taken) {
-		final String extension = extension(name);
-		final String base = name.substring(0, name.length() - extension.length());
-		String free = name;
-		for (int number = 2; !taken.add(free.toLowerCase(Locale.ROOT)); number++) {
-			free = base + " (" + number + ")" + extension;
-		}
-		return free;
 	}
 
 	private static MailFile utf8(final String name, final String text) {

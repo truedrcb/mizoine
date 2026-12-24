@@ -19,6 +19,8 @@
 
 	<properties>
 		<java.version>25</java.version>
+		<!-- f29 (D9): the second jar -->
+		<tools.jar>${project.build.directory}/mizoine-tools-${project.version}.jar</tools.jar>
 		<checkstyle.version>14.5.0</checkstyle.version>
 		<!-- Java 25 needs JaCoCo 0.8.14 or later -->
 		<jacoco.version>0.8.16</jacoco.version>
@@ -294,6 +296,89 @@
 						<phase>verify</phase>
 						<goals>
 							<goal>report</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<!-- f29 (D9): the tools jar, target/mizoine-tools-<version>.jar: a second jar from the same sources, with
+				     only the tools, the plain classes they share with the server, and their libraries; no Spring Boot.
+				     Before spring-boot-maven-plugin, which turns the project's own jar into the server's. The execution
+				     has no id: it is the one the parent POM manages, not a second one. -->
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-shade-plugin</artifactId>
+				<executions>
+					<execution>
+						<phase>package</phase>
+						<goals>
+							<goal>shade</goal>
+						</goals>
+						<configuration combine.self="override">
+							<outputFile>${tools.jar}</outputFile>
+							<createDependencyReducedPom>false</createDependencyReducedPom>
+							<artifactSet>
+								<includes>
+									<include>${project.groupId}:${project.artifactId}</include>
+									<include>tools.jackson.core:*</include>
+									<include>tools.jackson.dataformat:jackson-dataformat-yaml</include>
+									<include>com.fasterxml.jackson.core:jackson-annotations</include>
+									<include>org.snakeyaml:snakeyaml-engine</include>
+									<include>org.springframework.security:spring-security-crypto</include>
+									<include>commons-logging:commons-logging</include>
+								</includes>
+							</artifactSet>
+							<filters>
+								<filter>
+									<artifact>${project.groupId}:${project.artifactId}</artifact>
+									<includes>
+										<include>com/gratchev/mizoine/tools/**</include>
+										<include>com/gratchev/mizoine/facts/Facts*</include>
+										<include>com/gratchev/mizoine/facts/MetaFile*</include>
+										<include>com/gratchev/mizoine/files/FileNames*</include>
+										<include>com/gratchev/mizoine/git/GitCommands*</include>
+										<include>com/gratchev/mizoine/git/GitException*</include>
+										<include>com/gratchev/mizoine/git/GitTimeoutException*</include>
+										<include>com/gratchev/mizoine/tags/Tag.class</include>
+										<include>com/gratchev/mizoine/tags/Tags.class</include>
+										<include>com/gratchev/mizoine/tags/Tags$*</include>
+										<include>com/gratchev/mizoine/users/HashPasswordCommand*</include>
+										<include>com/gratchev/mizoine/users/PasswordHashing*</include>
+									</includes>
+								</filter>
+								<filter>
+									<artifact>*:*</artifact>
+									<excludes>
+										<exclude>module-info.class</exclude>
+										<exclude>META-INF/versions/*/module-info.class</exclude>
+										<exclude>META-INF/maven/**</exclude>
+									</excludes>
+								</filter>
+							</filters>
+							<transformers>
+								<transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+								<transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+									<mainClass>com.gratchev.mizoine.tools.Tools</mainClass>
+								</transformer>
+							</transformers>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<!-- Tests of the finished jars (*IT), after package. Skipped with -DskipTests like the others. -->
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<configuration>
+					<systemPropertyVariables>
+						<tools.jar>${tools.jar}</tools.jar>
+						<server.jar>${project.build.directory}/${project.build.finalName}.jar</server.jar>
+					</systemPropertyVariables>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
 						</goals>
 					</execution>
 				</executions>

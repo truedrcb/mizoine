@@ -3,7 +3,8 @@ package com.gratchev.mizoine.mail;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.regex.Pattern;
+
+import com.gratchev.mizoine.files.FileNames;
 
 /**
  * f15 step 110 (D149): the name of an imported mail's file, {@code YYYY-MM-DD HHMM subject.eml}. It starts with the
@@ -17,12 +18,6 @@ final class MailFileName {
 
 	private static final DateTimeFormatter MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd HHmm");
 
-	/**
-	 * Separators, {@code %} (D3), control and format characters (such as a right-to-left override), spaces, and the
-	 * characters Windows forbids in names (so a clone of the repository there holds the file).
-	 */
-	private static final Pattern NOT_PLAIN = Pattern.compile("[/\\\\%:?*\"<>|\\p{Cc}\\p{Cf}\\p{Z}]+");
-
 	private MailFileName() {
 	}
 
@@ -34,6 +29,6 @@ final class MailFileName {
 
 	/** A text as a name: each run of the characters a name keeps not is one space; stripped. */
 	static String plain(final String text) {
-		return NOT_PLAIN.matcher(text).replaceAll(" ").strip();
+		return FileNames.words(text);
 	}
 }

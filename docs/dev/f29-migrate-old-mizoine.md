@@ -24,24 +24,58 @@ by date, nothing lost (the rest in the folder's `meta.yaml`, f28, or in the text
 **Scope now:** the old layout as above. **Not now:** the old settings file (`mizoine-config.json`: repositories are
 described anew in YAML), old users, the old search index (dropped; Mizoine 1.0 builds its own).
 
-### 1. The plan of a migration (dry run)  ☐
+### 1. The plan of a migration (dry run)  ☑
 - Reads an old repository and computes every move, rename and new file, without touching anything (D1, D2).
 - The rules: D3–D6. The report lists each change, the names it had to number, links it cannot rewrite, and anything
   it does not know (kept as it is, named in the report).
 - Tests: the sample repository `sample/test_repo1/` (copied from `master` into the test resources) → the expected
   plan; a repository already migrated → an empty plan.
+- *Done 2026-12-24:* package `com.gratchev.mizoine.tools.migrate`, no Spring: `MigrationPlanner` makes a
+  `MigrationPlan` of `Step`s (texts, then moves, then deletions), notes and conflicts; `LinkRewriter` and `OldPlaces`
+  the links (D8), `NewText` the texts, `OldMeta` the old `meta.json`. The name rule moved from the mail import to
+  `files.FileNames`, used by both. The sample is in `src/test/resources/migrate/test_repo1/`. What the plan had left
+  open:
+  - **A comment's time** comes from its folder's name first, `creationDate` second: early versions wrote
+    `creationDate` in UTC on a 12-hour clock (the sample has 14:11 as `01:11`).
+  - **An issue without a title** takes its first heading; without one, its folder is only `PROJ-123`.
+  - **Nothing lost:** other keys of an issue's `meta.json` go into `meta.yaml`; a comment's (a mail's sender …), and
+    a title its text does not show, are a list at its end; an attachment's own title is a note beside it.
+  - **Several statuses:** a folder has one `status:`, so they become plain tags, named in the report. Characters a
+    tag cannot have become `-`.
+  - **Old projects** are recognized by `description.md`, `meta.json`, `issues`, `tags` or `status` in them: a folder
+    `projects/` of today is left alone. Unknown files in old projects move along and are named.
+  - **A picture link to something that is no picture** (the old pages showed its preview) becomes a plain link.
 
-### 2. Carry it out  ☐
+### 2. Carry it out  ☑
 - Moves files (D7), writes `README.md`, `.tags` and `meta.yaml` entries, rewrites links inside the Markdown files (D8),
   removes what D6 drops. Never overwrites; stops at the first error and says how far it got; a second run continues.
 - Tests (`@TempDir`, a Git repository): after the run the tree is as planned; `git log --follow` of an attachment goes
   back to its old name; a second run changes nothing.
+- *Done 2026-12-24:* `Migration` and `WorkingTree` (`git mv` for what Git tracks, a plain move for the rest; the day
+  of a file's first commit from one `git log`). A plan with conflicts changes nothing. `MigrationTest` cuts the sample's
+  migration off after every single change and lets a second run finish: always the same tree. That found two errors
+  in the plan: a rewritten `../` was read as an old link again, and a status already in `.tags` counted as a second
+  one. A repository Git refuses to read is an error, no plain folder.
 
-### 3. The command  ☐
+### 3. The command  ☑
 - `java -jar mizoine-tools.jar migrate-0.1 <folder> [--apply]` (D1): without `--apply` the dry run's report.
 - The tools jar is built and released beside the server jar (D9); `hash-password` in it (D10).
 - README: how to migrate (back up, dry run, apply, review, commit).
 - Tests: the command's arguments and exit codes.
+- *Done 2026-12-24:* `MigrateCommand` (exit codes 0, 1 for a conflict or an error, 2 for wrong arguments) and
+  `tools.Tools`. The shade plugin makes `target/mizoine-tools-1.0.0.jar` (3.3 MB) with a list of the shared classes and
+  libraries. It is not minimized class by class (D9), as that starts from all of the server's classes and would keep
+  nearly everything. `ToolsJarIT` (failsafe plugin, in `mvn verify`) starts both finished jars. *Found on the way:*
+  README's `target/mizoine-*.jar` and `docs/mizoine.sh` would have taken the tools jar for the server; both fixed
+  (`StartScriptTest`).
+  Untested: a file whose date cannot be read (a disk error); `hash-password` and the arguments' way through
+  `tools.Tools` only by `ToolsJarIT`, which JaCoCo and the mutator do not see.
+- *Review with the tools (2026-12-24, steps 1–3):* crapper: all at most 8.0 (`AttachmentPlan.others`,
+  `LinkRewriter.byId`); dryer: no duplicates; mutator on every new class with its tests: all killed but two equivalent
+  mutants (`NewFiles.add`: no path begins with `/`) and one in `Tools` that only `ToolsJarIT` kills. The survivors of
+  the first run led to tests for a name one character too long, a preview without a named file, links already
+  rewritten, and the first file of a commit. `MailFolder` and `MailFileName`, which only call `FileNames` now, by
+  their own tests, without the mutator.
 
 ### 4. Review and live check  ☐
 - Tools, Done notes, CHANGELOG; the user: one of their real old repositories, on a copy first.

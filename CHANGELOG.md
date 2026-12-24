@@ -2,6 +2,27 @@
 
 What changed in each release of Mizoine, newest first. Details of each feature are in the [README](README.md).
 
+## Unreleased
+
+### New
+
+- **From the old Mizoine (0.1) to this one:** `migrate-0.1` turns a repository of the old issue tracker into plain
+  folders and files: a folder per project and issue with its `README.md`, tags and statuses in `.tags`, title, author
+  and date in `meta.yaml`, comments and attachments beside it, named by date. Links to the old places lead to the new
+  ones, and Git's history follows the files. Without `--apply` it only reports what it would do; it never overwrites
+  and never commits. How to: [From the old Mizoine](README.md#from-the-old-mizoine-01).
+- **A second jar for tools,** `mizoine-tools-1.0.0.jar` (3 MB): `migrate-0.1`, and `hash-password`, which stays in the
+  server's jar as well. Running Mizoine needs only the server's jar.
+
+### Changed
+
+- **The start script `mizoine.sh`** takes only `mizoine-<version>.jar`, never the tools jar beside it.
+
+### Upgrading from 1.0.0.echo
+
+- **If you start Mizoine with `mizoine.sh`:** replace your copy with the new [docs/mizoine.sh](docs/mizoine.sh), or
+  keep the tools jar in another folder. The old script would start the tools jar instead of the server.
+
 ## 1.0.0.echo (2026-12-24)
 
 Photos, PDFs and mails tell what they are: when and where a photo was taken, who wrote a PDF or a mail. Mizoine keeps

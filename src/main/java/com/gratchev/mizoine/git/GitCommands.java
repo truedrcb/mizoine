@@ -144,7 +144,7 @@ public class GitCommands {
 	 * @throws GitTimeoutException if Git takes longer than the time limit
 	 * @throws GitException if Git cannot be started, or gives more output than the limit
 	 */
-	Result run(final Path root, final List<String> arguments) {
+	public Result run(final Path root, final List<String> arguments) {
 		final Output output = output(root, arguments);
 		return new Result(output.exitCode(), new String(output.bytes(), StandardCharsets.UTF_8), output.errors());
 	}

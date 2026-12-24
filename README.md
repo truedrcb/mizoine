@@ -18,20 +18,24 @@ Needs Java 25. Download the jar from [GitHub releases](https://github.com/truedr
 (no Maven needed then), or build it with Maven 3.9+:
 
 ```sh
-mvn verify                                    # build and test → target/mizoine-1.0.0.jar
+mvn verify                                    # build and test → target/mizoine-1.0.0.jar (and mizoine-tools-1.0.0.jar)
 ```
 
-With a downloaded jar, use its path instead of `target/mizoine-*.jar` below, and take `users.example.yaml`
+With a downloaded jar, use its path instead of `target/mizoine-1.0.0.jar` below, and take `users.example.yaml`
 and `repositories.example/` from the repository.
 
 ```sh
 cp users.example.yaml users.yaml
-java -jar target/mizoine-*.jar hash-password  # asks for a password, prints its hash
+java -jar target/mizoine-1.0.0.jar hash-password  # asks for a password, prints its hash
 # put your username and the hash into users.yaml
 cp -r repositories.example repositories       # example repository "notes"
 # in repositories/notes.yaml: replace "alice" with your username
-java -jar target/mizoine-*.jar --mizoine.users-file=users.yaml --mizoine.repositories-dir=repositories
+java -jar target/mizoine-1.0.0.jar --mizoine.users-file=users.yaml --mizoine.repositories-dir=repositories
 ```
+
+**The tools jar,** `mizoine-tools-1.0.0.jar` (3 MB, no server in it), is not needed to run Mizoine. It has two
+commands: `hash-password`, the same as in the server's jar, and `migrate-0.1`, which
+[moves a repository of the old Mizoine](#from-the-old-mizoine-01) to this one.
 
 **Set `LANG=C.UTF-8`.** Java reads file names in the charset of the locale. Without a UTF-8 locale (often the
 case for services, cron jobs or containers), names like `Rücksendeportal.pdf` show as `R��cksendeportal.pdf`
@@ -135,7 +139,7 @@ users:
 ```
 
 - `password` is a BCrypt hash with the `{bcrypt}` prefix, never the password itself: plain text is rejected.
-  `hash-password` asks for the password twice without showing it and prints only the hash; it does not
+  `hash-password` (of `mizoine.jar` or `mizoine-tools.jar`) asks for the password twice without showing it and prints only the hash; it does not
   start the server.
 - Usernames are case-sensitive (`alice` and `Alice` are different users) and must be unique.
 - Unknown fields are ignored with a warning in the log.
@@ -698,6 +702,46 @@ curl -u alice -H 'Accept: application/json' 'http://127.0.0.1:12013/notes/.searc
   `mizoine.search.index-dir`, which is never reindexed from the second one), `reindexing`, `indexed` or `failed`. While an older index can
   still be read, it answers meanwhile (`searchable: true`).
 
+## From the old Mizoine (0.1)
+
+`migrate-0.1` turns a repository of the [old Mizoine](https://github.com/truedrcb/mizoine/tree/master), the issue
+tracker, into plain folders and files that Mizoine 1.0 shows well. It needs the tools jar and, for a repository in
+Git, the `git` program.
+
+1. **Back up:** commit everything, or work on a copy of the folder. Stop the old Mizoine.
+2. **Look first:** without `--apply` nothing is changed; the report lists every change.
+
+   ```sh
+   export LANG=C.UTF-8                                         # for names like "Rücksendung.pdf"
+   java -jar mizoine-tools-1.0.0.jar migrate-0.1 /path/to/repository > report.txt
+   ```
+3. **Read "To look at"** at the end of the report: links that lead nowhere, names that had to be numbered, files it
+   does not know. If something is in the way (a file already there), nothing is changed until you solve it.
+4. **Migrate:** the same command with `--apply`.
+5. **Review and commit.** The command never commits. Then
+   [describe the repository](#repositories) in `repositories/`; the old `mizoine-config.json` is not read.
+
+| Before | After |
+|---|---|
+| `projects/HOME/description.md` | `HOME/README.md` |
+| `projects/HOME/issues/12/description.md` | `HOME/HOME-12 Buy a projector/README.md`, with the title as its heading if it had none |
+| `…/12/tags/stuff`, `…/12/status/done` | the lines `stuff` and `status:done` in the issue's [`.tags`](#tags) |
+| `…/12/meta.json` | `title`, `author`, `created` and what else it held in [`meta.yaml`](#facts-metayaml) |
+| `…/12/comments/2019-04-29-085918Qimb__/description.md` | `2019-04-29 0859 comment.md`; its first line is `*alice, 2019-04-29 08:59*` |
+| `…/12/attachments/hVkiP_/file invoice.pdf` | `2019-04-29 invoice.pdf`; its description, or a title of its own, is `2019-04-29 invoice.pdf.md` |
+| links to the old places and pages, `![Logo][RsAuG1]` | relative links to the new files |
+| `meta.json` of the repository | `mizoine-0.1-meta.json`, kept for you, not read |
+| previews, `.mizoine/` | deleted |
+
+- **The date of an attachment** is the one the old Mizoine noted, else the day of its first commit, else the file's
+  own date. **A comment's time** is the one in its folder's name, else the noted one.
+- **Dropped:** who uploaded an attachment, and its content type; the report names them.
+- **History:** in a Git repository the files are moved with `git mv`, so `git log --follow` leads back to their old
+  names.
+- **Cut off** (a full disk, Ctrl+C)? Run it again: it goes on with the rest. It never overwrites a file, and a
+  migrated repository has nothing left to do.
+- **Exit codes:** 0 done or nothing to do, 1 something in the way or an error, 2 wrong arguments.
+
 ## Connect an AI agent (MCP)
 
 Agents (Claude, also on the phone, Claude Code, others) store and retrieve knowledge through the MCP endpoint
@@ -760,6 +804,9 @@ Test-driven, step by step: plan and status in [DEV.md](DEV.md) (each feature in 
 - Building needs **Node.js** and **Git** on the PATH as well: `mvn verify` also runs the JavaScript tests of the
   pages under `/ui/` (`node --test src/test/js/`, no npm packages), and the Git tests run the real `git` on
   temporary repositories.
+- `mvn verify` makes two jars from the same sources: the server's, and the tools' (`com.gratchev.mizoine.tools`, by
+  the shade plugin). A class the tools newly share with the server has to be named in the plugin's filter in
+  `pom.xml`; `ToolsJarIT` starts both jars.
 - Quality tools (optional, see [AGENTS.md](AGENTS.md)): crapper, dryer and mutator from github.com/unclebob.
 - How the pages are built:
   - Server pages are Thymeleaf templates in `src/main/resources/templates/`, all in one frame

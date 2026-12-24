@@ -1,14 +1,15 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-23): 1721 Java and 232 JavaScript tests green. Done: f00–f03, f05–f18, f20–f25, except
+**Status** (updated: 2026-12-24): 1840 Java and 232 JavaScript tests green. Done: f00–f03, f05–f18, f20–f25, f28, f29, except
 the live checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03; f17, unpacking mails, f18,
 pasting HTML as Markdown, and f20, the mail page, on 2026-12-04; f21, a page shown large from its preview, waits for
 its live check; f22, recent commits and diffs on the Git page, live-checked 2026-12-04; f24, the login page in
 Mizoine's look, switches and checkboxes, and f23, the header menu, system pages in the breadcrumbs and links on the
 search page, and f25, the mail list step by step, built 2026-12-21, wait for their live checks; f28, facts in a
-folder's `meta.yaml` and unpacking pictures and PDFs, built 2026-12-23 (steps 1–6), waits for its live check). Released: 1.0.0.echo (2026-12-24; f28 in it before its live check). Planned: f19 (paste
-files into the editor; decided); f26, f27 (2026-12-23; decisions proposed), f29 (decided 2026-12-24: a separate tools jar): the converter against the old Mizoine's
-cases, Mermaid diagrams, migrating an old Mizoine repository. Fixed 2026-12-21: agents' versions without quotes were refused
+folder's `meta.yaml` and unpacking pictures and PDFs, built 2026-12-23 (steps 1–6), and f29, migrating a repository of the old Mizoine with a tools jar of its own,
+built 2026-12-24 (steps 1–3), wait for their live checks). Released: 1.0.0.echo (2026-12-24; f28 in it before its live check). Planned: f19 (paste
+files into the editor; decided); f26, f27 (2026-12-23; decisions proposed) and f30 (decided 2026-12-24): the converter against the old Mizoine's
+cases, Mermaid diagrams, paths through empty folders in the folder list. Fixed 2026-12-21: agents' versions without quotes were refused
 (f02 step 42). Changed 2026-12-21: libraries updated (f00), the logo and the favicon redrawn (f12 step 89). Postponed: f04, stable URLs.
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
@@ -54,7 +55,8 @@ How the plan is kept (one file per feature, naming steps and decisions, Done not
 | [f26](docs/dev/f26-converter-old-cases.md) | The HTML-to-Markdown converter checked against the old Mizoine's cases | f26 1–3 | f26 D1–D4 | planned |
 | [f27](docs/dev/f27-mermaid.md) | Mermaid diagrams in Markdown pages | f27 1–3 | f27 D1–D5 | planned |
 | [f28](docs/dev/f28-file-facts.md) | Facts in a folder's `meta.yaml`, found by search | f28 1–7 | f28 D1–D10 | done, live check open |
-| [f29](docs/dev/f29-migrate-old-mizoine.md) | Migrating a repository of the old Mizoine (0.1) | f29 1–4 | f29 D1–D10 | planned |
+| [f29](docs/dev/f29-migrate-old-mizoine.md) | Migrating a repository of the old Mizoine (0.1) | f29 1–4 | f29 D1–D10 | done, live check open |
+| [f30](docs/dev/f30-folder-paths.md) | Folder list: paths through folders with nothing in them | f30 1–4 | f30 D1–D7 | planned |
 
 Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-decisions.md).
 
@@ -71,7 +73,8 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
     links, the phone; the menu checked on the computer 2026-12-21), f24 step 3 (the login page on the phone, checked on the computer 2026-12-21; the
     checkboxes on the Git page, the mail page and "From inbox"), f25 step 4 (the mail list step by step, behind nginx;
     the times in the log), f28 step 7 (unpacking photos from the phone, a scanned PDF, a mail; search and the map on
-    the phone; Update previews on folders unpacked before).
+    the phone; Update previews on folders unpacked before),
+    f29 step 4 (a real old repository, on a copy first).
 - **Postponed:** f04 steps 49–54 (stable URLs; proposals D39–D46 kept as a draft); f02 D101 (the Git count in the
   frame).
 - **Open decisions:** D26 (which small UI library), in [docs/technology-decisions.md](docs/technology-decisions.md);
@@ -127,4 +130,6 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
 | Paste HTML | The editor's switch **Paste: Text \| HTML** (Markdown files): with HTML, a paste is converted to Markdown by the server (`POST /.markdown`, the converter of unpacked mails) and inserted at the cursor (f18). |
 | Unpack | The action on a mail, picture or PDF: the file becomes a folder beside it, named as the file without its ending, with its `meta.yaml`, the file moved in and the tag `unpacked:email`, `unpacked:picture` or `unpacked:pdf`; a mail also gets `README.md` (the text as Markdown), `headers.yaml` and its attachments as files; all or nothing (f17, f28). |
 | Facts | A folder's `meta.yaml`: flat keys about the folder as a whole (`taken`, `camera`, `from`, `position`, …). Mizoine only adds missing keys (f28 D4); search finds the folder by their values; its page shows them, a position with a map link (f28). |
+| Tools jar | `mizoine-tools-<version>.jar`, made beside the server's jar from the same sources, without Spring Boot: `hash-password` and `migrate-0.1` (f29 D9, D10). |
+| Migration | `migrate-0.1`: a repository of the old Mizoine (0.1) turned into plain folders and files; a dry run with a report unless `--apply` is given (f29). |
 | Thumbnail job | Making the missing thumbnails of a file or folder in the background, one job at a time for the server; "Update previews" starts one (D133). |

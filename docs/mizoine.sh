@@ -12,7 +12,7 @@
 #
 # Stop:   kill $(cat mizoine.pid)
 # Further settings are passed on: ./mizoine.sh --server.port=12014
-# Environment: JAVA (default: java on the PATH), JAR (default: the newest mizoine-*.jar here).
+# Environment: JAVA (default: java on the PATH), JAR (default: the newest mizoine-<version>.jar here).
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -37,11 +37,11 @@ unset LC_ALL LC_CTYPE
 JAVA=${JAVA:-java}
 if [[ -z ${JAR:-} ]]; then
 	shopt -s nullglob
-	jars=(mizoine-*.jar)
+	jars=(mizoine-[0-9]*.jar)   # not mizoine-tools-*.jar, which is no server
 	JAR=$(printf '%s\n' "${jars[@]}" | sort -V | tail -n 1)
 fi
 if [[ -z $JAR || ! -f $JAR ]]; then
-	echo "No mizoine-*.jar in $(pwd); set JAR=/path/to/mizoine.jar" >&2
+	echo "No mizoine-<version>.jar in $(pwd); set JAR=/path/to/mizoine.jar" >&2
 	exit 1
 fi
 

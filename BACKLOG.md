@@ -158,7 +158,11 @@ Rules:
     trusted by Mizoine's Java (Mizoine accepts only checked TLS). The image: Java, a released jar, `git`, GreenMail and
     the content; `docker run --rm -p 127.0.0.1:12013:12013 …`, published on localhost only, as the demo password is
     public; the same data at every start; built for amd64 and arm64. A first step towards the Docker way above.
-  - Open: where screenshots are made from it and how they stay current.
+  - *Screenshots on the project site* (idea, 2026-12-04, from the user, important to them): the quickest way to explain
+    what Mizoine is, on the start page or the About page. The demo repository would be their source, so they show no
+    private content and can be made again after a change of the look. Open: which screens (for example a folder page
+    with previews, the search, an unpacked mail, the phone).
+  - Open: how the screenshots are made from it (by hand, or by a script at each release) and so stay current.
 - **Offline access to documents** *(idea, 2026-12-04, from the user)*: important documents readable without internet.
   - A: in the browser, folders marked "available offline" are kept and refreshed when possible, with limited functions
     offline.
