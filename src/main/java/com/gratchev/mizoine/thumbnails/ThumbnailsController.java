@@ -114,7 +114,7 @@ class ThumbnailsController {
 	@PostMapping(value = "/{repository}/.thumbnails/{*path}", consumes = MediaType.APPLICATION_JSON_VALUE)
 	@Operation(operationId = "makeThumbnails", summary = "Make thumbnails in the background",
 			description = "Starts a job that makes the thumbnails of a file, or of what a folder's page shows (its "
-					+ "pictures and PDFs, and the pictures of its subfolders of only pictures; nothing deeper). Only "
+					+ "pictures and PDFs, and the pictures of its subfolders of only pictures; nothing deeper than the page shows). Only "
 					+ "those missing or out of date are made. For a folder it also writes the facts of the folder and its "
 					+ "subfolders that were unpacked (from a mail, picture or PDF) without them, where the user may "
 					+ "write, to their meta.yaml, from the file inside named as the folder; such a folder counts as one "

@@ -380,7 +380,7 @@ function itemActions(item, actions, folderUrl, folder) {
 	};
 	menu.append(button('fa-pen', 'Rename', closing(() => ask({
 		heading: `Rename ${shown}`,
-		value: name,
+		value: name.split('/').at(-1),
 		check: typed => renameCheck(folderUrl, name, typed, folder),
 		ok: 'Rename',
 		okIcon: 'fa-pen',

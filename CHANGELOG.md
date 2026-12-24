@@ -14,8 +14,15 @@ What changed in each release of Mizoine, newest first. Details of each feature a
 - **A second jar for tools,** `mizoine-tools-1.0.0.jar` (3 MB): `migrate-0.1`, and `hash-password`, which stays in the
   server's jar as well. Running Mizoine needs only the server's jar.
 
+- **Fewer clicks through empty levels:** where a folder has no files in it, only subfolders, its parent's page shows the
+  paths to those instead: `projects/garden` and `projects/house`, each with its title, tags, facts and previews. If
+  you have access to a folder deep in a repository, you see the way to it as one card.
+- **A hint for agents and scripts:** in a folder's JSON and in MCP `list_folder`, `"bare": true` marks a subfolder
+  without files, so a client knows to look one level deeper.
+
 ### Changed
 
+- **The inbox** has its own icon in the list of folders.
 - **The start script `mizoine.sh`** takes only `mizoine-<version>.jar`, never the tools jar beside it.
 
 ### Upgrading from 1.0.0.echo

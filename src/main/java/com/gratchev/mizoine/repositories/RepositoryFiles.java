@@ -95,10 +95,7 @@ public class RepositoryFiles {
 	}
 
 	public FolderListing listFolder(final String user, final String repository, final List<String> segments) {
-		final GrantedRepository granted = usable(user, repository, segments);
-		if (!mayEnter(granted.config(), granted.access(), segments)) {
-			throw new NotVisibleException(repository, segments);
-		}
+		final GrantedRepository granted = enterable(user, repository, segments);
 		return listing(granted.config(), granted.access(), segments);
 	}
 
@@ -228,10 +225,7 @@ public class RepositoryFiles {
 	 * @throws NotVisibleException for a folder the user may not enter
 	 */
 	public FolderTags folderTags(final String user, final String repository, final List<String> segments) {
-		final GrantedRepository granted = usable(user, repository, segments);
-		if (!mayEnter(granted.config(), granted.access(), segments)) {
-			throw new NotVisibleException(repository, segments);
-		}
+		final GrantedRepository granted = enterable(user, repository, segments);
 		return readableFolder(granted.config(), granted.access(), segments)
 				.map(folder -> new FolderTags(TagsFile.read(folder),
 						FileVersion.of(folder.resolve(TagsFile.NAME)).map(FileVersion::etag)))
@@ -440,8 +434,7 @@ public class RepositoryFiles {
 	static FolderListing listing(final RepositoryConfig config, final RepositoryAccess access, final List<String> segments) {
 		final Path root = config.root();
 		final String path = segments.isEmpty() ? "/" : "/" + String.join("/", segments) + "/";
-		final List<String> folders = access.visibleChildren(segments, RepositoryPaths.childFolders(root, segments)).stream()
-				.filter(name -> mayEnter(config, access, child(segments, name))).toList();
+		final List<String> folders = visibleFolders(config, access, segments);
 		final Map<String, List<String>> folderTags = new LinkedHashMap<>();
 		folders.forEach(name -> tags(config, access, child(segments, name))
 				.filter(tags -> !tags.isEmpty()).ifPresent(tags -> folderTags.put(name, tags.texts())));
@@ -449,13 +442,27 @@ public class RepositoryFiles {
 				.filter(name -> readable(config, access, child(segments, name)).isPresent()).toList();
 		final Map<String, FolderListing.Entry> details = new LinkedHashMap<>();
 		folders.forEach(name -> RepositoryPaths.resolveFolder(root, child(segments, name))
-				.ifPresent(folder -> details.put(name, new FolderListing.Entry(null, modified(folder), "folder"))));
+				.ifPresent(folder -> details.put(name, new FolderListing.Entry(null, modified(folder), "folder",
+						isBare(config, access, child(segments, name)) ? true : null))));
 		files.forEach(name -> RepositoryPaths.resolveFile(root, child(segments, name)).flatMap(FileVersion::of)
 				.ifPresent(version -> details.put(name, new FolderListing.Entry(version.size(),
-						version.modified().toInstant(), kind(name)))));
+						version.modified().toInstant(), kind(name), null))));
 		return new FolderListing(config.name(), path, folders, files,
 				tags(config, access, segments).map(Tags::texts).orElse(List.of()), folderTags,
 				files.stream().filter(TextFormats.STANDARD::isEditable).toList(), access.canWriteIn(segments), details);
+	}
+
+	/** The names of the subfolders the user may see in a folder already checked, sorted. */
+	static List<String> visibleFolders(final RepositoryConfig config, final RepositoryAccess access,
+			final List<String> segments) {
+		return access.visibleChildren(segments, RepositoryPaths.childFolders(config.root(), segments)).stream()
+				.filter(name -> mayEnter(config, access, child(segments, name))).toList();
+	}
+
+	/** f30 (D3): without a file the user may see; {@code .tags} and {@code meta.yaml} are files too. */
+	static boolean isBare(final RepositoryConfig config, final RepositoryAccess access, final List<String> segments) {
+		return !RepositoryPaths.hasChildFile(config.root(), segments,
+				name -> readable(config, access, child(segments, name)).isPresent());
 	}
 
 	/** Step 36e: text opens in the editor (D73); pictures and PDFs by the type the download would have. */
@@ -479,7 +486,7 @@ public class RepositoryFiles {
 		}
 	}
 
-	private static Optional<Tags> tags(final RepositoryConfig config, final RepositoryAccess access,
+	static Optional<Tags> tags(final RepositoryConfig config, final RepositoryAccess access,
 			final List<String> folder) {
 		return readableFolder(config, access, folder).map(TagsFile::read);
 	}
@@ -524,6 +531,20 @@ public class RepositoryFiles {
 	/** The place of a file or folder in this folder. */
 	public static List<String> child(final List<String> segments, final String name) {
 		return Stream.concat(segments.stream(), Stream.of(name)).toList();
+	}
+
+	/** The place of what a folder's page shows by its path (f30): a name, or several with {@code /} between. */
+	public static List<String> below(final List<String> folder, final String path) {
+		return Stream.concat(folder.stream(), segments(path).stream()).toList();
+	}
+
+	/** @throws NotVisibleException for a folder the user may not enter */
+	GrantedRepository enterable(final String user, final String repository, final List<String> segments) {
+		final GrantedRepository granted = usable(user, repository, segments);
+		if (!mayEnter(granted.config(), granted.access(), segments)) {
+			throw new NotVisibleException(repository, segments);
+		}
+		return granted;
 	}
 
 	private GrantedRepository usable(final String user, final String repository, final List<String> segments) {

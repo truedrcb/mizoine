@@ -12,6 +12,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import com.gratchev.mizoine.MizoineProperties;
 import com.gratchev.mizoine.repositories.RepositoryChange;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
+import com.gratchev.mizoine.repositories.ShownFolders;
 import com.gratchev.mizoine.unpack.UnpackedFacts;
 
 /** Steps 99–106: thumbnails, a layer of its own on top of the files (BACKLOG §3). */
@@ -63,8 +64,9 @@ class ThumbnailsConfig implements WebMvcConfigurer {
 	}
 
 	@Bean
-	Thumbnails thumbnails(final RepositoryFiles files, final ThumbnailCache cache, final MizoineProperties properties) {
-		return new Thumbnails(files, cache, ThumbnailMaker.STANDARD, properties.maxFileSize().toBytes());
+	Thumbnails thumbnails(final RepositoryFiles files, final ShownFolders shownFolders, final ThumbnailCache cache,
+			final MizoineProperties properties) {
+		return new Thumbnails(files, shownFolders, cache, ThumbnailMaker.STANDARD, properties.maxFileSize().toBytes());
 	}
 
 	@Bean(destroyMethod = "close")

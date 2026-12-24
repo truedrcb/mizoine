@@ -101,6 +101,15 @@ class McpToolsTest {
 		assertThat(setTags("inbox/", List.of())).isEqualTo("Tags of tree/inbox/: none");
 	}
 
+	/** f30 step 2 (D6). */
+	@Test
+	void theListingHintsAtFoldersWithNothingInThem() {
+		assertThat(call("list_folder", "/")).containsPattern("\"knowledge\":\\{[^}]*\"bare\":true")
+				.doesNotContainPattern("\"inbox\":\\{[^}]*\"bare\"");
+		assertThat(tools.stream().map(spec -> spec.tool()).filter(tool -> tool.name().equals("list_folder")).findFirst()
+				.orElseThrow().description()).contains("bare");
+	}
+
 	@Test
 	void setTagsExplainsWhyNot() {
 		assertThat(setTags("inbox/", List.of("two words"))).isEqualTo(

@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -103,21 +104,30 @@ public final class RepositoryPaths {
 		return children(root, segments, Files::isRegularFile);
 	}
 
+	/** @return whether one of the visible regular files has such a name; looks no further than the first */
+	static boolean hasChildFile(final Path root, final List<String> segments, final Predicate<String> name) {
+		return children(root, segments, Files::isRegularFile, names -> names.anyMatch(name)).orElse(false);
+	}
+
 	private static List<String> children(final Path root, final List<String> segments, final Predicate<Path> kind) {
+		return children(root, segments, kind, names -> names.sorted().toList()).orElse(List.of());
+	}
+
+	/** @param use what to make of the names, in no order; empty if the folder is not reachable */
+	private static <T> Optional<T> children(final Path root, final List<String> segments, final Predicate<Path> kind,
+			final Function<Stream<String>, T> use) {
 		final Optional<Path> folder = resolveFolder(root, segments);
 		if (folder.isEmpty()) {
-			return List.of();
+			return Optional.empty();
 		}
 		try (Stream<Path> entries = Files.list(folder.get())) {
 			final Path realRoot = root.toRealPath();
-			return entries
+			return Optional.of(use.apply(entries
 					.filter(entry -> FolderNames.isPlain(entry.getFileName().toString()))
 					.filter(entry -> safe(realRoot, entry, kind).isPresent())
-					.map(entry -> entry.getFileName().toString())
-					.sorted()
-					.toList();
+					.map(entry -> entry.getFileName().toString())));
 		} catch (final IOException e) {
-			return List.of();
+			return Optional.empty();
 		}
 	}
 

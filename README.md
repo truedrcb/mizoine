@@ -187,8 +187,14 @@ list their subfolders and files. Folder URLs end with `/`. These pages are HTML 
 ```sh
 curl -u alice -H 'Accept: application/json' http://127.0.0.1:12013/notes/projects/
 # {"repository":"notes","path":"/projects/","folders":["shared"],"files":["README.md"],"tags":[],"folderTags":{},
-#  "editable":["README.md"],"writable":true}
+#  "editable":["README.md"],"writable":true,
+#  "details":{"shared":{"modified":"2026-12-24T09:12:44Z","kind":"folder"},
+#             "README.md":{"size":71,"modified":"2026-12-24T09:12:44Z","kind":"text"}}}
 ```
+
+`details` gives each entry's size, last change and kind. A subfolder with `"bare": true` has no files that you may see
+(its `.tags` and `meta.yaml` count as files), at most subfolders: list it next to find something. MCP `list_folder`
+answers the same.
 
 Without access to a repository or folder the answer is 404, the same as for one that does not exist.
 
@@ -297,6 +303,11 @@ agents with an OAuth token always get the file itself.
   when there is more;
 - a **preview of each subfolder**: its name, the first heading of its `README.md` as title, its tags and the first
   lines; so a folder of comments reads like a thread. Links and pictures in it lead into the subfolder;
+- where a subfolder has **no files in it, only subfolders**, the paths to those stand in its place:
+  `projects/garden` and `projects/house` instead of `projects`. Deeper down a path goes on while there is only one way,
+  and always down to the folders you have access to. **Rename**, **Move** and **Delete** act on the last folder of the
+  path; the folder left out is reached by the links in the top bar. Folders with tags or a `meta.yaml`, empty folders,
+  symbolic links and the [inbox](#inbox) always keep their own card;
 - the **other files** (pictures, PDFs, …), one line each.
 
 Previews read only the start of a file (16 KB), so a folder of many large notes stays fast. Everything stays in the
@@ -457,7 +468,8 @@ A folder page shows its pictures and PDFs as previews: a card with the file's na
 as thumbnails, all of one height (each page its own width, never stretched; a small picture keeps its size). A PDF
 shows its pages in a line that wraps, so the whole document is seen at a glance; each page opens the PDF at that
 page. A subfolder of only pictures (the scanned pages of a letter; a `.tags` file may be there too, a `README.md`
-may not) is shown the same way, as one document with its pictures as pages, in the order of their names.
+may not) is shown the same way, as one document with its pictures as pages, in the order of their names; so is one that
+the page shows by its path (`projects/scans`).
 
 **A page shown large:** a click on a thumbnail shows that page over the folder page, as large as the window allows
 (at once the thumbnail, enlarged; sharp when the large image has arrived). **Previous** / **Next**, the arrow keys
@@ -499,7 +511,8 @@ A folder named `inbox` directly below a repository's root (the name is set by `m
 things land unsorted: photos from the phone, notes an agent stores. It is an ordinary folder with the same access as
 any other. Where a user may write in it:
 
-- The top bar shows **Inbox** with the number of its subfolders and files, as a link to it.
+- The top bar shows **Inbox** with the number of its subfolders and files, as a link to it. In the repository's list
+  of folders it has the same icon.
 - Every other folder page the user may write in has **From inbox**: tick items of the inbox (or **Select all**),
   optionally name a new folder here for them (the photos of one receipt), or with one item ticked give it a new
   name; each is moved here, never over an existing name (such an item stays in the inbox, said so).

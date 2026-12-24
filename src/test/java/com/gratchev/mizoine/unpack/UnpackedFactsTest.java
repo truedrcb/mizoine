@@ -15,10 +15,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.gratchev.mizoine.facts.ExifJpeg;
 import com.gratchev.mizoine.repositories.FolderFacts;
+import com.gratchev.mizoine.repositories.Inbox;
 import com.gratchev.mizoine.repositories.RepositoryFileParser;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 import com.gratchev.mizoine.repositories.RepositoryRegistry;
 import com.gratchev.mizoine.repositories.RepositoryWriter;
+import com.gratchev.mizoine.repositories.ShownFolders;
 
 /**
  * f28 step 4 (D4): folders unpacked before {@code meta.yaml} existed get it from the file inside them, named as the
@@ -43,7 +45,8 @@ class UnpackedFactsTest {
 		Files.writeString(base.resolve("repos/notes.yaml"), "path: notes\naccess:\n  alice: [\"/\"]\n  bob: [\"/other\"]\n");
 		final RepositoryFiles files = new RepositoryFiles(new RepositoryRegistry(base.resolve("repos"),
 				new RepositoryFileParser(), user -> true, null), new RepositoryWriter(), change -> { });
-		this.facts = new UnpackedFacts(files, new FolderFacts(files), LIMIT, ZoneId.of("Europe/Berlin"));
+		this.facts = new UnpackedFacts(files, new ShownFolders(files, new Inbox(files, "inbox")), new FolderFacts(files), LIMIT,
+				 ZoneId.of("Europe/Berlin"));
 	}
 
 	/** A folder as an unpack before f28 left it: the tag and the file, no {@code meta.yaml}. */

@@ -7,6 +7,7 @@ import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -59,7 +60,8 @@ class RepositoryController {
 	private static final String DESCRIPTION = "A folder (URL ending with '/') lists the subfolders and files the user "
 			+ "may see, sorted by name: an HTML page (default), or JSON when asked for. The HTML page shows the folder's "
 			+ "README.md (in any case) rendered as its description, the first lines of each other Markdown file and of "
-			+ "each subfolder's README.md, then the other files as links. "
+			+ "each subfolder's README.md, then the other files as links; in place of a "
+			+ "subfolder with nothing in it but subfolders it shows the paths to those. "
 			+ "Hidden folders and files (starting with '.' or containing '%') are not listed; above a granted folder "
 			+ "only the way down is shown, no files. A folder URL without '/' redirects. "
 			+ "A file (URL without '/') gives its content, whatever the Accept header asks for: type from the name, "
@@ -69,7 +71,7 @@ class RepositoryController {
 			+ "explicitly for text/html (a browser), and neither '?raw' nor an OAuth token (Bearer) is given; "
 			+ "relative links and pictures work, headings have GitHub-style ids for '#topic'. "
 			+ "A folder's JSON also has its own tags (tags) and its subfolders' (folderTags); none above a granted "
-			+ "folder. '?tags' on a folder gives only its own tags, always as JSON {\"tags\": [...]}, with an ETag "
+			+ "folder. In its details, 'bare': true marks a subfolder with no files the user may see: list it next. '?tags' on a folder gives only its own tags, always as JSON {\"tags\": [...]}, with an ETag "
 			+ "for changing them; on a file it is 400.";
 	private static final String OK = "The folder page (HTML) or its subfolders and files (JSON); or the file's content";
 	private static final String REDIRECT = "Folder URL without trailing slash: redirect to the same URL with '/' "
@@ -100,10 +102,12 @@ class RepositoryController {
 
 	private final RepositoryRegistry registry;
 	private final Inbox inbox;
+	private final ShownFolders shownFolders;
 
-	RepositoryController(final RepositoryRegistry registry, final Inbox inbox) {
+	RepositoryController(final RepositoryRegistry registry, final Inbox inbox, final ShownFolders shownFolders) {
 		this.registry = registry;
 		this.inbox = inbox;
+		this.shownFolders = shownFolders;
 	}
 
 	@GetMapping("/{repository}")
@@ -165,7 +169,7 @@ class RepositoryController {
 				model.addAttribute("heading", folder.segments().isEmpty() ? listing.repository() : folder.segments().getLast());
 				// steps 83–86: the default layout
 				model.addAttribute("page", FolderPage.of(folder.config(), folder.access(), folder.segments(), listing,
-						folderLinks(listing.folders()), fileLinks(listing, folder.segments())));
+						folderLinks(principal.getName(), folder), fileLinks(listing, folder.segments())));
 				model.addAttribute("folderUrl", RepositoryUrls.url(listing.repository(), folder.segments(), true));
 				fromInbox(listing, folder.segments(), principal.getName()).ifPresent(url -> model.addAttribute("inbox", url));
 				yield "folder";
@@ -206,12 +210,12 @@ class RepositoryController {
 	}
 
 	/**
-	 * A link in the HTML page: the name as text, the URL-encoded name as relative link.
+	 * A link in the HTML page: the name (f30: for a folder also a path) as text, URL-encoded as relative link.
 	 *
 	 * @param edit the editor for this file (step 71), or null: only for editable files where the user may write
 	 * @param size its size as people read it, shown after the name (step 36e), or null
 	 * @param modified its last change, shown after the size (step 36e; a {@code <time>}, step 96), or null
-	 * @param kind folder, text, picture, pdf or other (step 36e), or null
+	 * @param kind folder, inbox (f30), text, picture, pdf or other (step 36e), or null
 	 */
 	record Link(String name, String href, String edit, String size, Instant modified, String kind) {
 
@@ -219,6 +223,7 @@ class RepositoryController {
 		public String icon() {
 			return switch (kind == null ? "other" : kind) {
 				case "folder" -> "fa-folder";
+				case "inbox" -> "fa-inbox";
 				case "text" -> MarkdownPage.isMarkdown(name) ? "fa-file-lines" : "fa-file-code";
 				case "picture" -> "fa-file-image";
 				case "pdf" -> "fa-file-pdf";
@@ -276,8 +281,13 @@ class RepositoryController {
 		}
 	}
 
-	private static List<Link> folderLinks(final List<String> names) {
-		return names.stream().map(name -> new Link(name, href(name) + "/", null, null, null, "folder")).toList();
+	/** f30: each by its path below this folder; the inbox marked as such (D7). */
+	private List<Link> folderLinks(final String user, final Target.Folder folder) {
+		return shownFolders.in(user, folder.config().name(), folder.segments()).stream()
+				.map(path -> new Link(String.join("/", path),
+						path.stream().map(name -> href(name) + "/").collect(Collectors.joining()), null, null, null,
+						inbox.isInbox(RepositoryFiles.below(folder.segments(), String.join("/", path))) ? "inbox" : "folder"))
+				.toList();
 	}
 
 	/** Step 71 (D74): the files, each with its editor where it is editable and the user may write. */

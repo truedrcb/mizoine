@@ -1,5 +1,6 @@
 package com.gratchev.mizoine.thumbnails;
 
+import static com.gratchev.mizoine.repositories.RepositoryFiles.below;
 import static com.gratchev.mizoine.repositories.RepositoryFiles.child;
 
 import java.io.IOException;
@@ -26,6 +27,7 @@ import com.gratchev.mizoine.repositories.RepositoryChange;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 import com.gratchev.mizoine.repositories.RepositoryFiles.NotVisibleException;
 import com.gratchev.mizoine.repositories.RepositoryFiles.RealFile;
+import com.gratchev.mizoine.repositories.ShownFolders;
 import com.gratchev.mizoine.tags.TagsFile;
 import com.gratchev.mizoine.thumbnails.ThumbnailCache.Page;
 import com.gratchev.mizoine.thumbnails.ThumbnailCache.Pages;
@@ -89,7 +91,7 @@ public class Thumbnails {
 	public record FolderThumbnails(
 			@Schema(description = "Its pictures and PDFs, by name") Map<String, FileThumbnails> files,
 			@Schema(description = "Its subfolders of only pictures, each shown as one document: their pictures by "
-					+ "name, in order") Map<String, Map<String, FileThumbnails>> folders) {
+					+ "name, in order; one below subfolders with nothing else in them by its path, as projects/scans") Map<String, Map<String, FileThumbnails>> folders) {
 
 		/** Whether a job would make anything here. */
 		public boolean wanted() {
@@ -119,13 +121,15 @@ public class Thumbnails {
 	}
 
 	private final RepositoryFiles files;
+	private final ShownFolders shownFolders;
 	private final ThumbnailCache cache;
 	private final ThumbnailMaker maker;
 	private final long maxFileSize;
 
-	public Thumbnails(final RepositoryFiles files, final ThumbnailCache cache, final ThumbnailMaker maker,
-			final long maxFileSize) {
+	public Thumbnails(final RepositoryFiles files, final ShownFolders shownFolders, final ThumbnailCache cache,
+			final ThumbnailMaker maker, final long maxFileSize) {
 		this.files = files;
+		this.shownFolders = shownFolders;
 		this.cache = cache;
 		this.maker = maker;
 		this.maxFileSize = maxFileSize;
@@ -156,7 +160,7 @@ public class Thumbnails {
 		return new PageImage(page.page(), image, page.width(), page.height(), image + "?size=large");
 	}
 
-	/** All previews of a folder's page: its pictures and PDFs, and its subfolders of only pictures (D140). */
+	/** All previews of a folder's page: its pictures and PDFs, and its subfolders of only pictures (D140), by their paths (f30). */
 	public FolderThumbnails folder(final String user, final String repository, final List<String> folder) {
 		final FolderListing listing = files.listFolder(user, repository, folder);
 		final Map<String, FileThumbnails> own = new LinkedHashMap<>();
@@ -164,8 +168,9 @@ public class Thumbnails {
 			visibleFile(user, repository, child(folder, name)).ifPresent(thumbnails -> own.put(name, thumbnails));
 		}
 		final Map<String, Map<String, FileThumbnails>> folders = new LinkedHashMap<>();
-		for (final String name : listing.folders()) {
-			pictureFolder(user, repository, child(folder, name)).ifPresent(pictures -> folders.put(name, pictures));
+		for (final List<String> shown : shownFolders.in(user, repository, folder)) {
+			final String path = String.join("/", shown);
+			pictureFolder(user, repository, below(folder, path)).ifPresent(pictures -> folders.put(path, pictures));
 		}
 		return new FolderThumbnails(own, folders);
 	}
@@ -213,7 +218,7 @@ public class Thumbnails {
 
 	/**
 	 * What a job for this file or folder makes: the file; or what the folder's page shows (its pictures and PDFs, and
-	 * the pictures of its picture folders), nothing deeper.
+	 * the pictures of its picture folders), nothing deeper than what is shown there (f30).
 	 *
 	 * @throws NotVisibleException as for reading them
 	 */
@@ -226,7 +231,7 @@ public class Thumbnails {
 		final List<Item> items = new ArrayList<>();
 		previews.files().keySet().forEach(name -> items.add(new Item(child(segments, name), name)));
 		previews.folders().forEach((name, pictures) -> pictures.keySet()
-				.forEach(picture -> items.add(new Item(child(child(segments, name), picture), name + "/" + picture))));
+				.forEach(picture -> items.add(new Item(child(below(segments, name), picture), name + "/" + picture))));
 		return items;
 	}
 

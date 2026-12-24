@@ -230,4 +230,15 @@ class RepositoryPathsTest {
 		assertThat(RepositoryPaths.realEntry(root, segments("a", "to-b", "x.md"))).containsExactly("a", "b", "x.md");
 		assertThat(RepositoryPaths.realEntry(root, segments())).isEmpty();
 	}
+
+	/** f30: whether a folder has a file; one that is not there has none. */
+	@Test
+	void hasAChildFileOnlyWhereThereIsOne() throws IOException {
+		Files.createDirectories(root.resolve("f30/sub"));
+		assertThat(RepositoryPaths.hasChildFile(root, List.of("f30"), _ -> true)).isFalse();
+		Files.writeString(root.resolve("f30/a.txt"), "a");
+		assertThat(RepositoryPaths.hasChildFile(root, List.of("f30"), "a.txt"::equals)).isTrue();
+		assertThat(RepositoryPaths.hasChildFile(root, List.of("f30"), "b.txt"::equals)).isFalse();
+		assertThat(RepositoryPaths.hasChildFile(root, List.of("gone"), _ -> true)).isFalse();
+	}
 }

@@ -9,6 +9,7 @@ import com.gratchev.mizoine.MizoineProperties;
 import com.gratchev.mizoine.repositories.FolderFacts;
 import com.gratchev.mizoine.repositories.FolderUnpack;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
+import com.gratchev.mizoine.repositories.ShownFolders;
 
 /** f28 steps 3 and 4: unpacking pictures and PDFs, beside mails (f17); the facts of folders unpacked before. */
 @Configuration(proxyBeanMethods = false)
@@ -22,7 +23,8 @@ class UnpackConfig {
 
 	/** f28 step 4: a mail's date in the server's time zone, as on unpacking (f17). */
 	@Bean
-	UnpackedFacts unpackedFacts(final RepositoryFiles files, final MizoineProperties properties) {
-		return new UnpackedFacts(files, new FolderFacts(files), properties.maxFileSize().toBytes(), ZoneId.systemDefault());
+	UnpackedFacts unpackedFacts(final RepositoryFiles files, final ShownFolders shownFolders, final MizoineProperties properties) {
+		return new UnpackedFacts(files, shownFolders, new FolderFacts(files), properties.maxFileSize().toBytes(),
+				ZoneId.systemDefault());
 	}
 }

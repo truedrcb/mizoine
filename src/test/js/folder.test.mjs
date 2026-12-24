@@ -285,6 +285,33 @@ test('Move shows the place it resolves to while typing (36d: relative, or from t
 	assert.deepEqual(moveCheck('/notes/projects/', 'plan.md', '../../x', false), { error: 'Not inside this repository.' });
 });
 
+// f30 step 3 (D5): a card that stands for a path
+
+test('a path is renamed in its last folder only', () => {
+	assert.deepEqual(renameCheck('/notes/', 'projects/house', 'my home', true),
+		{ destination: '/notes/projects/my%20home/', hint: '' });
+	assert.deepEqual(renameCheck('/notes/', 'projects/house', 'house', true), { unchanged: true });
+	assert.deepEqual(renameCheck('/notes/', 'projects/house', '../house', true), { error: 'A name cannot contain / or \\.' });
+});
+
+test('a path moves from the folder the page shows', () => {
+	assert.deepEqual(moveCheck('/notes/', 'projects/house', 'projects/house', true), { unchanged: true });
+	assert.deepEqual(moveCheck('/notes/', 'projects/house', 'house', true),
+		{ destination: '/notes/house/', hint: 'Moves to notes/house/' });
+	assert.deepEqual(moveCheck('/notes/a/', 'projects/house', 'projects/home', true),
+		{ destination: '/notes/a/projects/home/', hint: 'Stays here, renamed to home' });
+	assert.deepEqual(moveCheck('/notes/', 'projects/house', 'archive/house', true),
+		{ destination: '/notes/archive/house/', hint: 'Moves to notes/archive/house/' });
+});
+
+test('the actions of a path go to its last folder', async () => {
+	const fetch = fakeFetch({ status: 201 }, { status: 204 });
+	await actions(fetch).rename('my work/house', '/notes/projects/my%20work/home/', true);
+	await actions(fetch).remove('my work/house', true);
+	assert.deepEqual(fetch.calls.map(call => call.url),
+		['/notes/projects/my%20work/house/', '/notes/projects/my%20work/house/']);
+});
+
 test('the dialog says what the check found; OK only for a change that can be made', () => {
 	assert.deepEqual(dialogState({ error: 'A name cannot contain %.' }), { text: 'A name cannot contain %.', refused: true, ready: false });
 	assert.deepEqual(dialogState({ unchanged: true }), { text: '', refused: false, ready: false });
@@ -298,7 +325,8 @@ test('after a change the page opens at the item, when it is still in this folder
 	assert.equal(itemHere('/notes/projects/', '/notes/projects/neu%20%C3%BC.md'), 'neu ü.md');
 	assert.equal(itemHere('/notes/projects/', '/notes/projects/sub/'), 'sub');
 	assert.equal(itemHere('/notes/projects/', '/notes/archive/plan.md'), '');
-	assert.equal(itemHere('/notes/projects/', '/notes/projects/a/b.md'), '');
+	// f30: a card may stand for a path; a page without that card finds nothing
+	assert.equal(itemHere('/notes/projects/', '/notes/projects/a/my%20b/'), 'a/my b');
 	assert.equal(itemHere('/notes/projects/', '/notes/projects/'), '');
 });
 

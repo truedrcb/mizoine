@@ -67,7 +67,11 @@ export function moveTarget(folderUrl, current, typed, folder) {
  */
 export function renameCheck(folderUrl, current, typed, folder) {
 	const checked = folder ? checkFolderName(typed) : checkName(typed);
-	return 'error' in checked ? checked : asChecked(moveTarget(folderUrl, current, checked.name, folder), () => '');
+	// f30 (D5): of a path only the last folder is renamed
+	const above = current.split('/');
+	const name = above.pop();
+	const parentUrl = folderUrl + above.map(step => `${encodeURIComponent(step)}/`).join('');
+	return 'error' in checked ? checked : asChecked(moveTarget(parentUrl, name, checked.name, folder), () => '');
 }
 
 /**
@@ -91,10 +95,10 @@ export function dialogState(said) {
 	return { text: said.error ?? said.hint ?? '', refused: 'error' in said, ready: !('error' in said || 'unchanged' in said) };
 }
 
-/** Step 93: the name of the item at {@code url} when it is directly in this folder (the page opens there), else ''. */
+/** Step 93: the item at {@code url} by its path below this folder (the page opens there, if it shows it), else ''. */
 export function itemHere(folderUrl, url) {
 	const rest = url.startsWith(folderUrl) ? url.slice(folderUrl.length).replace(/\/$/, '') : '';
-	return rest.includes('/') ? '' : decodeURIComponent(rest);
+	return decodeURIComponent(rest);
 }
 
 /** Walks the typed steps from {@code start}: '..' goes up (never above the repository), every name is checked. */
@@ -119,10 +123,11 @@ function resolve(start, steps, folder) {
 	return { names };
 }
 
-/** Nothing to do for the same name in the same folder; else the destination, and whether it leaves the folder. */
+/** Nothing to do for the same name in the same folder ({@code current} may be a path, f30); else the destination, and whether it leaves the folder. */
 function target(repository, here, names, current, folder) {
-	const moves = names.length !== here.length + 1 || here.some((name, i) => names[i] !== name);
-	if (!moves && names.at(-1) === current.normalize('NFC').replace(/\/$/, '')) {
+	const now = [...here, ...current.normalize('NFC').replace(/\/$/, '').split('/')];
+	const moves = names.length !== now.length || now.slice(0, -1).some((name, i) => names[i] !== name);
+	if (!moves && names.at(-1) === now.at(-1)) {
 		return { skip: true };
 	}
 	const suffix = folder ? '/' : '';
@@ -451,8 +456,9 @@ export class FolderActions {
 		this.#csrf = csrf;
 	}
 
+	/** @param name also a path (f30) */
 	fileUrl(name) {
-		return this.#folderUrl + encodeURIComponent(name);
+		return this.#folderUrl + name.split('/').map(encodeURIComponent).join('/');
 	}
 
 	/** f16 (D5): the same actions in a folder below this one, named step by step. */

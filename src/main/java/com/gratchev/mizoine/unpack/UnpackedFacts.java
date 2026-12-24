@@ -15,36 +15,40 @@ import com.gratchev.mizoine.mail.MailUnpack;
 import com.gratchev.mizoine.repositories.FolderFacts;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 import com.gratchev.mizoine.repositories.RepositoryFiles.NotVisibleException;
+import com.gratchev.mizoine.repositories.ShownFolders;
 
 /**
  * f28 step 4 (D4): folders unpacked before {@code meta.yaml} existed (tagged {@code unpacked:…}, without it) get it
  * from the file inside, named as the folder: a mail, picture or PDF. Run by the previews job ("Update previews") on
- * what a folder's page shows: the folder and its subfolders, nothing deeper.
+ * what a folder's page shows: the folder and its subfolders, or the paths in place of those (f30), nothing deeper.
  */
 public class UnpackedFacts {
 
 	private static final String UNPACKED = "unpacked:";
 
 	private final RepositoryFiles files;
+	private final ShownFolders shownFolders;
 	private final FolderFacts facts;
 	private final long maxFileSize;
 	private final ZoneId zone;
 
 	/** @param zone of a mail's date, as on unpacking */
-	public UnpackedFacts(final RepositoryFiles files, final FolderFacts facts, final long maxFileSize, final ZoneId zone) {
+	public UnpackedFacts(final RepositoryFiles files, final ShownFolders shownFolders, final FolderFacts facts,
+			final long maxFileSize, final ZoneId zone) {
 		this.files = files;
+		this.shownFolders = shownFolders;
 		this.facts = facts;
 		this.maxFileSize = maxFileSize;
 		this.zone = zone;
 	}
 
-	/** The folder and its subfolders that are unpacked, have no {@code meta.yaml}, and the user may write in. */
+	/** The folder and its shown subfolders that are unpacked, have no {@code meta.yaml}, and the user may write in. */
 	public List<List<String>> missing(final String user, final String repository, final List<String> folder) {
 		final List<List<String>> missing = new ArrayList<>();
 		final List<List<String>> candidates = new ArrayList<>();
 		candidates.add(folder);
-		files.listFolder(user, repository, folder).folders()
-				.forEach(name -> candidates.add(RepositoryFiles.child(folder, name)));
+		shownFolders.in(user, repository, folder)
+				.forEach(path -> candidates.add(RepositoryFiles.below(folder, String.join("/", path))));
 		for (final List<String> candidate : candidates) {
 			if (lacksFacts(user, repository, candidate)) {
 				missing.add(candidate);

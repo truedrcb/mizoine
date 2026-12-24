@@ -29,7 +29,7 @@ decide to look one level deeper with their next request (D6).
 **Scope now:** the folder page in the browser, and the hint in the JSON listing and MCP `list_folder`. **Not now:**
 the start page, the folder choice when moving, search.
 
-### 1. Which folders are skipped, and what stands in their place  ☐
+### 1. Which folders are skipped, and what stands in their place  ☑
 - A plain rule, without the page: from a subfolder to the paths shown for it (D1–D4), by what this user may see.
 - The repository's inbox (`mizoine.inbox-folder`) is never skipped (D7).
 - The paths stand in the list by name (BACKLOG §4, "Order: by name"): `projects/…` where `projects` stood.
@@ -37,15 +37,19 @@ the start page, the folder choice when moving, search.
   hidden files only; several levels; the way to one and to two grants; an inbox
   with only folders in it. A folder that has files the user may not see is skipped like an empty one, and nothing on
   the page says that it holds more.
+- *Done 2026-12-24:* `ShownFolders`, one rule for the page, its previews and its missing facts. Not in the plan: **a
+  symbolic link is never passed**, it keeps its own line: a link up would make a path without an end. Whether a folder
+  has a visible file ends at the first one found (`RepositoryPaths.hasChildFile`), so large folders cost little.
 
-### 2. The hint for API clients and agents  ☐
+### 2. The hint for API clients and agents  ☑
 - `FolderListing.Entry` gets `bare: true` for a subfolder with nothing of its own that this user may see (D3), by the
   rule of step 1; left out for the others (D6). The same in the JSON listing and in MCP `list_folder`.
 - Its description in the API and in the tool says what it means and what to do: list that folder next.
 - Tests: the JSON and the tool's answer for a folder with files, one with only subfolders, an empty one, and one above
   a grant; the folder names stay as they are; `docs/openapi.yaml`.
+- *Done 2026-12-24:* as planned. The inbox has the hint like any other folder when only folders are in it (D7).
 
-### 3. The paths on the folder page  ☐
+### 3. The paths on the folder page  ☑
 - The card shows the path, links to its last folder, and has that folder's title, first lines, tags and facts.
 - Previews: a picture folder below a skipped one is a document as well. So `Thumbnails.folder` goes by the paths of
   step 1 instead of the direct subfolders, and with it **Update previews** (also for missing facts, `UnpackedFacts`) and
@@ -55,12 +59,23 @@ the start page, the folder choice when moving, search.
 - Rename, Move and Delete on such a card (D5); after a change the page is back at the changed card, by its path.
 - Tests: the page's HTML for a user with the whole repository and for one with a deep grant (no actions there); tags,
   facts and previews on a path's card; the inbox's icon; the previews' JSON; the actions' addresses (JavaScript).
+- *Done 2026-12-24:* a card's tags come from its folder (`FolderPage.Part.tags`), no longer from the listing's
+  `folderTags`, which knows direct subfolders only. Rename's field holds the last name alone. After a move the address
+  names the new path also when the page has no card for it; it then opens at the top. Looked at in Chrome with made-up
+  data (1100 and 500 px wide); a rename through a path tried on the running server.
+  Untested: Rename's first value in the dialog (`page.js` has no tests; its decisions are in `folder.js`).
 
 ### 4. Review and live check  ☐
 - Tools, Done notes, CHANGELOG; the glossary (a bare folder). README: the folder page and the listing's JSON in
   "Repositories" (its example lacks `details` altogether today), "Markdown in the browser" (the preview of each
   subfolder), "Previews". The user: their repositories on the computer and the phone, and as a user with a grant to a
   subfolder only.
+- *Review with the tools (2026-12-24, steps 1–3):* crapper: all at most 9.0 (`RepositoryController.Link.icon`); dryer:
+  no duplicates; mutator on `ShownFolders`, `RepositoryPaths`, `UnpackedFacts` and `FolderPage`: one survivor in new
+  code led to `RepositoryPathsTest.hasAChildFileOnlyWhereThereIsOne`, two are in older lines (a folder gone meanwhile;
+  "more" of the description, which the page does not use); the changed JavaScript: all 15 killed. The wiring in
+  `RepositoryFiles`, `RepositoryController` and `Thumbnails` by its tests, without the mutator (each run starts Spring).
+  Open: the live check.
 
 ## Decisions
 

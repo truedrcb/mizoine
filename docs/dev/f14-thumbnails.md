@@ -80,7 +80,7 @@ cleanup of thumbnails of files that are gone (nice to have, step 106).
   (D2). The job runs with the access of the user who started it, checked again for each file.
 - **One job at a time** for the whole server, the others queued (D133); jobs in memory (a restart ends them; the
   thumbnails made stay). A folder job covers what its page shows: its own pictures and PDFs, and its picture
-  subfolders, nothing deeper.
+  subfolders, nothing deeper (since f30: nothing deeper than what the page shows, which may be a path).
 - Tests: `@WebMvcTest`/`@SpringBootTest` for access (other user, no grant, `.git`, a path outside: 404), the
   states, a job from start to done.
 - *Done 2026-12-02:* `Thumbnails` (the service: access, kinds, picture folders, making one file), `ThumbnailJobs`

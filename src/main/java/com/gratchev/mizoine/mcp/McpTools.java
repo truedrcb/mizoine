@@ -85,7 +85,9 @@ final class McpTools {
 	private List<SyncToolSpecification> fileTools() {
 		return List.of(
 				tool("list_repositories", "List the repositories you have access to.", schema(), this::listRepositories),
-				tool("list_folder", "List the subfolders and files of a folder you may see. Path '/' is the repository root.",
+				tool("list_folder", "List the subfolders and files of a folder you may see. Path '/' is the repository root. "
+						+ "In details, \"bare\": true marks a subfolder with no files in it that you may see, at most "
+						+ "subfolders: list that folder next to find something.",
 						schema(REPOSITORY, PATH), this::listFolder),
 				tool("read_file", "Read a file exactly as stored: a text file (UTF-8, up to 2 MB) as text; a PNG, JPEG, GIF "
 						+ "or WebP picture as an image; any other file (PDF, office document, …) as an embedded resource with its bytes in base64; "

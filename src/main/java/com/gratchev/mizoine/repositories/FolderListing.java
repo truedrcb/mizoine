@@ -40,11 +40,15 @@ public record FolderListing(
 	 * Step 36e: what the listing says about one entry.
 	 *
 	 * @param size bytes; none for a folder
+	 * @param bare f30 (D6): {@code true} for a subfolder without a file the user may see; else null, left out
 	 * @param kind {@code folder}, {@code text} (opens in the editor), {@code picture}, {@code pdf} or {@code other}
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	public record Entry(@Schema(description = "Bytes; none for a folder") Long size,
 			@Schema(description = "Last change") Instant modified,
-			@Schema(description = "folder, text (opens in the editor), picture, pdf or other") String kind) {
+			@Schema(description = "folder, text (opens in the editor), picture, pdf or other") String kind,
+			@Schema(description = "true for a subfolder with no files in it that the user may see (its tags and its "
+					+ "meta.yaml are files too): at most subfolders, so list it next to find something; else left out")
+			Boolean bare) {
 	}
 }

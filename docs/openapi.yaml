@@ -36,20 +36,23 @@ paths:
         \ the user may see, sorted by name: an HTML page (default), or JSON when asked\
         \ for. The HTML page shows the folder's README.md (in any case) rendered as\
         \ its description, the first lines of each other Markdown file and of each\
-        \ subfolder's README.md, then the other files as links. Hidden folders and\
-        \ files (starting with '.' or containing '%') are not listed; above a granted\
-        \ folder only the way down is shown, no files. A folder URL without '/' redirects.\
-        \ A file (URL without '/') gives its content, whatever the Accept header asks\
-        \ for: type from the name, ETag and Last-Modified (304 for If-None-Match),\
-        \ Range (206), HEAD. For safety it is sent with 'Content-Security-Policy:\
+        \ subfolder's README.md, then the other files as links; in place of a subfolder\
+        \ with nothing in it but subfolders it shows the paths to those. Hidden folders\
+        \ and files (starting with '.' or containing '%') are not listed; above a\
+        \ granted folder only the way down is shown, no files. A folder URL without\
+        \ '/' redirects. A file (URL without '/') gives its content, whatever the\
+        \ Accept header asks for: type from the name, ETag and Last-Modified (304\
+        \ for If-None-Match), Range (206), HEAD. For safety it is sent with 'Content-Security-Policy:\
         \ sandbox', and as download (attachment) unless its type cannot run in a browser.\
         \ Exception: a Markdown file (valid UTF-8, up to 2 MB) is a rendered HTML\
         \ page when the request asks explicitly for text/html (a browser), and neither\
         \ '?raw' nor an OAuth token (Bearer) is given; relative links and pictures\
         \ work, headings have GitHub-style ids for '#topic'. A folder's JSON also\
         \ has its own tags (tags) and its subfolders' (folderTags); none above a granted\
-        \ folder. '?tags' on a folder gives only its own tags, always as JSON {\"\
-        tags\": [...]}, with an ETag for changing them; on a file it is 400."
+        \ folder. In its details, 'bare': true marks a subfolder with no files the\
+        \ user may see: list it next. '?tags' on a folder gives only its own tags,\
+        \ always as JSON {\"tags\": [...]}, with an ETag for changing them; on a file\
+        \ it is 400."
       operationId: folder
       parameters:
       - name: repository
@@ -420,14 +423,14 @@ paths:
       summary: Make thumbnails in the background
       description: "Starts a job that makes the thumbnails of a file, or of what a\
         \ folder's page shows (its pictures and PDFs, and the pictures of its subfolders\
-        \ of only pictures; nothing deeper). Only those missing or out of date are\
-        \ made. For a folder it also writes the facts of the folder and its subfolders\
-        \ that were unpacked (from a mail, picture or PDF) without them, where the\
-        \ user may write, to their meta.yaml, from the file inside named as the folder;\
-        \ such a folder counts as one file of the job, named as its meta.yaml. One\
-        \ job runs at a time, the others wait in order. Its state is at the address\
-        \ in Location, for the user who started it. Send Content-Type: application/json;\
-        \ the body may be empty."
+        \ of only pictures; nothing deeper than the page shows). Only those missing\
+        \ or out of date are made. For a folder it also writes the facts of the folder\
+        \ and its subfolders that were unpacked (from a mail, picture or PDF) without\
+        \ them, where the user may write, to their meta.yaml, from the file inside\
+        \ named as the folder; such a folder counts as one file of the job, named\
+        \ as its meta.yaml. One job runs at a time, the others wait in order. Its\
+        \ state is at the address in Location, for the user who started it. Send Content-Type:\
+        \ application/json; the body may be empty."
       operationId: makeThumbnails
       parameters:
       - name: repository
@@ -1896,6 +1899,11 @@ components:
         kind:
           type: string
           description: "folder, text (opens in the editor), picture, pdf or other"
+        bare:
+          type: boolean
+          description: "true for a subfolder with no files in it that the user may\
+            \ see (its tags and its meta.yaml are files too): at most subfolders,\
+            \ so list it next to find something; else left out"
     FolderListing:
       type: object
       description: The subfolders and files of a folder that the user may see
@@ -2032,7 +2040,8 @@ components:
             additionalProperties:
               $ref: "#/components/schemas/FileThumbnails"
           description: "Its subfolders of only pictures, each shown as one document:\
-            \ their pictures by name, in order"
+            \ their pictures by name, in order; one below subfolders with nothing\
+            \ else in them by its path, as projects/scans"
     IndexInfo:
       type: object
       description: The search index of a searched repository

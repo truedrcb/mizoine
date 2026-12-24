@@ -43,6 +43,11 @@ public class RepositoriesConfig {
 		return new Inbox(files, properties.inboxFolder());
 	}
 
+	@Bean
+	ShownFolders shownFolders(final RepositoryFiles files, final Inbox inbox) {
+		return new ShownFolders(files, inbox);
+	}
+
 	/** One instance: it allows one writer at a time (version check and move). */
 	@Bean
 	RepositoryWriter repositoryWriter() {
