@@ -295,11 +295,15 @@ class MigrationPlannerTest {
 	void metaWithoutItsFileIsNamed() throws IOException {
 		file(ISSUE + "attachments/a1/meta/meta.json", "{\"title\": \"Gone\"}");
 		file(ISSUE + "comments/c1/meta.json", "{\"title\": \"Empty\", \"creator\": \"bob\"}");
+		file(ISSUE + "comments/2019-04-29-085918a/meta.json", "{\"creator\": \"bob\", \"sender\": \"carol\"}");
 		file(ISSUE + "attachments/a2/meta/description.md", "a note");
 		file(ISSUE + "attachments/a2/meta/meta.json", "{\"upload\": {\"originalFileName\": \"b.txt\"}}");
 		final MigrationPlan plan = plan(dir);
-		assertThat(plan.notes()).containsExactly("Comment without a text, dropped: " + ISSUE + "comments/c1 (Empty)",
-				"Attachment without a file, dropped: " + ISSUE + "attachments/a1 (Gone)");
+		assertThat(plan.notes()).containsExactly("Comment without a text, dropped with its meta.json: " + ISSUE
+				+ "comments/2019-04-29-085918a (creator bob, created 2019-04-29T08:59:18, sender carol)",
+				"Comment without a text, dropped with its meta.json: " + ISSUE + "comments/c1 (title Empty, creator bob)",
+				"Attachment without a file, dropped with its meta.json: " + ISSUE + "attachments/a1 (title Gone)");
+		assertThat(plan.steps(Step.Delete.class)).contains(new Step.Delete(ISSUE + "comments/c1/meta.json", "the comment has no text"));
 		assertThat(moves(plan)).containsExactly(Map.entry(ISSUE + "attachments/a2/meta/description.md", "P/P-1/2020-02-03 b.txt.md"));
 	}
 
@@ -356,12 +360,25 @@ class MigrationPlannerTest {
 		assertThat(plan.notes()).isEmpty();
 	}
 
+	/** An attachment's own file goes after what is beside it, its meta.json last: a next run needs both to know the rest. */
 	@Test
-	void textsBeforeMovesBeforeDeletions() throws IOException {
-		assertThat(plan(SAMPLE).steps().stream().map(step -> step.getClass().getSimpleName()).distinct())
-				.containsExactly("Write", "Move", "Delete");
-		assertThat(plan(SAMPLE).steps(Step.Move.class).stream().map(Step.Move::from).filter(from -> from.contains("Oo8PG_")))
-				.first().asString().endsWith("description.md");
+	void textsFirstThenOneAttachmentAfterTheOther() throws IOException {
+		assertThat(plan(SAMPLE).steps()).element(0).isInstanceOf(Step.Write.class);
+		final String at = ISSUE + "attachments/a1/";
+		file(at + "file scan.pdf", "PDF");
+		file(at + "a.txt", "beside it");
+		file(at + "meta/description.md", "note");
+		file(at + "meta/meta.json", "{\"fileName\": \"file scan.pdf\"}");
+		file(at + "meta/preview.jpg", "p");
+		file(at + "meta/unknown.txt", "u");
+		file("projects/P/.mizoine/1", "");
+		file(ISSUE + "attachments/a2/b.txt", "b");
+		assertThat(plan(dir).steps().stream().map(step -> switch (step) {
+			case Step.Write write -> write.path();
+			case Step.Move move -> move.from();
+			case Step.Delete delete -> delete.path();
+		})).containsExactly(at + "meta/unknown.txt", "projects/P/.mizoine", at + "meta/description.md", at + "a.txt",
+				at + "meta/preview.jpg", at + "file scan.pdf", at + "meta/meta.json", ISSUE + "attachments/a2/b.txt");
 	}
 
 	private void file(final String path, final String text) throws IOException {

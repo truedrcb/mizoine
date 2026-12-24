@@ -50,9 +50,9 @@ class MigrateCommandTest {
 				    -> P/P-1 One/2019-05-06 a.txt
 
 				Deleted (3):
+				  .mizoine (made by the old Mizoine)
 				  %stags/new (now in .tags)
 				  %smeta.json (now in meta.yaml)
-				  .mizoine (made by the old Mizoine)
 
 				To look at (1):
 				  Link not resolved, left as it is: /gone in P/P-1 One/README.md

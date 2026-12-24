@@ -17,8 +17,9 @@ final class PlanDraft {
 	private final OldFiles old;
 	private final NewFiles now;
 	private final List<Step> writes = new ArrayList<>();
-	private final List<Step> moves = new ArrayList<>();
-	private final List<Step> deletes = new ArrayList<>();
+	/** What says nothing about the rest: done before {@link #changes}, while the old projects can still be recognized. */
+	private final List<Step> aside = new ArrayList<>();
+	private final List<Step> changes = new ArrayList<>();
 	private final List<String> notes = new ArrayList<>();
 	private final List<String> conflicts = new ArrayList<>();
 	private final List<Text> texts = new ArrayList<>();
@@ -38,9 +39,18 @@ final class PlanDraft {
 	}
 
 	void move(final String from, final String to) {
+		move(from, to, changes);
+	}
+
+	/** Moves a file nothing else depends on. */
+	void moveAside(final String from, final String to) {
+		move(from, to, aside);
+	}
+
+	private void move(final String from, final String to, final List<Step> steps) {
 		done.add(from);
 		places.put(from, to);
-		moves.add(new Step.Move(from, to));
+		steps.add(new Step.Move(from, to));
 		conflicts.addAll(now.add(to, from));
 	}
 
@@ -62,8 +72,13 @@ final class PlanDraft {
 	void delete(final String path, final String reason) {
 		if (!unreadable.contains(path)) {
 			done.add(path);
-			deletes.add(new Step.Delete(path, reason));
+			changes.add(new Step.Delete(path, reason));
 		}
+	}
+
+	/** Deletes a folder nothing else depends on. */
+	void deleteAside(final String path, final String reason) {
+		aside.add(new Step.Delete(path, reason));
 	}
 
 	void unreadable(final String path, final String reason) {
@@ -78,6 +93,14 @@ final class PlanDraft {
 
 	void note(final String note) {
 		notes.add(note);
+	}
+
+	/** Names what is lost with a {@code meta.json} about nothing. */
+	void dropped(final String what, final String from, final OldMeta meta) {
+		final String known = meta.known();
+		if (!known.isEmpty()) {
+			note(what + ", dropped with its meta.json: " + from + " (" + known + ")");
+		}
 	}
 
 	void conflict(final String conflict) {
@@ -97,7 +120,7 @@ final class PlanDraft {
 				writes.add(new Step.Write(text.from(), rewritten.text()));
 			}
 		}
-		return new MigrationPlan(Stream.of(writes, moves, deletes).flatMap(List::stream).toList(), List.copyOf(notes),
+		return new MigrationPlan(Stream.of(writes, aside, changes).flatMap(List::stream).toList(), List.copyOf(notes),
 				List.copyOf(conflicts));
 	}
 }

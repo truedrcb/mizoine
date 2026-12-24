@@ -59,7 +59,7 @@ final class MigrationPlanner {
 		old.below(PROJECTS).stream().filter(file -> !draft.isDone(file))
 				.forEach(file -> draft.note("Not of the old Mizoine, left where it is: " + file));
 		old.caches().stream().filter(cache -> !cache.startsWith(PROJECTS) || projects.contains(cache.split("/")[1]))
-				.forEach(cache -> draft.delete(cache, "made by the old Mizoine"));
+				.forEach(cache -> draft.deleteAside(cache, "made by the old Mizoine"));
 		return draft.finish();
 	}
 
@@ -138,8 +138,7 @@ final class MigrationPlanner {
 		final List<String> tags = new ArrayList<>(there.list().stream().map(Tag::text).toList());
 		tags.addAll(tagsIn(from + "/tags"));
 		final List<String> status = tagsIn(from + "/status");
-		final Optional<Tag> statusThere = there.list().stream().filter(tag -> tag.key().equals(Optional.of("status"))).findFirst();
-		if (status.size() == 1 && statusThere.map(Tag.of("status:" + status.getFirst())::equals).orElse(true)) {
+		if (status.size() == 1 && isTheStatus(status.getFirst(), there)) {
 			tags.add("status:" + status.getFirst());
 		} else {
 			status.forEach(value -> draft.note("More than one status, now a plain tag: " + value + " in " + to + "/"));
@@ -153,6 +152,12 @@ final class MigrationPlanner {
 		} catch (final IllegalArgumentException e) {
 			draft.conflict("Cannot write " + to + "/.tags: " + e.getMessage());
 		}
+	}
+
+	/** Not beside another one, nor when it is a plain tag there: one of several, from a migration cut off. */
+	private static boolean isTheStatus(final String value, final Tags there) {
+		return there.list().stream().filter(tag -> tag.key().equals(Optional.of("status"))).findFirst()
+				.map(Tag.of("status:" + value)::equals).orElseGet(() -> !there.list().contains(Tag.of(value)));
 	}
 
 	private List<String> tagsIn(final String folder) {
@@ -172,7 +177,8 @@ final class MigrationPlanner {
 	/** D5. */
 	private void comment(final String from, final String to) throws IOException {
 		final OldMeta meta = CommentTime.of(from.substring(from.lastIndexOf('/') + 1), meta(from + "/" + META));
-		if (old.has(from + "/" + DESCRIPTION)) {
+		final boolean hasText = old.has(from + "/" + DESCRIPTION);
+		if (hasText) {
 			final String day = CommentTime.text(meta).orElseGet(() -> dates.apply(from + "/" + DESCRIPTION).toString());
 			final String name = day + " comment.md";
 			final String free = now.free(to, name);
@@ -182,17 +188,17 @@ final class MigrationPlanner {
 			draft.moveText(from + "/" + DESCRIPTION, to + "/" + free, text -> NewText.comment(text, meta));
 			draft.place(from, to + "/" + free);
 		} else {
-			meta.title().ifPresent(title -> draft.note("Comment without a text, dropped: " + from + " (" + title + ")"));
+			draft.dropped("Comment without a text", from, meta);
 		}
 		if (old.has(from + "/" + META)) {
-			draft.delete(from + "/" + META, "now in the comment");
+			draft.delete(from + "/" + META, hasText ? "now in the comment" : "the comment has no text");
 		}
 	}
 
 	private void unknown(final String from, final String to) {
 		old.below(from).stream().filter(file -> !draft.isDone(file)).toList().forEach(file -> {
 			final String place = to + file.substring(from.length());
-			draft.move(file, place);
+			draft.moveAside(file, place);
 			draft.note("Unknown file, moved along: " + place);
 		});
 	}

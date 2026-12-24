@@ -33,12 +33,13 @@ record AttachmentPlan(OldFiles old, NewFiles now, PlanDraft draft, Function<Stri
 				newNote(place + ".md", meta);
 			}
 			if (main.isPresent()) {
+				// the file last: the next run of a migration cut off knows by it what the others are
+				others(from, to, main.get(), day);
 				draft.move(from + "/" + main.get(), place);
 				draft.place(from, place);
-				others(from, to, main.get(), day);
 			}
 		} else {
-			meta.title().ifPresent(title -> draft.note("Attachment without a file, dropped: " + from + " (" + title + ")"));
+			draft.dropped("Attachment without a file", from, meta);
 		}
 		meta(from + "/meta/meta.json", meta);
 	}
@@ -81,7 +82,7 @@ record AttachmentPlan(OldFiles old, NewFiles now, PlanDraft draft, Function<Stri
 		for (final String folder : List.of(from, from + "/meta")) {
 			for (final String name : old.filesIn(folder)) {
 				final String path = folder + "/" + name;
-				if (draft.isDone(path)) {
+				if (path.equals(file) || draft.isDone(path)) {
 					continue;
 				}
 				if (PREVIEW.matcher(name).matches()) {

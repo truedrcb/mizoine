@@ -145,6 +145,7 @@ class MigrationTest {
 	void goesOnAfterBeingCutOff() throws Exception {
 		// 4 MB, compared a few hundred times
 		Files.writeString(root.resolve("projects/HOME/issues/5/attachments/zz5I7-/MobileCinema-Q20_manual_ml.pdf"), "PDF");
+		whatTheSampleLacks();
 		final Path whole = copyBeside("whole");
 		cutOff(whole, 0);
 		final Map<String, String> expected = tree(whole);
@@ -170,6 +171,38 @@ class MigrationTest {
 		final MigrationPlan plan = migration().plan();
 		cutOff(root, plan.steps(Step.Write.class).size() + plan.steps(Step.Move.class).size() / 2);
 		assertThat(differences(tree(root), tree(whole))).isEmpty();
+	}
+
+	/** What real repositories have beside an attachment, and what else a second run could take for something new. */
+	private void whatTheSampleLacks() throws IOException {
+		final String issue = "projects/X/issues/1/";
+		file(issue + "description.md", "text");
+		file(issue + "status/closed", "");
+		file(issue + "status/done", "");
+		file(issue + "unknown.txt", "u");
+		final String all = issue + "attachments/a1/";
+		file(all + "file scan.pdf", "PDF");
+		file(all + "a.txt", "beside it");
+		file(all + "original.pdf", "PDF");
+		file(all + "preview.jpg", "p");
+		file(all + "meta/original.pdf", "PDF");
+		file(all + "meta/preview-1.png", "p");
+		file(all + "meta/meta.json", "{\"fileName\": \"file scan.pdf\", \"title\": \"The bill\", \"creator\": \"bob\","
+				+ " \"creationDate\": \"29-04-2019 08:59:18\", \"upload\": {\"originalFileName\": \"scan.pdf\"}}");
+		file(issue + "attachments/a2/meta/preview.jpg", "p");
+		file(issue + "attachments/a2/meta/meta.json", "{\"title\": \"Gone\"}");
+		file(issue + "attachments/a3/preview.jpg", "p");
+		file(issue + "attachments/a3/z.pdf", "PDF");
+		file(issue + "comments/2019-04-29-085918a/meta.json", "{\"creator\": \"bob\"}");
+		file("projects/X/.mizoine/preview.jpg", "p");
+		file("projects/Y/description.md", "text");
+		file("projects/Y/unknown.txt", "u");
+	}
+
+	private void file(final String path, final String text) throws IOException {
+		final Path file = root.resolve(path);
+		Files.createDirectories(file.getParent());
+		Files.writeString(file, text);
 	}
 
 	private static List<String> differences(final Map<String, String> one, final Map<String, String> other) {

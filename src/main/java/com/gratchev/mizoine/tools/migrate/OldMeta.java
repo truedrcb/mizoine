@@ -119,6 +119,16 @@ record OldMeta(Optional<String> title, Optional<String> creator, Optional<LocalD
 		return facts.all(new Facts(rest)).build();
 	}
 
+	/** What it says, in one line. */
+	String known() {
+		final Map<String, Object> known = new LinkedHashMap<>();
+		title.ifPresent(text -> known.put("title", text));
+		creator.ifPresent(text -> known.put("creator", text));
+		created.ifPresent(time -> known.put("created", time));
+		known.putAll(rest);
+		return known.entrySet().stream().map(entry -> entry.getKey() + " " + entry.getValue()).collect(Collectors.joining(", "));
+	}
+
 	/** Whether the title only repeats the attachment's name. */
 	boolean isNamedAsItsFile() {
 		return title.isEmpty() || Stream.of(title, title.map("file "::concat))

@@ -31,7 +31,7 @@ described anew in YAML), old users, the old search index (dropped; Mizoine 1.0 b
 - Tests: the sample repository `sample/test_repo1/` (copied from `master` into the test resources) → the expected
   plan; a repository already migrated → an empty plan.
 - *Done 2026-12-24:* package `com.gratchev.mizoine.tools.migrate`, no Spring: `MigrationPlanner` makes a
-  `MigrationPlan` of `Step`s (texts, then moves, then deletions), notes and conflicts; `LinkRewriter` and `OldPlaces`
+  `MigrationPlan` of `Step`s (their order: step 2), notes and conflicts; `LinkRewriter` and `OldPlaces`
   the links (D8), `NewText` the texts, `OldMeta` the old `meta.json`. The name rule moved from the mail import to
   `files.FileNames`, used by both. The sample is in `src/test/resources/migrate/test_repo1/`. What the plan had left
   open:
@@ -56,6 +56,15 @@ described anew in YAML), old users, the old search index (dropped; Mizoine 1.0 b
   migration off after every single change and lets a second run finish: always the same tree. That found two errors
   in the plan: a rewritten `../` was read as an old link again, and a status already in `.tags` counted as a second
   one. A repository Git refuses to read is an error, no plain folder.
+- *Fixed 2026-12-24 (a consistency check):* "always the same tree" held only for the sample, which has no previews,
+  copies or files beside an attachment. Cut off after an attachment had moved, the next run took what was left in its
+  folder for the attachment (a second `… (2).pdf`), or moved previews along. Also: one of several statuses left became
+  `status:`, and a cache or an unknown file could stay behind in `projects/`. Now the order is: texts; caches and
+  unknown files; then one thing after the other, an attachment's own file after what is beside it, its `meta.json`
+  last. `MigrationTest.goesOnAfterBeingCutOff` has all of these now, cut off after every change. And a comment without
+  a text, or an attachment without a file, is named in the report with all its `meta.json` said (author and date were
+  dropped as "now in the comment"). The tools on the five changed classes: crapper at most 9.0
+  (`AttachmentPlan.others`), no duplicates, all 163 mutants killed.
 
 ### 3. The command  ☑
 - `java -jar mizoine-tools.jar migrate-0.1 <folder> [--apply]` (D1): without `--apply` the dry run's report.
@@ -126,7 +135,7 @@ described anew in YAML), old users, the old search index (dropped; Mizoine 1.0 b
 - **D9 — how the tools jar is built:** **Decided 2026-12-24 as proposed:** from the same `pom.xml` and the same sources: a second jar,
   `mizoine-tools-<version>.jar`, made by the shade plugin with its own `main` (`com.gratchev.mizoine.tools.Tools`:
   `hash-password`, `migrate-0.1`), holding only the tools' package, the plain classes they share with the server
-  (`facts`, `tags`, the name rules) and their libraries (Jackson YAML, BCrypt), minimized: a few MB, no Spring Boot.
+  (`facts`, `tags`, the name rules) and their libraries (Jackson YAML, BCrypt), minimized (*built without:* step 3's Done note): a few MB, no Spring Boot.
   `mvn verify` makes and tests both; a release uploads both. A test checks that the tools jar starts and that it holds
   no Spring Boot. Alternative: Maven modules (`core`, `server`, `tools`): a cleaner border, but the whole build and
   its tool runs (JaCoCo, the ub tools, the OpenAPI file) restructured for it.
