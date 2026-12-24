@@ -17,8 +17,6 @@ import java.nio.file.attribute.PosixFileAttributeView;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -32,9 +30,9 @@ import com.gratchev.mizoine.tags.TagsFile;
  * <li>Atomic: the body goes into a hidden temporary file next to the target, which is then moved over it in one
  * step. Readers and Git see the old or the new content, never a part. Nothing is left behind after errors.</li>
  * <li>Size-limited while streaming: the {@code Content-Length} alone cannot be trusted.</li>
- * <li>Preconditions ({@code If-Match}, {@code If-None-Match: *}, D13) are checked together with the move, under
- * one lock: one writer at a time, so two clients cannot both win with the same ETag. (Editors outside Mizoine
- * cannot be locked; the ETag check still sees their changes.)</li>
+ * <li>Preconditions ({@code If-Match}, {@code If-None-Match: *}, D13) are checked together with the move, in
+ * one turn: one writer at a time per repository, so two clients cannot both win with the same ETag. (Editors
+ * outside Mizoine cannot be locked; the ETag check still sees their changes.)</li>
  * <li>Folders are never created implicitly (D14). A symbolic link to a visible file inside the root is written
  * through to that file.</li>
  * </ul>
@@ -168,19 +166,16 @@ public class RepositoryWriter {
 		}
 	}
 
-	private final Lock lock = new ReentrantLock();
+	private final RepositoryTurns turns = new RepositoryTurns();
 
 	/**
-	 * Runs the action while no write of Mizoine takes its final step (the replace, under the same lock): a Git pull
-	 * (step 48) rewrites files, and an upload must not replace one in the middle of it. Uploads still read their
-	 * body meanwhile; only their last step waits.
+	 * Runs the action while no write of Mizoine in this repository takes its final step (the replace, in the same
+	 * turn): a Git pull (step 48) rewrites files, and an upload must not replace one in the middle of it. Uploads still
+	 * read their body meanwhile; only their last step waits. Other repositories are written as always.
 	 */
-	public <T> T exclusively(final Supplier<T> action) {
-		lock.lock();
-		try {
+	public <T> T exclusively(final Path root, final Supplier<T> action) {
+		try (RepositoryTurns.Turn _ = turns.take(root)) {
 			return action.get();
-		} finally {
-			lock.unlock();
 		}
 	}
 
@@ -198,7 +193,7 @@ public class RepositoryWriter {
 			return new Result.IsFolder();
 		}
 		final Optional<Path> target = Files.isSymbolicLink(path) ? RepositoryPaths.resolveFile(root, segments) : Optional.of(path);
-		return target.map(file -> writeFile(file, body, maxBytes, precondition)).orElseGet(Result.NotFound::new);
+		return target.map(file -> writeFile(root, file, body, maxBytes, precondition)).orElseGet(Result.NotFound::new);
 	}
 
 	/**
@@ -210,7 +205,7 @@ public class RepositoryWriter {
 	public Result writeTags(final Path root, final List<String> folder, final String tags, final Precondition precondition) {
 		final Optional<Path> target = RepositoryPaths.resolveFolder(root, folder).map(found -> found.resolve(TagsFile.NAME))
 				.filter(file -> !Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(file));
-		return target.map(file -> writeFile(file, new ByteArrayInputStream(tags.getBytes(StandardCharsets.UTF_8)),
+		return target.map(file -> writeFile(root, file, new ByteArrayInputStream(tags.getBytes(StandardCharsets.UTF_8)),
 				Long.MAX_VALUE, precondition)).orElseGet(Result.NotFound::new);
 	}
 
@@ -221,8 +216,7 @@ public class RepositoryWriter {
 		if (file.isEmpty()) {
 			return new DeleteResult.NotFound();
 		}
-		lock.lock();
-		try {
+		try (RepositoryTurns.Turn _ = turns.take(root)) {
 			final Optional<DeleteResult> refused = refuseFile(file.get(), ifMatch);
 			if (refused.isPresent()) {
 				return refused.get();
@@ -231,8 +225,6 @@ public class RepositoryWriter {
 			return new DeleteResult.Deleted();
 		} catch (final IOException e) {
 			throw new UncheckedIOException(e);
-		} finally {
-			lock.unlock();
 		}
 	}
 
@@ -243,8 +235,7 @@ public class RepositoryWriter {
 			return isMissingParent(root, segments) ? new FolderResult.ParentMissing() : new FolderResult.NotFound();
 		}
 		final Path path = parent.get().resolve(segments.getLast());
-		lock.lock();
-		try {
+		try (RepositoryTurns.Turn _ = turns.take(root)) {
 			if (RepositoryPaths.resolveFolder(root, segments).isPresent()) {
 				return createOnly ? new FolderResult.PreconditionFailed() : new FolderResult.Exists();
 			}
@@ -259,8 +250,6 @@ public class RepositoryWriter {
 			return new FolderResult.Created();
 		} catch (final IOException e) {
 			throw new UncheckedIOException(e);
-		} finally {
-			lock.unlock();
 		}
 	}
 
@@ -277,8 +266,7 @@ public class RepositoryWriter {
 			return new DeleteResult.NotFound();
 		}
 		final Path path = entry.get();
-		lock.lock();
-		try {
+		try (RepositoryTurns.Turn _ = turns.take(root)) {
 			// the version of a link is that of its file
 			final Optional<DeleteResult> refused = folder ? refuseFolder(path) : refuseFile(path, ifMatch);
 			if (refused.isPresent()) {
@@ -294,8 +282,6 @@ public class RepositoryWriter {
 			return new DeleteResult.NotEmpty();
 		} catch (final IOException e) {
 			throw new UncheckedIOException(e);
-		} finally {
-			lock.unlock();
 		}
 	}
 
@@ -332,8 +318,8 @@ public class RepositoryWriter {
 		if (targetParent.isEmpty()) {
 			return isMissingParent(root, to) ? new MoveResult.DestinationParentMissing() : new MoveResult.NotFound();
 		}
-		return moveAtomically(source.get(), targetParent.get().resolve(to.getLast()),
-				folder ? Optional.empty() : ifMatch.filter(expected -> !isVersion(source.get(), expected)));
+		return moveAtomically(root, source.get(), targetParent.get().resolve(to.getLast()),
+				folder ? Optional.empty() : ifMatch);
 	}
 
 	/** @return the entry itself (a link stays a link) of a visible folder or file of that kind, or empty */
@@ -347,14 +333,13 @@ public class RepositoryWriter {
 		return inner.size() > outer.size() && inner.subList(0, outer.size()).equals(outer);
 	}
 
-	/** @param staleVersion present if the client's version of the source file no longer fits */
-	private MoveResult moveAtomically(final Path source, final Path target, final Optional<String> staleVersion) {
-		lock.lock();
-		try {
+	/** @param ifMatch the version the source must still have at the moment of the move */
+	private MoveResult moveAtomically(final Path root, final Path source, final Path target, final Optional<String> ifMatch) {
+		try (RepositoryTurns.Turn _ = turns.take(root)) {
 			if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
 				return new MoveResult.DestinationExists();
 			}
-			if (staleVersion.isPresent()) {
+			if (refuseFile(source, ifMatch).isPresent()) {
 				return new MoveResult.PreconditionFailed();
 			}
 			Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
@@ -365,8 +350,6 @@ public class RepositoryWriter {
 			return new MoveResult.DestinationExists();
 		} catch (final IOException e) {
 			throw new UncheckedIOException(e);
-		} finally {
-			lock.unlock();
 		}
 	}
 
@@ -401,7 +384,7 @@ public class RepositoryWriter {
 		}
 	}
 
-	private Result writeFile(final Path target, final InputStream body, final long maxBytes,
+	private Result writeFile(final Path root, final Path target, final InputStream body, final long maxBytes,
 			final Precondition precondition) {
 		final Path temporary = target.resolveSibling(TEMPORARY_PREFIX + UUID.randomUUID());
 		try {
@@ -409,8 +392,7 @@ public class RepositoryWriter {
 			if (!copy(body, temporary, maxBytes)) {
 				return new Result.TooLarge();
 			}
-			lock.lock();
-			try {
+			try (RepositoryTurns.Turn _ = turns.take(root)) {
 				final Optional<FileVersion> current = FileVersion.of(target);
 				if (!precondition.isMetBy(current)) {
 					return new Result.PreconditionFailed();
@@ -419,8 +401,6 @@ public class RepositoryWriter {
 				Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
 				final String etag = FileVersion.of(target).orElseThrow().etag();
 				return current.isPresent() ? new Result.Replaced(etag) : new Result.Created(etag);
-			} finally {
-				lock.unlock();
 			}
 		} catch (final IOException e) {
 			throw new UncheckedIOException(e);

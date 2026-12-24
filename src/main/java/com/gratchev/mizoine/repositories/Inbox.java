@@ -2,9 +2,9 @@ package com.gratchev.mizoine.repositories;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.stream.Stream;
 
-import com.gratchev.mizoine.tags.TagsFile;
 
 /**
  * Steps 80–81 (D102): a repository's inbox, where new things arrive unsorted (upload links, agents). It is the folder
@@ -37,9 +37,9 @@ public final class Inbox {
 
 	/** @return the repository's inbox, if it exists and the user may write in it; never an exception */
 	public Optional<Found> find(final String user, final String repository) {
-		return files.writableFolder(user, repository, segments)
-				.map(listing -> new Found(RepositoryUrls.url(repository, segments, true), listing.folders().size()
-						+ (int) listing.files().stream().filter(name -> !TagsFile.NAME.equals(name)).count()));
+		final OptionalInt items = files.items(user, repository, segments);
+		return items.isPresent() ? Optional.of(new Found(RepositoryUrls.url(repository, segments, true), items.getAsInt()))
+				: Optional.empty();
 	}
 
 	/** @return the place of a file of that name directly in the inbox, as segments below the root */

@@ -294,6 +294,11 @@
     - No CORS anywhere, which the JSON and `Destination` exemptions rely on; cookies are `SameSite=Lax`.
     - The page shows Git's messages and paths escaped (`th:text`); redirects use the repository name only after the access check.
     - Git access reveals every changed path and Git's messages for the whole repository: as decided (D33).
+- *Fixed 2026-12-24 (found in a review of the whole code):* the pull's lock held up writes in **all** repositories, up to
+  the time limit of a remote that does not answer. Now one writer at a time **per repository** (`RepositoryTurns`);
+  repositories whose folders overlap (the same root, or one inside the other, links followed) still take turns, as they
+  share files. Tests in `RepositoryWriterTest`. Untested: a root that vanishes
+  meanwhile (a race).
 
 ## Decisions
 

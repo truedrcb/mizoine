@@ -13,8 +13,11 @@ public final class PathSegments {
 	private PathSegments() {
 	}
 
-	/** @return the names of a path below the base, from the base on */
+	/** @return the names of a path below the base, from the base on; none for the base itself */
 	public static List<String> below(final Path base, final Path path) {
+		if (path.equals(base)) {
+			return List.of();
+		}
 		final List<String> names = new ArrayList<>();
 		base.relativize(path).forEach(name -> names.add(name.toString()));
 		return names;

@@ -26,7 +26,7 @@ public record Frame(String user, List<Crumb> crumbs, String searchUrl, GitLink g
 	public record Crumb(String name, String href, String system) {
 	}
 
-	/** @param changes the number of changed files; null if the repository is no Git working tree */
+	/** @param changes the number of changed files; null if the repository is no Git working tree, or Git gave no answer */
 	public record GitLink(String href, Integer changes) {
 
 		/** Step 94: what the link's badge counts, in words. */

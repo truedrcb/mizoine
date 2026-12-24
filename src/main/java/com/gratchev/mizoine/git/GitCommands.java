@@ -57,6 +57,11 @@ public class GitCommands {
 		this.environment = environment(inherited);
 	}
 
+	/** The same Git for a caller that waits for each command no longer than {@code limit}; never longer than set. */
+	public GitCommands within(final Duration limit) {
+		return new GitCommands(executable, limit.compareTo(timeout) < 0 ? limit : timeout, maxOutput, environment);
+	}
+
 	/** What Git did: its exit code, its output and its messages (stderr), as UTF-8. */
 	public record Result(int exitCode, String output, String errors) {
 	}

@@ -25,6 +25,18 @@ What changed in each release of Mizoine, newest first. Details of each feature a
 - **The inbox** has its own icon in the list of folders.
 - **The start script `mizoine.sh`** takes only `mizoine-<version>.jar`, never the tools jar beside it.
 
+### Faster
+
+- **Folder pages with many subfolders or pictures** open 2 to 5 times faster, and so does the start page with a full
+  inbox.
+
+### Fixed
+
+- **When Git fails or hangs,** pages open all the same, only without the number at the Git link. Before, the start page
+  and every page of the repository were an error.
+- **A long pull** in one repository no longer holds up writes in the others.
+- **Moving a file with `If-Match`** no longer moves a version that was changed at that very moment.
+
 ### Upgrading from 1.0.0.echo
 
 - **If you start Mizoine with `mizoine.sh`:** replace your copy with the new [docs/mizoine.sh](docs/mizoine.sh), or

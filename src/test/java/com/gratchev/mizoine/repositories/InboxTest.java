@@ -44,6 +44,7 @@ class InboxTest {
 			.folder("box/projects/plan")
 			.folder("box/Eingang/sub")
 			.file("box/Eingang/photo 1.jpg", "a photo")
+			.file("box/Eingang/scan.txt", "a scan")
 			.file("box/Eingang/.tags", "inbox\n")
 			.folder("box/projects/Eingang")
 			.folder("empty/projects")
@@ -115,10 +116,10 @@ class InboxTest {
 
 	@Test
 	void theFrameLinksTheInboxWithItsNumberOfItems() throws Exception {
-		// a subfolder and a file; the inbox's own tags file is no item
+		// a subfolder and two files; the inbox's own tags file is no item
 		// step 94 (D122): the number as a badge
-		final String link = "<a class=\"inbox\" href=\"/box/Eingang/\" title=\"Inbox: 2 items to sort\"><i class=\"fa-solid fa-inbox\" "
-				+ "aria-hidden=\"true\"></i><span class=\"label\">Inbox</span> <span class=\"badge\">2</span></a>";
+		final String link = "<a class=\"inbox\" href=\"/box/Eingang/\" title=\"Inbox: 3 items to sort\"><i class=\"fa-solid fa-inbox\" "
+				+ "aria-hidden=\"true\"></i><span class=\"label\">Inbox</span> <span class=\"badge\">3</span></a>";
 		assertThat(page(ARTEM, "/box/projects/")).contains(link);
 		assertThat(page(ARTEM, "/box/Eingang/")).contains(link);
 		assertThat(page(GUEST, "/box/")).contains(link);

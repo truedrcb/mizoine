@@ -27,6 +27,12 @@ class PathSegmentsTest {
 		assertThat(PathSegments.resolve(BASE, List.of())).isEqualTo(BASE);
 	}
 
+	/** Java's own answer would be one empty name. */
+	@Test
+	void theBaseItselfHasNoNames() {
+		assertThat(PathSegments.below(BASE, BASE)).isEmpty();
+	}
+
 	@Test
 	void theWaysAreEachOthersReverse() {
 		final List<String> names = List.of("a", "b", "c");

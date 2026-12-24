@@ -47,6 +47,8 @@
 
 - *Done 2026-11-30 (ub-mode):* `Frame.InboxLink(href, items)` with `label()` "Inbox (n)", set by `FrameInterceptor` from `Inbox.find` on every page of a repository (also its search, Git and error pages), shown in `fragments/frame.html` before the Git link. Tests in `InboxTest` (the link with its count of 2: a subfolder and a file, not the `.tags`; none without an inbox, without write access to it, or on the start page).
   - Cost: every page view of a repository lists the inbox folder (names, sizes, tags): small for an inbox; unlike the Git count (D101) no process is started.
+  - *Changed 2026-12-24:* the items are only counted by name (`RepositoryFiles.items`), no longer listed with their
+    details; with 300 items the start page took half the time.
 
 ### 82. Live check  ☐
 - On the phone: upload three photos with a link (step 75), go to their place, "Move here from inbox" into a new folder; on a computer: file a few notes an agent left.

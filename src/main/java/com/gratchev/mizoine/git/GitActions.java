@@ -67,7 +67,7 @@ public class GitActions {
 	 * be resolved by hand on the server. One at a time with Mizoine's own writes.
 	 */
 	public GitOutcome pull(final Path root) {
-		return withUpstream(root, upstream -> writer.exclusively(() -> run(root,
+		return withUpstream(root, upstream -> writer.exclusively(root, () -> run(root,
 				List.of("pull", "--ff-only", "--no-rebase", "-q"), "Pulled from " + upstream.name() + ".")));
 	}
 

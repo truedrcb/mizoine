@@ -193,16 +193,15 @@ public class Thumbnails {
 	 */
 	private Optional<Map<String, FileThumbnails>> pictureFolder(final String user, final String repository,
 			final List<String> folder) {
-		final FolderListing listing;
+		final Optional<List<String>> onlyPictures;
 		try {
-			listing = files.listFolder(user, repository, folder);
+			onlyPictures = files.filesIfAll(user, repository, folder, name -> isOfFolder(name)
+					|| kind(name).filter(Kind.PICTURE::equals).isPresent());
 		} catch (final NotVisibleException e) {
 			return Optional.empty();
 		}
-		final List<String> content = listing.files().stream()
-				.filter(name -> !TagsFile.NAME.equals(name) && !MetaFile.NAME.equals(name)).toList();
-		if (content.isEmpty() || !listing.folders().isEmpty()
-				|| !content.stream().allMatch(name -> kind(name).filter(Kind.PICTURE::equals).isPresent())) {
+		final List<String> content = onlyPictures.orElse(List.of()).stream().filter(name -> !isOfFolder(name)).toList();
+		if (content.isEmpty()) {
 			return Optional.empty();
 		}
 		final Map<String, FileThumbnails> pictures = new LinkedHashMap<>();
@@ -210,6 +209,11 @@ public class Thumbnails {
 			visibleFile(user, repository, child(folder, name)).ifPresent(thumbnails -> pictures.put(name, thumbnails));
 		}
 		return Optional.of(pictures);
+	}
+
+	/** A folder's own tags and facts, no content of it. */
+	private static boolean isOfFolder(final String name) {
+		return TagsFile.NAME.equals(name) || MetaFile.NAME.equals(name);
 	}
 
 	/** An image of a page (its thumbnail, or its large image, f21), if made from the file and not failed since. */

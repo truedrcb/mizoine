@@ -15,8 +15,10 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -436,7 +438,7 @@ class RepositoryWriterTest {
 	void aWriteWaitsWhileSomethingRunsExclusively() throws Exception {
 		final CountDownLatch inside = new CountDownLatch(1);
 		final CountDownLatch release = new CountDownLatch(1);
-		final Thread holder = Thread.ofPlatform().start(() -> writer.exclusively(() -> {
+		final Thread holder = Thread.ofPlatform().start(() -> writer.exclusively(root, () -> {
 			inside.countDown();
 			awaitQuietly(release);
 			return null;
@@ -455,7 +457,90 @@ class RepositoryWriterTest {
 
 	@Test
 	void exclusivelyGivesTheResult() {
-		assertThat(writer.exclusively(() -> "result")).isEqualTo("result");
+		assertThat(writer.exclusively(root, () -> "result")).isEqualTo("result");
+	}
+
+	/** Runs the action while the repository of this root is held, and lets it go once the action's thread waits. */
+	private void whileHeld(final Path held, final Runnable action, final Runnable meanwhile) throws Exception {
+		final CountDownLatch inside = new CountDownLatch(1);
+		final CountDownLatch release = new CountDownLatch(1);
+		final Thread holder = Thread.ofPlatform().start(() -> writer.exclusively(held, () -> {
+			inside.countDown();
+			awaitQuietly(release);
+			return null;
+		}));
+		assertThat(inside.await(5, TimeUnit.SECONDS)).isTrue();
+		final Thread waiting = Thread.ofPlatform().start(action);
+		try {
+			waitUntilWaiting(waiting);
+			meanwhile.run();
+		} finally {
+			release.countDown();
+			waiting.join(5000);
+			holder.join(5000);
+		}
+	}
+
+	/** The version counts at the moment of the move, not when the move was asked for. */
+	@Test
+	void aFileChangedWhileItsMoveWaitsIsNotMoved() throws Exception {
+		final Optional<String> known = Optional.of(etagOf("a/old.md"));
+		final AtomicReference<MoveResult> result = new AtomicReference<>();
+
+		whileHeld(root, () -> result.set(move("a/old.md", "a/new.md", false, known)), () -> {
+			try {
+				Files.writeString(root.resolve("a/old.md"), "changed by someone else");
+			} catch (final IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		});
+
+		assertThat(result.get()).isEqualTo(new MoveResult.PreconditionFailed());
+		assertThat(root.resolve("a/old.md")).hasContent("changed by someone else");
+		assertThat(root.resolve("a/new.md")).doesNotExist();
+	}
+
+	/** As with a lock: an interrupt neither breaks into another's turn nor gets lost. */
+	@Test
+	void anInterruptedWriteStillWaitsAndKeepsTheInterrupt() throws Exception {
+		final AtomicReference<Thread> writing = new AtomicReference<>();
+		final AtomicReference<Boolean> interrupted = new AtomicReference<>();
+
+		whileHeld(root, () -> {
+			writing.set(Thread.currentThread());
+			writer.createFolder(root, List.of("late"), false);
+			interrupted.set(Thread.currentThread().isInterrupted());
+		}, () -> {
+			writing.get().interrupt();
+			assertThat(root.resolve("late")).doesNotExist();
+		});
+
+		assertThat(root.resolve("late")).isDirectory();
+		assertThat(interrupted.get()).isTrue();
+	}
+
+	/** A long pull in one repository holds up no other. */
+	@Test
+	void anotherRepositoryIsWrittenMeanwhile() throws Exception {
+		final Path other = Files.createDirectories(outside.resolveSibling("other"));
+
+		final Result result = writer.exclusively(other, () -> CompletableFuture
+				.supplyAsync(() -> write("free.md", "w", Precondition.NONE)).orTimeout(5, TimeUnit.SECONDS).join());
+
+		assertThat(result).isInstanceOf(Result.Created.class);
+	}
+
+	/** Two repositories may share files, one's root inside the other's, also through a link: then they take turns. */
+	@Test
+	void aRepositoryInsideAnotherOrAroundItWaits() throws Exception {
+		final Path link = Files.createSymbolicLink(outside.resolveSibling("link"), root.resolve("a"));
+
+		whileHeld(link, () -> write("inner.md", "w", Precondition.NONE),
+				() -> assertThat(root.resolve("inner.md")).doesNotExist());
+		whileHeld(root.getParent(), () -> write("outer.md", "w", Precondition.NONE),
+				() -> assertThat(root.resolve("outer.md")).doesNotExist());
+
+		assertThat(namesIn(".")).contains("inner.md", "outer.md");
 	}
 
 	/** Parked on the writer's lock: the state a waiting thread shows. */

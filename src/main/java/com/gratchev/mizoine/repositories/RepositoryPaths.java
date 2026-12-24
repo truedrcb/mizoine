@@ -46,13 +46,13 @@ public final class RepositoryPaths {
 		if (segments.isEmpty() || !FolderNames.isPlain(segments.getLast())) {
 			return Optional.empty();
 		}
-		final Optional<Path> folder = resolveFolder(root, segments.subList(0, segments.size() - 1));
-		try {
-			final Path realRoot = root.toRealPath();
-			return folder.flatMap(real -> safe(realRoot, real.resolve(segments.getLast()), Files::isRegularFile));
-		} catch (final IOException e) {
-			return Optional.empty();
-		}
+		return resolveFolder(root, segments.subList(0, segments.size() - 1))
+				.flatMap(folder -> safe(realRoot(root), folder.resolve(segments.getLast()), Files::isRegularFile));
+	}
+
+	/** Where a path just resolved really is below the root, as segments: what {@link #realSegments} finds for it. */
+	static List<String> below(final Path root, final Path real) {
+		return PathSegments.below(realRoot(root), real);
 	}
 
 	/**
@@ -64,10 +64,7 @@ public final class RepositoryPaths {
 			final List<String> prefix = segments.subList(0, length);
 			final Optional<Path> real = resolveFolder(root, prefix).or(() -> resolveFile(root, prefix));
 			if (real.isPresent()) {
-				final List<String> result = new ArrayList<>();
-				for (final Path name : realRoot(root).relativize(real.get())) {
-					result.add(name.toString());
-				}
+				final List<String> result = new ArrayList<>(below(root, real.get()));
 				result.addAll(segments.subList(length, segments.size()));
 				return List.copyOf(result);
 			}
@@ -124,11 +121,19 @@ public final class RepositoryPaths {
 			final Path realRoot = root.toRealPath();
 			return Optional.of(use.apply(entries
 					.filter(entry -> FolderNames.isPlain(entry.getFileName().toString()))
-					.filter(entry -> safe(realRoot, entry, kind).isPresent())
+					.filter(entry -> isSafe(realRoot, entry, kind))
 					.map(entry -> entry.getFileName().toString())));
 		} catch (final IOException e) {
 			return Optional.empty();
 		}
+	}
+
+	/**
+	 * The same as {@link #safe} for an entry with a plain name of a folder already resolved: only a link can lead
+	 * elsewhere, anything else is where it is listed. Asked for every entry of a folder, so it must be cheap.
+	 */
+	private static boolean isSafe(final Path realRoot, final Path entry, final Predicate<Path> kind) {
+		return Files.isSymbolicLink(entry) ? safe(realRoot, entry, kind).isPresent() : kind.test(entry);
 	}
 
 	/** @return the real path, if it is inside the root, not hidden and of the given kind (folder or file) */

@@ -1,6 +1,6 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-24): 1862 Java and 236 JavaScript tests green. Done: f00–f03, f05–f18, f20–f25, f28–f30, except
+**Status** (updated: 2026-12-24): 1880 Java and 236 JavaScript tests green. Done: f00–f03, f05–f18, f20–f25, f28–f30, except
 the live checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03; f17, unpacking mails, f18,
 pasting HTML as Markdown, and f20, the mail page, on 2026-12-04; f21, a page shown large from its preview, waits for
 its live check; f22, recent commits and diffs on the Git page, live-checked 2026-12-04; f24, the login page in
@@ -9,7 +9,7 @@ search page, and f25, the mail list step by step, built 2026-12-21, wait for the
 folder's `meta.yaml` and unpacking pictures and PDFs, built 2026-12-23 (steps 1–6), and f29, migrating a repository of the old Mizoine with a tools jar of its own,
 built 2026-12-24 (steps 1–3), and f30, paths through folders with nothing in them, built 2026-12-24 (steps 1–3), wait for their live checks). Released: 1.0.0.echo (2026-12-24; f28 in it before its live check). Planned: f19 (paste
 files into the editor; decided); f26, f27 (2026-12-23; decisions proposed): the converter against the old Mizoine's cases, Mermaid diagrams. Fixed 2026-12-21: agents' versions without quotes were refused
-(f02 step 42). Changed 2026-12-21: libraries updated (f00), the logo and the favicon redrawn (f12 step 89). Postponed: f04, stable URLs.
+(f02 step 42). Changed 2026-12-21: libraries updated (f00), the logo and the favicon redrawn (f12 step 89). Fixed 2026-12-24 after a review of the whole code: pages when Git fails (f02 step 36), `If-Match` of a move (f02 step 41), a pull holding up other repositories (f03 step 48), slow folder pages (f14 step 103). Postponed: f04, stable URLs.
 
 This plan builds the first slice of the "minimal server" from [BACKLOG.md §7](BACKLOG.md):
 a web server that only configured users can access. Later features (file access, Git, AI roles)

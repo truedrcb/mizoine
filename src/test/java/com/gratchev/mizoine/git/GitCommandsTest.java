@@ -442,6 +442,23 @@ class GitCommandsTest {
 		assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(10));
 	}
 
+	/** For a caller that cannot wait as long as the setting allows; never longer than the setting. */
+	@Test
+	void aCallerMayWaitLessButNotLonger() throws Exception {
+		final Path repository = git.repository(dir.resolve("repo"));
+		final List<String> hang = List.of("-c", "alias.hang=!sleep 30", "hang");
+		final Duration half = Duration.ofMillis(500);
+		final GitCommands impatient = new GitCommands("git", half, MEGABYTE, git.environment());
+		final long start = System.nanoTime();
+
+		assertThatThrownBy(() -> commands.within(half).run(repository, hang)).isInstanceOf(GitTimeoutException.class);
+		assertThatThrownBy(() -> impatient.within(Duration.ofSeconds(20)).run(repository, hang))
+				.isInstanceOf(GitTimeoutException.class);
+
+		assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(10));
+		assertThat(commands.within(Duration.ofSeconds(10)).status(repository)).isPresent();
+	}
+
 	@Test
 	void tooMuchOutputIsAnError() throws Exception {
 		final Path repository = git.repository(dir.resolve("repo"));

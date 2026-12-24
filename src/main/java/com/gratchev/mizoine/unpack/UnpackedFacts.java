@@ -58,11 +58,9 @@ public class UnpackedFacts {
 	}
 
 	private boolean lacksFacts(final String user, final String repository, final List<String> folder) {
-		return files.writableFolder(user, repository, folder)
-				.filter(listing -> !listing.files().contains(MetaFile.NAME))
-				.filter(listing -> files.folderTags(user, repository, folder).tags().texts().stream()
-						.anyMatch(tag -> tag.startsWith(UNPACKED)))
-				.isPresent();
+		return files.isWritableFolder(user, repository, folder)
+				&& files.folderTags(user, repository, folder).tags().texts().stream().anyMatch(tag -> tag.startsWith(UNPACKED))
+				&& !files.isReadableFile(user, repository, RepositoryFiles.child(folder, MetaFile.NAME));
 	}
 
 	/** Adds the facts of the file named as the folder; whether the folder has them now. */

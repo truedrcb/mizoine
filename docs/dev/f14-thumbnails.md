@@ -110,6 +110,16 @@ cleanup of thumbnails of files that are gone (nice to have, step 106).
   `ui/folder/previews.js` wires the button. Change from the plan: when the job is done the page **reloads** instead
   of filling in the previews (the server renders them; one way of showing them). Tests: `FolderPreviewsPageTest`,
   `FolderPageTest` (pictures now as documents), `previews.test.mjs`.
+- *Faster 2026-12-24 (found in a review of the whole code):* a page with 200 subfolders of 21 files took 2.5 s, its JSON
+  0.1 s: to ask "only pictures?" (D140) and "facts missing?" (f28 D4), every subfolder was listed in full, twice. Now
+  the first looks no further than the first other file (`RepositoryFiles.filesIfAll`), the second at the tags and
+  `meta.yaml` only. In every listing, only a link is resolved to where it leads (`RepositoryPaths.isSafe`), and each
+  file once instead of three times. Measured with the jar, the pages the same byte for byte in size: that page 0.55 s,
+  a folder of 500 pictures 0.25 s (was 0.57), the start page 0.07 s (was 0.14). `PictureFolderTest` pins the rule of D140,
+  links and hidden names included.
+  - *Tools (all fixes of 2026-12-24 from this review):* crapper highest 8.2; dryer nothing at 0.8; mutator with the fast
+    test classes: nothing left in the new code (`RepositoryFiles.items` is killed by `InboxTest`); what survives is
+    older code tested by page tests that run did not include, and known equivalents.
 
 ### 104. Previews after Mizoine's own uploads  ☑
 - After an upload through Mizoine (browser, upload link, MCP), its thumbnails are made in the background, as the

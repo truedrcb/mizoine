@@ -308,6 +308,12 @@ What Claude's "custom connector" (and other chat apps) need to log in.
   - **adding an empty or present tag still wrote:** `withTag` gives back the same list then, but the page saved it anyway: a needless write and a new version of `.tags`, which another open window would then take for "changed meanwhile". Now no write; pinned by a test that `withTag` keeps the very same list.
   - **Noted, not changed (D101, postponed 2026-11-30 by the user: decide later):** the frame runs `git status` on every page view (for users with Git access) to show "Git (n)"; fast in a small repository, but every page waits for it in a large one. If it shows: keep the count a few seconds per repository, or fill it in after the page from the Git JSON.
 
+- *Fixed 2026-12-24 (found in a review of the whole code):* when Git failed or hung, every page of a repository with Git
+  access was an error 500, the start page and the error page too, each after waiting for `mizoine.git.timeout`. The
+  number at the Git link is an extra: now it is left out (logged), after 2 s at most per command
+  (`RepositoryBadges`, `GitCommands.within`; `RepositoryBadgesTest`, `GitFailsTest`). D101 (when to count at all) stays
+  postponed.
+
 ### 37. Text editor in the browser (plain textarea)  ☑
 *Requested 2026-11-19:* edit text files in the browser; usable on the smartphone. T3.1 decided: CodeMirror 6 later (step 39). For now a plain `<textarea>`, so that everything except highlighting is built and tested here.
 - Builds the editor page described in step 39 (`/ui/editor.html?file=…`, save button, links), with a textarea; step 39 then puts CodeMirror in its place.
@@ -563,6 +569,10 @@ What Claude's "custom connector" (and other chat apps) need to log in.
     - MCP `read_file` gives `{text, version}`; `move` moves;
     - no warnings in the log.
 
+
+- *Fixed 2026-12-24 (found in a review of the whole code):* `If-Match` of a move was checked before the writer's lock was
+  taken, so a file changed while the move waited was moved all the same. Now it is checked right before the move, as for
+  a write and a delete (`RepositoryWriterTest.aFileChangedWhileItsMoveWaitsIsNotMoved`).
 
 ### 42. Versions for agents  ☑
 *Found while planning step 41:* `write_file` returns the file's version, but `read_file` does not. An agent that reads, changes and writes back cannot pass `if_match`, so it may silently overwrite a change made in between (by the user, the editor or another agent). The same holds for `move`.

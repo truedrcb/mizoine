@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -108,6 +109,55 @@ public class RepositoryFiles {
 				.filter(granted -> mayEnter(granted.config(), granted.access(), segments))
 				.map(granted -> listing(granted.config(), granted.access(), segments))
 				.filter(FolderListing::writable);
+	}
+
+	/**
+	 * Whether this is an existing folder the user may write in; never an exception, and nothing in it is read, so a page
+	 * can ask it about every subfolder.
+	 */
+	public boolean isWritableFolder(final String user, final String repository, final List<String> segments) {
+		return GrantedRepository.find(registry, repository, user)
+				.filter(granted -> isWritableFolder(granted, segments)).isPresent();
+	}
+
+	private static boolean isWritableFolder(final GrantedRepository granted, final List<String> segments) {
+		return granted.access().canWriteIn(segments) && mayEnter(granted.config(), granted.access(), segments);
+	}
+
+	/**
+	 * Step 81: how many subfolders and files a folder the user may write in has, its own tags file not counted; empty for
+	 * any other folder. On every page: counted by name, without what a listing says of each.
+	 */
+	public OptionalInt items(final String user, final String repository, final List<String> segments) {
+		return GrantedRepository.find(registry, repository, user).filter(granted -> isWritableFolder(granted, segments))
+				.map(granted -> OptionalInt.of(visibleFolders(granted.config(), granted.access(), segments).size()
+						+ (int) visibleFiles(granted.config(), granted.access(), segments).keySet().stream()
+								.filter(name -> !TagsFile.NAME.equals(name)).count()))
+				.orElse(OptionalInt.empty());
+	}
+
+	/**
+	 * The files of a folder without visible subfolders, if all of them are as asked: by name, looking no further than the
+	 * first that is not. A page asks it about every subfolder.
+	 *
+	 * @throws NotVisibleException for a folder the user may not enter
+	 */
+	public Optional<List<String>> filesIfAll(final String user, final String repository, final List<String> segments,
+			final Predicate<String> asked) {
+		final GrantedRepository granted = enterable(user, repository, segments);
+		final RepositoryConfig config = granted.config();
+		final RepositoryAccess access = granted.access();
+		if (RepositoryPaths.hasChildFile(config.root(), segments, name -> !asked.test(name)
+				&& readable(config, access, child(segments, name)).isPresent())
+				|| !visibleFolders(config, access, segments).isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.of(List.copyOf(visibleFiles(config, access, segments).keySet()));
+	}
+
+	/** Whether the user may read this file: it exists, and is neither hidden nor outside their grants. */
+	public boolean isReadableFile(final String user, final String repository, final List<String> segments) {
+		return findable(user, repository, segments, false).isPresent();
 	}
 
 	/**
@@ -438,13 +488,13 @@ public class RepositoryFiles {
 		final Map<String, List<String>> folderTags = new LinkedHashMap<>();
 		folders.forEach(name -> tags(config, access, child(segments, name))
 				.filter(tags -> !tags.isEmpty()).ifPresent(tags -> folderTags.put(name, tags.texts())));
-		final List<String> files = access.visibleFiles(segments, RepositoryPaths.childFiles(root, segments)).stream()
-				.filter(name -> readable(config, access, child(segments, name)).isPresent()).toList();
+		final Map<String, Path> readable = visibleFiles(config, access, segments);
+		final List<String> files = List.copyOf(readable.keySet());
 		final Map<String, FolderListing.Entry> details = new LinkedHashMap<>();
 		folders.forEach(name -> RepositoryPaths.resolveFolder(root, child(segments, name))
 				.ifPresent(folder -> details.put(name, new FolderListing.Entry(null, modified(folder), "folder",
 						isBare(config, access, child(segments, name)) ? true : null))));
-		files.forEach(name -> RepositoryPaths.resolveFile(root, child(segments, name)).flatMap(FileVersion::of)
+		readable.forEach((name, file) -> FileVersion.of(file)
 				.ifPresent(version -> details.put(name, new FolderListing.Entry(version.size(),
 						version.modified().toInstant(), kind(name), null))));
 		return new FolderListing(config.name(), path, folders, files,
@@ -457,6 +507,15 @@ public class RepositoryFiles {
 			final List<String> segments) {
 		return access.visibleChildren(segments, RepositoryPaths.childFolders(config.root(), segments)).stream()
 				.filter(name -> mayEnter(config, access, child(segments, name))).toList();
+	}
+
+	/** The files the user may see in a folder already checked, by name, each with its real path. */
+	private static Map<String, Path> visibleFiles(final RepositoryConfig config, final RepositoryAccess access,
+			final List<String> segments) {
+		final Map<String, Path> files = new LinkedHashMap<>();
+		access.visibleFiles(segments, RepositoryPaths.childFiles(config.root(), segments))
+				.forEach(name -> readable(config, access, child(segments, name)).ifPresent(file -> files.put(name, file)));
+		return files;
 	}
 
 	/** f30 (D3): without a file the user may see; {@code .tags} and {@code meta.yaml} are files too. */
@@ -494,8 +553,7 @@ public class RepositoryFiles {
 	/** An existing folder the user may read in: inside a grant, also where it really is (links followed). */
 	static Optional<Path> readableFolder(final RepositoryConfig config, final RepositoryAccess access,
 			final List<String> segments) {
-		return RepositoryPaths.resolveFolder(config.root(), segments)
-				.filter(found -> holds(access::canReadIn, segments, RepositoryPaths.realSegments(config.root(), segments)));
+		return allowed(RepositoryPaths.resolveFolder(config.root(), segments), config, access::canReadIn, segments);
 	}
 
 	/*
@@ -507,15 +565,18 @@ public class RepositoryFiles {
 
 	/** An existing folder the user may enter. */
 	static boolean mayEnter(final RepositoryConfig config, final RepositoryAccess access, final List<String> segments) {
-		return RepositoryPaths.resolveFolder(config.root(), segments).isPresent()
-				&& holds(access::canEnter, segments, RepositoryPaths.realSegments(config.root(), segments));
+		return allowed(RepositoryPaths.resolveFolder(config.root(), segments), config, access::canEnter, segments).isPresent();
 	}
 
 	/** The real path of an existing file the user may read. */
 	static Optional<Path> readable(final RepositoryConfig config, final RepositoryAccess access, final List<String> segments) {
-		return Optional.of(segments)
-				.filter(file -> holds(access::canReadFile, file, RepositoryPaths.realSegments(config.root(), file)))
-				.flatMap(file -> RepositoryPaths.resolveFile(config.root(), file));
+		return allowed(RepositoryPaths.resolveFile(config.root(), segments), config, access::canReadFile, segments);
+	}
+
+	/** @param found the real path these segments lead to, kept only if the rule holds for both */
+	private static Optional<Path> allowed(final Optional<Path> found, final RepositoryConfig config,
+			final Predicate<List<String>> rule, final List<String> segments) {
+		return found.filter(real -> holds(rule, segments, RepositoryPaths.below(config.root(), real)));
 	}
 
 	private static boolean holds(final Predicate<List<String>> rule, final List<String> requested, final List<String> real) {
