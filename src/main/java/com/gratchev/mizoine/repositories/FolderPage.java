@@ -17,7 +17,8 @@ import com.gratchev.mizoine.tags.Tags;
  * @param description the README rendered, or null
  * @param addDescription whether to offer "Add description": the user may write here and there is no README (D115)
  * @param notes the other Markdown files, by name, each with its first lines (step 84)
- * @param folders the subfolders, or the paths in place of those with nothing in them (f30), by name, each with its README's title and first lines where it has one (step 85)
+ * @param folders the subfolders, or the paths in place of those with nothing in them (f30), by name, each with its
+ *            README's title and first lines where it has one (step 85)
  * @param files the other files (step 86)
  * @param facts its {@code meta.yaml}, shown above its files (f28 step 6); null without one, or with a broken one
  */

@@ -124,10 +124,14 @@ function resolve(start, steps, folder) {
 }
 
 /** Nothing to do for the same name in the same folder ({@code current} may be a path, f30); else the destination, and whether it leaves the folder. */
-function target(repository, here, names, current, folder) {
-	const now = [...here, ...current.normalize('NFC').replace(/\/$/, '').split('/')];
+function target(repository, here, typed, current, folder) {
+	const now = [...here, ...current.replace(/\/$/, '').split('/')];
+	const same = (a, b) => a.normalize('NFC') === b.normalize('NFC');
+	// a folder on the way keeps its name as stored, which may be another form of the typed one (D78)
+	const names = typed.map((name, i) => i < Math.min(typed.length - 1, now.length)
+		&& now.slice(0, i + 1).every((stored, j) => same(stored, typed[j])) ? now[i] : name);
 	const moves = names.length !== now.length || now.slice(0, -1).some((name, i) => names[i] !== name);
-	if (!moves && names.at(-1) === now.at(-1)) {
+	if (!moves && same(names.at(-1), now.at(-1))) {
 		return { skip: true };
 	}
 	const suffix = folder ? '/' : '';

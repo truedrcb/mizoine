@@ -88,12 +88,18 @@ record Migration(Path root, Optional<WorkingTree> tree) {
 		}
 	}
 
-	/** Whole or not at all: a text cut off in the middle would be taken for the old one by the next run. */
+	/**
+	 * Whole or not at all: a text cut off in the middle would be taken for the old one by the next run. A file there
+	 * keeps its date, by which the next run may name it ({@link #day}).
+	 */
 	private static void write(final Path file, final String text) throws IOException {
 		Files.createDirectories(file.getParent());
 		final Path temporary = Files.createTempFile(file.getParent(), ".migrate-", ".tmp");
 		try {
 			Files.writeString(temporary, text);
+			if (Files.exists(file)) {
+				Files.setLastModifiedTime(temporary, Files.getLastModifiedTime(file));
+			}
 			Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 		} finally {
 			Files.deleteIfExists(temporary);

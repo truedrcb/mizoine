@@ -304,6 +304,18 @@ test('a path moves from the folder the page shows', () => {
 		{ destination: '/notes/archive/house/', hint: 'Moves to notes/archive/house/' });
 });
 
+// names from a Mac: "Ü" as U and a combining mark; what is typed is composed (NFC), the folder on disk is not
+test('Move keeps the folders on the way as they are stored', () => {
+	const stored = 'U\u0308bung';
+	const url = '/notes/U%CC%88bung/';
+	assert.equal(moveCheck('/notes/', `${stored}/house`, `${stored}/home`, true).destination, `${url}home/`);
+	assert.equal(moveCheck('/notes/', `${stored}/house`, `${stored}/house`, true).unchanged, true);
+	assert.equal(moveCheck(url, 'plan.md', '/\u00dcbung/new.md', false).destination, `${url}new.md`);
+	assert.equal(moveCheck('/notes/', `${stored}/house`, `${stored}/house/deeper/x`, true).destination, `${url}house/deeper/x/`);
+	// another way: as typed
+	assert.equal(moveCheck('/notes/', `${stored}/house`, `new/${stored}/house`, true).destination, '/notes/new/%C3%9Cbung/house/');
+});
+
 test('the actions of a path go to its last folder', async () => {
 	const fetch = fakeFetch({ status: 201 }, { status: 204 });
 	await actions(fetch).rename('my work/house', '/notes/projects/my%20work/home/', true);

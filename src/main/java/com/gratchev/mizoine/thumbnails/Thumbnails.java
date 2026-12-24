@@ -91,7 +91,8 @@ public class Thumbnails {
 	public record FolderThumbnails(
 			@Schema(description = "Its pictures and PDFs, by name") Map<String, FileThumbnails> files,
 			@Schema(description = "Its subfolders of only pictures, each shown as one document: their pictures by "
-					+ "name, in order; one below subfolders with nothing else in them by its path, as projects/scans") Map<String, Map<String, FileThumbnails>> folders) {
+					+ "name, in order; one below subfolders with nothing else in them by its path, as projects/scans")
+			Map<String, Map<String, FileThumbnails>> folders) {
 
 		/** Whether a job would make anything here. */
 		public boolean wanted() {
@@ -160,7 +161,10 @@ public class Thumbnails {
 		return new PageImage(page.page(), image, page.width(), page.height(), image + "?size=large");
 	}
 
-	/** All previews of a folder's page: its pictures and PDFs, and its subfolders of only pictures (D140), by their paths (f30). */
+	/**
+	 * All previews of a folder's page: its pictures and PDFs, and its subfolders of only pictures (D140), by their
+	 * paths (f30).
+	 */
 	public FolderThumbnails folder(final String user, final String repository, final List<String> folder) {
 		final FolderListing listing = files.listFolder(user, repository, folder);
 		final Map<String, FileThumbnails> own = new LinkedHashMap<>();

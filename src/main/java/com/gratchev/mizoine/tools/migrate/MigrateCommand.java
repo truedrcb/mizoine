@@ -70,9 +70,11 @@ public record MigrateCommand(GitCommands git, PrintStream out, PrintStream err) 
 		out.println();
 		if (apply) {
 			migration.apply(plan);
-			out.println("Done: " + plan.steps().size() + " changes. Nothing is committed: look at the result, then commit it.");
+			out.println("Done: " + plan.steps().size() + " changes. " + (migration.tree().isPresent()
+					? "Nothing is committed: look at the result, then commit it." : "Look at the result."));
 		} else {
-			out.println("To change the files, run it again with --apply (on a copy or a committed repository first).");
+			out.println("To change the files, run it again with --apply (" + (migration.tree().isPresent()
+					? "on a copy or a committed repository first" : "on a copy first; cp -a keeps the files' dates") + ").");
 		}
 		return 0;
 	}

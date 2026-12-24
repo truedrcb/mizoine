@@ -71,7 +71,8 @@ class RepositoryController {
 			+ "explicitly for text/html (a browser), and neither '?raw' nor an OAuth token (Bearer) is given; "
 			+ "relative links and pictures work, headings have GitHub-style ids for '#topic'. "
 			+ "A folder's JSON also has its own tags (tags) and its subfolders' (folderTags); none above a granted "
-			+ "folder. In its details, 'bare': true marks a subfolder with no files the user may see: list it next. '?tags' on a folder gives only its own tags, always as JSON {\"tags\": [...]}, with an ETag "
+			+ "folder. In its details, 'bare': true marks a subfolder with no files the user may see: list it next. "
+			+ "'?tags' on a folder gives only its own tags, always as JSON {\"tags\": [...]}, with an ETag "
 			+ "for changing them; on a file it is 400.";
 	private static final String OK = "The folder page (HTML) or its subfolders and files (JSON); or the file's content";
 	private static final String REDIRECT = "Folder URL without trailing slash: redirect to the same URL with '/' "

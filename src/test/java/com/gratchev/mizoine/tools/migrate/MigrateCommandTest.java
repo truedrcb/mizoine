@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.gratchev.mizoine.git.GitCommands;
+import com.gratchev.mizoine.git.TestGit;
 
 /** f29 step 3: {@code migrate-0.1 <folder> [--apply]}: arguments, report, exit codes. */
 class MigrateCommandTest {
@@ -57,7 +58,7 @@ class MigrateCommandTest {
 				To look at (1):
 				  Link not resolved, left as it is: /gone in P/P-1 One/README.md
 
-				To change the files, run it again with --apply (on a copy or a committed repository first).
+				To change the files, run it again with --apply (on a copy first; cp -a keeps the files' dates).
 				""".formatted(dir, ISSUE, ISSUE, ISSUE, ISSUE, ISSUE));
 		assertThat(err.toString(StandardCharsets.UTF_8)).isEmpty();
 		assertThat(dir.resolve(ISSUE + "description.md")).hasContent("[x](/gone)");
@@ -69,9 +70,19 @@ class MigrateCommandTest {
 		old();
 		assertThat(run("--apply", dir.toString())).isZero();
 		assertThat(out()).startsWith("Migration of " + dir + " from Mizoine 0.1\n").contains("Moved (2):")
-				.endsWith("\nDone: 8 changes. Nothing is committed: look at the result, then commit it.\n");
+				.endsWith("\nDone: 8 changes. Look at the result.\n");
 		assertThat(dir.resolve("P/P-1 One/README.md")).hasContent("# One\n\n[x](/gone)");
 		assertThat(dir.resolve("projects")).doesNotExist();
+	}
+
+	@Test
+	void inAGitRepositoryItSpeaksOfTheCommit(@TempDir final Path home) throws Exception {
+		old();
+		new TestGit(home).git(dir, "init", "-q");
+		assertThat(run(dir.toString())).isZero();
+		assertThat(out()).endsWith("run it again with --apply (on a copy or a committed repository first).\n");
+		assertThat(run(dir.toString(), "--apply")).isZero();
+		assertThat(out()).endsWith("\nDone: 8 changes. Nothing is committed: look at the result, then commit it.\n");
 	}
 
 	@Test

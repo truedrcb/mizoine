@@ -76,6 +76,9 @@ the start page, the folder choice when moving, search.
   "more" of the description, which the page does not use); the changed JavaScript: all 15 killed. The wiring in
   `RepositoryFiles`, `RepositoryController` and `Thumbnails` by its tests, without the mutator (each run starts Spring).
   Open: the live check.
+- *Consistency check (2026-12-24):* Move's dialog starts with the whole path, and typed names are composed (NFC): a
+  folder on the way stored in the decomposed form (often from a Mac) was not found. It keeps its stored name now
+  (`folder.js`, `target`).
 
 ## Decisions
 

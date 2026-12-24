@@ -721,7 +721,8 @@ curl -u alice -H 'Accept: application/json' 'http://127.0.0.1:12013/notes/.searc
 tracker, into plain folders and files that Mizoine 1.0 shows well. It needs the tools jar and, for a repository in
 Git, the `git` program.
 
-1. **Back up:** commit everything, or work on a copy of the folder. Stop the old Mizoine.
+1. **Back up:** commit everything, or work on a copy of the folder. Stop the old Mizoine. Without Git, copy with
+   `cp -a`, not `cp -r`: it keeps the files' dates, which name what has no date of its own.
 2. **Look first:** without `--apply` nothing is changed; the report lists every change.
 
    ```sh
@@ -731,7 +732,7 @@ Git, the `git` program.
 3. **Read "To look at"** at the end of the report: links that lead nowhere, names that had to be numbered, files it
    does not know. If something is in the way (a file already there), nothing is changed until you solve it.
 4. **Migrate:** the same command with `--apply`.
-5. **Review and commit.** The command never commits. Then
+5. **Review and commit** (without Git, only review). The command never commits. Then
    [describe the repository](#repositories) in `repositories/`; the old `mizoine-config.json` is not read.
 
 | Before | After |

@@ -1,6 +1,6 @@
 # Mizoine 1.0 — Development Plan
 
-**Status** (updated: 2026-12-24): 1860 Java and 235 JavaScript tests green. Done: f00–f03, f05–f18, f20–f25, f28–f30, except
+**Status** (updated: 2026-12-24): 1862 Java and 236 JavaScript tests green. Done: f00–f03, f05–f18, f20–f25, f28–f30, except
 the live checks below (f15, the mail import, live-checked and security-reviewed 2026-12-03; f17, unpacking mails, f18,
 pasting HTML as Markdown, and f20, the mail page, on 2026-12-04; f21, a page shown large from its preview, waits for
 its live check; f22, recent commits and diffs on the Git page, live-checked 2026-12-04; f24, the login page in
@@ -130,7 +130,7 @@ Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-d
 | Paste HTML | The editor's switch **Paste: Text \| HTML** (Markdown files): with HTML, a paste is converted to Markdown by the server (`POST /.markdown`, the converter of unpacked mails) and inserted at the cursor (f18). |
 | Unpack | The action on a mail, picture or PDF: the file becomes a folder beside it, named as the file without its ending, with its `meta.yaml`, the file moved in and the tag `unpacked:email`, `unpacked:picture` or `unpacked:pdf`; a mail also gets `README.md` (the text as Markdown), `headers.yaml` and its attachments as files; all or nothing (f17, f28). |
 | Facts | A folder's `meta.yaml`: flat keys about the folder as a whole (`taken`, `camera`, `from`, `position`, …). Mizoine only adds missing keys (f28 D4); search finds the folder by their values; its page shows them, a position with a map link (f28). |
-| Bare folder | A subfolder without a file this user may see (`.tags` and `meta.yaml` are files too): `"bare": true` in the listing. On its parent's page the paths to its subfolders stand in its place (`ShownFolders`, f30). |
+| Bare folder | A subfolder without a file this user may see (`.tags` and `meta.yaml` are files too): `"bare": true` in the listing. On its parent's page the paths to its subfolders stand in its place (`ShownFolders`, f30); an empty one, a symbolic link and the inbox keep their own card. |
 | Tools jar | `mizoine-tools-<version>.jar`, made beside the server's jar from the same sources, without Spring Boot: `hash-password` and `migrate-0.1` (f29 D9, D10). |
 | Migration | `migrate-0.1`: a repository of the old Mizoine (0.1) turned into plain folders and files; a dry run with a report unless `--apply` is given (f29). |
 | Thumbnail job | Making the missing thumbnails of a file or folder in the background, one job at a time for the server; "Update previews" starts one (D133). |

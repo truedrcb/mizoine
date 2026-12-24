@@ -65,6 +65,11 @@ described anew in YAML), old users, the old search index (dropped; Mizoine 1.0 b
   a text, or an attachment without a file, is named in the report with all its `meta.json` said (author and date were
   dropped as "now in the comment"). The tools on the five changed classes: crapper at most 9.0
   (`AttachmentPlan.others`), no duplicates, all 163 mutants killed.
+- *Checked 2026-12-24 without Git* (the user's question): a plain folder, without the `git` program, with nothing
+  committed, and untracked inside another repository: the same result. *Fixed:* a text rewritten before the run was
+  cut off had today's date, by which the next run named a comment without a time; it keeps the file's date now
+  (`MigrationTest.aRewrittenTextKeepsItsFilesDate`). The messages speak of a commit only where there is Git. README:
+  copy with `cp -a`, as `cp -r` makes every file today's.
 
 ### 3. The command  ☑
 - `java -jar mizoine-tools.jar migrate-0.1 <folder> [--apply]` (D1): without `--apply` the dry run's report.

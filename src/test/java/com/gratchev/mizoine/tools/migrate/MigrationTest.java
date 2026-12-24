@@ -205,6 +205,20 @@ class MigrationTest {
 		Files.writeString(file, text);
 	}
 
+	/** Without Git a comment without a time is named by its file's date: writing its text must not make it today's. */
+	@Test
+	void aRewrittenTextKeepsItsFilesDate() throws Exception {
+		final String comment = "projects/P/issues/1/comments/abc/";
+		file(comment + "description.md", "Hi");
+		file(comment + "meta.json", "{\"creator\": \"bob\"}");
+		Files.setLastModifiedTime(root.resolve(comment + "description.md"),
+				FileTime.from(Instant.parse("2019-03-04T12:00:00Z")));
+
+		cutOff(root, migration().plan().steps(Step.Write.class).size());
+
+		assertThat(root.resolve("P/P-1/2019-03-04 comment.md")).hasContent("*bob*\n\nHi");
+	}
+
 	private static List<String> differences(final Map<String, String> one, final Map<String, String> other) {
 		return Stream.concat(one.keySet().stream(), other.keySet().stream()).distinct()
 				.filter(path -> !Objects.equals(one.get(path), other.get(path)))
