@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { checkName, checkNewFileName, checkFolderName, editorUrl, FolderActions, moveTarget, renameCheck, moveCheck, itemHere, dialogState, uploadOne, reloads, withTag, withoutTag, qrPath, moveFromInbox, describe, whileBusy, opened, tagSearchUrl, unpacks }
+import { checkName, checkNewFileName, checkFolderName, editorUrl, FolderActions, moveTarget, renameCheck, moveCheck, itemHere, dialogState, uploadOne, reloads, withTag, withoutTag, qrPath, moveFromInbox, describe, whileBusy, opened, tagSearchUrl, unpacks, uploadsEnd, itemAsked }
 	from '../../main/resources/ui/folder/folder.js';
 
 const FORMATS = JSON.parse(readFileSync(new URL('../../main/resources/ui/editor/text-formats.json', import.meta.url), 'utf8'));
@@ -687,5 +687,31 @@ for (const body of [{}, null]) {
 		const fetch = fakeFetch({ status: 500 });
 		fetch.bodies = [body];
 		assert.deepEqual(await actions(jsonFetch(fetch)).unpack('x.eml'), { state: 'error', status: 500 });
+	});
+}
+
+test('a refusal by the server stays in the dialog, and OK can be tried again', () => {
+	assert.deepEqual(dialogState({}, 'Not empty.'), { text: 'Not empty.', refused: true, ready: true });
+	assert.deepEqual(dialogState({ hint: 'Moves to a.md' }, 'Exists.'), { text: 'Exists.', refused: true, ready: true });
+});
+
+test('a refusal does not make a wrong value ready', () => {
+	assert.equal(dialogState({ error: 'No / in a name.' }, 'Exists.').ready, false);
+	assert.equal(dialogState({ unchanged: true }, 'Exists.').ready, false);
+});
+
+for (const [states, changed, complete] of [
+	[['uploaded', 'replaced'], true, true],
+	[['uploaded', 'too-large'], true, false],
+	[['exists'], false, false],
+]) {
+	test(`after uploads ${states}: changed ${changed}, complete ${complete}`, () => {
+		assert.deepEqual(uploadsEnd(states.map(state => ({ name: 'a', result: { state } }))), { changed, complete });
+	});
+}
+
+for (const [hash, name] of [['#a%20b.md', 'a b.md'], ['', ''], ['#100%', '']]) {
+	test(`the page opened at "${hash}" asks for the item "${name}"`, () => {
+		assert.equal(itemAsked(hash), name);
 	});
 }

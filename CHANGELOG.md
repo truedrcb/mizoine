@@ -42,6 +42,12 @@ faster. The first release with a plain version number.
   and every page of the repository were an error.
 - **A long pull** in one repository no longer holds up writes in the others.
 - **Moving a file with `If-Match`** no longer moves a version that was changed at that very moment.
+- **When Rename, Move, Delete or Unpack is refused,** the dialog says why. Before, the reason vanished at once.
+- **Uploading several files of which some fail:** what went wrong stays on the page, with a link to the folder shown
+  anew. Before, the page reloaded and the reason was lost.
+- **Folder pages opened at an address ending in `#…%`** have their toolbar again.
+- **A tag that is refused** stays in its field to be corrected, and **Upload from phone** makes a new link when the one
+  on the page has expired.
 
 ### Upgrading from 1.0.0.echo
 

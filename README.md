@@ -228,7 +228,8 @@ Its heading is the folder's name; its tags are under it, each leading to its sea
 has:
 
 - the bar: **New file** (only names of a known text format, then it opens in the editor), **Upload** (the
-  browser's file picker, several files at once; on the phone camera, gallery, files), **New folder**,
+  browser's file picker, several files at once; on the phone camera, gallery, files; when one does not go in, the page
+  says which and why), **New folder**,
   **From inbox** (see [Inbox](#inbox)), **Tags** (add one, the tags in use are suggested; remove one with × at the
   tag), **Add description** (creates README.md) and, on a computer, **Upload from phone** (an upload link for this
   folder as a QR code: scan it with the phone's camera, choose the photos; no login; 15 minutes, up to 10 files;
@@ -241,7 +242,8 @@ has:
 - **Edit** next to each text file (see the editor below);
 - **⋯** next to each file and subfolder: **Rename** (a new name), **Move** (a path: `archive/plan.md`, `../done/`,
   or `/inbox/` from the repository root, shown resolved while you type) and **Delete** (a folder only when empty),
-  each in a dialog that checks what you type; nothing is ever overwritten. An upload of a name that exists replaces
+  for a mail, picture or PDF also [**Unpack**](#unpack-a-mail-picture-or-pdf), each in a dialog that checks what you
+  type and says why when the server refuses; nothing is ever overwritten. An upload of a name that exists replaces
   it only after you say yes in the same dialog. After a change the page opens at the changed item.
 
 A Markdown page has **Edit** and **Raw** and shows its folder's tags, each leading to its search. The actions need
@@ -825,13 +827,15 @@ Test-driven, step by step: plan and status in [DEV.md](DEV.md) (each feature in 
 - How the pages are built:
   - Server pages are Thymeleaf templates in `src/main/resources/templates/`, all in one frame
     (`fragments/frame.html`, `fragments/head.html`). Times are written in UTC (`fragments/time.html`) and shown in
-    the browser's time zone by `/ui/times.js`.
+    the browser's time zone by `/ui/times.js`. The parts of an entry in the folder page's lists are in
+    `fragments/item.html`.
   - The look is one stylesheet, `/ui/mizoine.css`, of a few named building blocks: buttons (default, `primary`,
     `danger`), `toolbar`, `card`, `badge`, `notice` (the one message area of a page, `done` or `refused`), with
     spacing and sizes as CSS variables. Widths: narrow below 40em, wide from 64em; a toolbar shows its button labels
     when it has room (container queries). `/ui/gallery.html` shows each block once: new markup uses these classes.
   - The scripts keep their decisions in pure, Node-tested modules (`folder/folder.js`, `editor/editor.js`, `dates.js`);
-    `page.js` files only connect them to the page.
+    `page.js` files only connect them to the page, the folder page's with one module per feature beside it
+    (`items.js`, `uploads.js`, `tags.js`, `inbox.js`).
 - `mvn verify` runs all tests and Checkstyle (`final` wherever possible), and writes the API description
   [docs/openapi.yaml](docs/openapi.yaml) (the application itself does not serve it).
 - Known vulnerabilities in dependencies: `NVD_API_KEY=<key> mvn verify -Psecurity-check -DskipTests`

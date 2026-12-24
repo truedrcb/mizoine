@@ -90,15 +90,28 @@ function asChecked(target, hint) {
 	return 'skip' in target ? { unchanged: true } : { destination: target.destination, hint: hint(target) };
 }
 
-/** Step 93: what the dialog shows for a check: its text, whether it is a refusal, whether OK can make the change. */
-export function dialogState(said) {
-	return { text: said.error ?? said.hint ?? '', refused: 'error' in said, ready: !('error' in said || 'unchanged' in said) };
+/**
+ * Step 93: what the dialog shows for a check: its text, whether it is a refusal, whether OK can make the change.
+ * @param refusal what the server said to the change just tried: shown until the next typing
+ */
+export function dialogState(said, refusal = '') {
+	return { text: refusal || (said.error ?? said.hint ?? ''), refused: refusal !== '' || 'error' in said,
+		ready: !('error' in said || 'unchanged' in said) };
 }
 
 /** Step 93: the item at {@code url} by its path below this folder (the page opens there, if it shows it), else ''. */
 export function itemHere(folderUrl, url) {
 	const rest = url.startsWith(folderUrl) ? url.slice(folderUrl.length).replace(/\/$/, '') : '';
 	return decodeURIComponent(rest);
+}
+
+/** Step 93: the item named in the page's address ({@code #…}), else ''; also for one that cannot be decoded. */
+export function itemAsked(hash) {
+	try {
+		return decodeURIComponent(hash.slice(1));
+	} catch {
+		return '';
+	}
 }
 
 /** Walks the typed steps from {@code start}: '..' goes up (never above the repository), every name is checked. */
@@ -160,6 +173,17 @@ export async function uploadOne(actions, name, body, replace) {
 /** Whether the listing changed, and so reloads. */
 export function reloads(result) {
 	return ['uploaded', 'replaced', 'renamed', 'deleted'].includes(result.state);
+}
+
+/**
+ * How uploads ended.
+ * @param {{name: string, result: {state: string}}[]} results
+ * @returns {{changed: boolean, complete: boolean}} changed: the folder is to be shown anew; complete: everything went
+ *     in, nothing left to read
+ */
+export function uploadsEnd(results) {
+	return { changed: results.some(({ result }) => reloads(result)),
+		complete: results.every(({ result }) => reloads(result)) };
 }
 
 /**

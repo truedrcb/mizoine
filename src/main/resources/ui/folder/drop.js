@@ -1,7 +1,7 @@
 // f16: files and folders dropped onto a folder page (D1–D5), without the page: what is read, what is uploaded where,
 // and what is left out are decided here. The upload is Upload's (f07 D77): one PUT per file, never over a file
 // without asking. Tests: src/test/js/drop.test.mjs (node --test).
-import { checkFolderName, checkName, reloads, uploadOne } from './folder.js';
+import { checkFolderName, checkName, uploadOne, uploadsEnd } from './folder.js';
 
 /** D5: more files than this are asked about first. */
 export const MANY = 100;
@@ -104,8 +104,8 @@ export async function uploadDropped(actions, plan, replace, uploading = () => {}
 		results.push({ name, result });
 	}
 	results.push(...plan.left.map(({ name, reason }) => ({ name, result: { state: 'refused', error: reason } })));
-	return { changed: made || results.some(({ result }) => reloads(result)),
-		complete: results.every(({ result }) => reloads(result)), results };
+	const { changed, complete } = uploadsEnd(results);
+	return { changed: made || changed, complete, results };
 }
 
 /**

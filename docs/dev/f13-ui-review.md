@@ -89,6 +89,12 @@ Building blocks first (they help every later step), then each page; the layout b
   `replace` answer (a dialog's promise). The page reloads with the item's name as fragment and marks it (`.changed`,
   3 s). Removed: `renameBy` (the `prompt()` flow) and `moveTarget`'s branch for a cancelled prompt (dead).
   Untested in Java or Node: the DOM wiring of `page.js` (focus back, Esc), for the live check (step 98).
+- *Fixed 2026-12-24 (found in a review of the folder page's script, checked in Chrome):*
+  - **A refusal never stayed in the dialog:** after the action the dialog showed the field's check again, over the
+    server's answer. Now `dialogState(said, refusal)` decides both; the refusal stays until the next typing.
+  - **An address with a `#…` that cannot be decoded** (`#100%`) stopped the script before the toolbar was shown:
+    `itemAsked` takes it as no item.
+  - To check live: delete a folder that is not empty.
 
 ### 94. The frame by width and the repository menu  ☑
 - Wide and medium: one line: logo and name, breadcrumbs, search field (growing), Inbox (n), Git (n), the repository menu, the user and Log out with text.

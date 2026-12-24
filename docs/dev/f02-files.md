@@ -312,6 +312,9 @@ What Claude's "custom connector" (and other chat apps) need to log in.
       - removed as dead: `FrameInterceptor`'s case for a `.tags` file (a download, never a page with a frame), `moveTarget`'s unused default.
       - After that: `FrameInterceptor` 42/42, `folder.js` 65/65.
   - **Open:** checked live in a browser and on the phone (the layout, the "⋯" menus, scanning the QR code).
+  - *Fixed 2026-12-24 (found in a review of the folder page's script):* 36f: a refused tag stays in its field to be
+    corrected (checked in Chrome). 36g: opened again after its 15 minutes, "Upload from phone" makes a new link; before,
+    it showed the expired one (not checked in a browser).
 - *Review with the tools (2026-11-30, after commit e525514):* crapper all below 10 (highest `resolve`, CC 9, fully tested); dryer over main and test code: nothing new; mutator was clean after step 36. Read by hand, in the untested `ui/folder/page.js`:
   - **messages in three places:** the tag editor and "Upload from phone" had their own texts inline, and `message()` gave "undefined" for a state it did not know; now one table with every state, an unknown one falls back to the error text;
   - **adding an empty or present tag still wrote:** `withTag` gives back the same list then, but the page saved it anyway: a needless write and a new version of `.tags`, which another open window would then take for "changed meanwhile". Now no write; pinned by a test that `withTag` keeps the very same list.

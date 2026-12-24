@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- The parts of an entry in the folder page's lists (notes, subfolders, previews, files). Each begins with its own
+     space and is nothing when there is nothing to show. A link is a RepositoryController.Link. -->
+
+<!-- step 95 (D129): the icon of its kind, and its name as the link -->
+<th:block th:fragment="name(link)"><i th:class="|fa-solid ${link.icon()}|" aria-hidden="true"></i> <a th:href="${link.href}" th:text="${link.name}">note.md</a></th:block>
+
+<!-- step 36e: size and last change -->
+<th:block th:fragment="details(link)" th:if="${link.size}"> <small class="details"><th:block th:text="${link.size}">12 KB</th:block> · <time th:replace="~{fragments/time :: time(${link.modified})}"></time></small></th:block>
+
+<!-- step 71: the editor, where the file is editable and the user may write -->
+<th:block th:fragment="edit(link)" th:if="${link.edit}"> <a class="edit" th:href="${link.edit}" aria-label="Edit" title="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a></th:block>
+
+<!-- a subfolder's tags, and its facts in one line (f28 step 6) -->
+<th:block th:fragment="folder(part)"><th:block th:each="tag : ${part.tags}"> <span class="tag" th:text="${tag}">project</span></th:block><th:block th:if="${part.facts}"> <small class="facts" th:text="${part.facts}">2026-12-02 · bob@example.com</small></th:block></th:block>
+
+<!-- step 103: one page of a picture or document, opening its file -->
+<a th:fragment="thumbnail(image, href, alt)" th:href="${href}"><img th:src="${image.image}" th:width="${image.width}" th:height="${image.height}" loading="lazy" th:alt="${alt}" th:data-large="${image.large}"></a>
+
+<!-- step 103: in words, why there is no preview -->
+<p class="state" th:fragment="state(words)" th:if="${words}" th:text="${words}">No preview yet.</p>
+</body>
+</html>

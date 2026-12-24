@@ -52,6 +52,10 @@ yet), drawing on the server, other diagram languages.
   nothing else. Alternatives: `style-src 'unsafe-inline'` for the whole page (weakens it for every page); a nonce per
   page (Mermaid's inline `style` attributes are not covered by a nonce). A picture cannot be clicked inside, which
   `strict` forbids anyway; its text is not selectable (the code beside it is).
+  **To try first in step 2 (review 2026-12-24):** Mermaid measures its texts by drawing them in the page, before there
+  is a picture. If the policy blocks its `<style>` there, the boxes may come out too small for their texts, and the
+  console reports the blocked styles, which step 2's test forbids. If so, a way to draw outside the page's policy is
+  needed, e.g. a page of its own with its own policy in a sandboxed frame; decide it here before building.
 - **D4 — trust:** *Proposed:* `securityLevel: 'strict'` (no clicks, no HTML labels), as files may be written by agents
   and other users. Alternative: `loose` (HTML in labels; against the policy).
 - **D5 — colours:** *Proposed:* Mermaid's `default` theme for light and `dark` for dark, chosen from

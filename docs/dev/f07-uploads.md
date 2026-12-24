@@ -148,6 +148,10 @@ Replaces the upload part of step 36.
 - Checked in a real browser, and on the phone: a camera picture into a folder.
 - *Done 2026-11-26 (ub-mode):*
   - `#upload` with `<input type="file" multiple>`; `uploadOne`: name checked (NFC), `PUT` with `If-None-Match: *`; "exists" → `confirm` → `PUT` without a condition (simplified from the plan: the user has just said yes; an `If-Match` from a request right before would protect almost nothing). A line per file; the listing reloads after a change (`reloads`).
+- *Fixed 2026-12-24 (found in a review of the folder page's script, checked in Chrome):* the listing also reloaded when
+  only some of the files went in, so the reasons of the others were lost. Now it reloads at once only when all went in;
+  else the lines stay, with "Show the folder", as for dropped files (f16). `uploadsEnd` in `folder.js` decides it for
+  both.
 
 ### 73. Rename and delete in the browser  ☑
 *Requested 2026-11-26 (with D78).* Takes the delete of step 36 here.

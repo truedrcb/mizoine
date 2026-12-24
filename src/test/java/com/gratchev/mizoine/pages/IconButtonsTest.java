@@ -141,8 +141,9 @@ class IconButtonsTest {
 		for (final String url : PAGES) {
 			ICON_NAME.matcher(page(url)).results().map(MatchResult::group).forEach(named::add);
 		}
-		for (final String script : List.of("/ui/frame.js", "/ui/folder/page.js")) {
-			ICON_NAME.matcher(file(script)).results().map(MatchResult::group).forEach(named::add);
+		for (final String script : List.of("frame.js", "folder/elements.js", "folder/inbox.js", "folder/items.js",
+				"folder/page.js", "folder/tags.js", "folder/uploads.js")) {
+			ICON_NAME.matcher(file("/ui/" + script)).results().map(MatchResult::group).forEach(named::add);
 		}
 		final String icons = file(ICONS);
 

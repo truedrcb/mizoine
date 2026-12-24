@@ -58,6 +58,19 @@ pictures, documents, other files: one line each (36e) — step 86; thumbnails la
   - Not tested automatically: `page.js` (the "⋯" in the title lines, Add description): step 87 checks it live; the request itself (`createFile`) is tested in `folder.test.mjs`.
   - Tools: crapper all below 10 (highest `Preview.take` 7, `MarkdownRenderer.relocate` 6; `page.js` at most 8); dryer nothing new (the 4 known pairs); the same strict UTF-8 decoder of `TextFile.read` and `start` moved into one `strictUtf8()` first. mutator on `FolderPage`, `Preview`, `TextFile`, `MarkdownRenderer`: 7 of 43 survived at first; 4 killed by new tests (a NUL as the first byte; a NUL as the one byte after the start, still cut; an empty or blank README; no "…" for a subfolder without README), so 28 of 29 on the second run. The survivor is the description's `more = false`, which the template never shows (equivalent).
   - Known and accepted: heading ids of previews can repeat those of the description (`id="topic"` twice); a jump to `#topic` goes to the first, the description's.
+- *Refactored 2026-12-24 (after the review of the whole code; nothing changes for a user):*
+  - **`page.js` in parts,** one module per feature: `items.js` (the "⋯"), `uploads.js` (picker, drop, phone), `tags.js`,
+    `inbox.js`; shared by them `elements.js` (notice, buttons), `dialog.js` and `reload.js`. `page.js` (650 → 130 lines)
+    keeps the toolbar's forms and connects the rest.
+  - **`fragments/item.html`** has what `folder.html` repeated in each list: name with icon, details, Edit, a subfolder's
+    tags and facts, a thumbnail, the state.
+  - **Compared, before and after:** the HTML of seven folders byte for byte, and a click script in Chrome through
+    the page's actions (40 states, refusals too), except creating a file with New file (Add description, the same
+    request, is in it) and real files dropped from the computer, which a script cannot make. A page of 600 entries takes as long as before.
+  - New: `folder-page.test.mjs` loads the page's modules, so a wrong import fails the build. `IconButtonsTest` reads the
+    icons of all of them.
+  - Tools: complexity of every function in the scripts below 10; dryer nothing.
+- *Fixed 2026-12-24 (found in the same review):* f02 steps 36f and 36g, f07 step 72, f13 step 93.
 
 ### 87. Live check  ☐
 - A real folder with a `README.md`, notes and subfolders like comments, on the computer and the phone: readable, fast, the actions on each entry.
