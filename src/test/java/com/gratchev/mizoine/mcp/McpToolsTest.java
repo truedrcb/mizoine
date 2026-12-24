@@ -73,7 +73,7 @@ class McpToolsTest {
 	private static CallToolResult call(final List<SyncToolSpecification> tools, final String tool,
 			final Map<String, Object> arguments) {
 		return tools.stream().filter(spec -> spec.tool().name().equals(tool)).findFirst().orElseThrow()
-				.callHandler().apply(McpTransportContext.create(Map.of(McpTools.USER, "agent")), TestMcp.request(tool, arguments));
+				.callHandler().apply(McpTransportContext.create(Map.of(McpTool.USER, "agent")), TestMcp.request(tool, arguments));
 	}
 
 	private String call(final String tool, final String path) {

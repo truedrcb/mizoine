@@ -8,6 +8,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -143,7 +144,7 @@ class OAuthConfig {
 		return publicUrl(properties) + McpPaths.ENDPOINT;
 	}
 
-	private static OAuth2TokenValidator<Jwt> claim(final String description, final java.util.function.Predicate<Jwt> test) {
+	private static OAuth2TokenValidator<Jwt> claim(final String description, final Predicate<Jwt> test) {
 		return jwt -> test.test(jwt)
 				? OAuth2TokenValidatorResult.success()
 				: OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", description, null));

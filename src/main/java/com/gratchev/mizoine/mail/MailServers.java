@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -290,10 +291,10 @@ public class MailServers {
 	/** When it was sent (its {@code Date} header), else when it arrived, else never. */
 	private static Instant date(final Message message) throws MessagingException {
 		return header(message, DATE).flatMap(MailServers::parsedDate).or(() -> received(message))
-				.map(java.util.Date::toInstant).orElse(Instant.EPOCH);
+				.map(Date::toInstant).orElse(Instant.EPOCH);
 	}
 
-	private static Optional<java.util.Date> parsedDate(final String text) {
+	private static Optional<Date> parsedDate(final String text) {
 		try {
 			return Optional.of(new MailDateFormat().parse(text));
 		} catch (final ParseException e) {
@@ -301,7 +302,7 @@ public class MailServers {
 		}
 	}
 
-	private static Optional<java.util.Date> received(final Message message) {
+	private static Optional<Date> received(final Message message) {
 		try {
 			return Optional.ofNullable(message.getReceivedDate());
 		} catch (final MessagingException e) {

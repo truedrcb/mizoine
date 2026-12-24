@@ -60,6 +60,16 @@ of working (TDD, quality gates, commit policy).
   content of the user's private notes; no personal data.
 - **Words:** the glossary in DEV.md holds the domain terms. Add a term when a feature brings one.
 
+## Versions and releases
+
+- **Plain numbers** from 1.0.1 on (decided 2026-12-24 by the user): `1.0.1`, `1.0.2`, …; a larger change raises the
+  second or first number. 1.0.0 was released five times, with names (`1.0.0.alpha` to `1.0.0.echo`).
+- **While working:** what a user notices goes into [CHANGELOG.md](../../CHANGELOG.md) under "Unreleased".
+- **A release:** the version in `pom.xml`, the jar names in the README and in [mizoine.sh](../mizoine.sh); in the
+  changelog "Unreleased" becomes the version with its date, with a sentence on what it brings and "Upgrading from …";
+  "Released" in DEV.md. `mvn verify` green, the jar started once.
+- **By the user:** the commit, the tag (`v1.0.1`), the GitHub release with both jars.
+
 ## DEV.md stays short
 
 Only the status, the table of features, "Open" and the glossary. Anything longer belongs in a feature's file.

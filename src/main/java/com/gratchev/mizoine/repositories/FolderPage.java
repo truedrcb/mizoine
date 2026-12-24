@@ -45,10 +45,10 @@ record FolderPage(Part description, boolean addDescription, List<Part> notes, Li
 	 * @param folders the links of what is shown for the subfolders ({@link ShownFolders}), named by their paths
 	 * @param files the files' links, as the listing has them
 	 */
-	static FolderPage of(final RepositoryConfig config, final RepositoryAccess access, final List<String> folder,
+	static FolderPage of(final GrantedRepository granted, final List<String> folder,
 			final FolderListing listing, final List<Link> folders, final List<Link> files) {
 		final Optional<String> readme = readme(listing.files());
-		final Part description = readme.flatMap(name -> readable(config, access, folder, name))
+		final Part description = readme.flatMap(name -> readable(granted, folder, name))
 				.flatMap(TextFile::read)
 				.map(text -> new Part(link(files, readme.get()), null, MarkdownRenderer.render(text, readme.get()).html(), false,
 						List.of(), null))
@@ -62,21 +62,20 @@ record FolderPage(Part description, boolean addDescription, List<Part> notes, Li
 					rest.add(file);
 				}
 			} else {
-				note(config, access, folder, file).ifPresentOrElse(notes::add, () -> rest.add(file));
+				note(granted, folder, file).ifPresentOrElse(notes::add, () -> rest.add(file));
 			}
 		}
 		return new FolderPage(description, listing.writable() && readme.isEmpty(), notes,
-				folders.stream().map(subfolder -> subfolder(config, access, folder, subfolder)).toList(), rest,
-				facts(config, access, folder).orElse(null));
+				folders.stream().map(subfolder -> subfolder(granted, folder, subfolder)).toList(), rest,
+				facts(granted, folder).orElse(null));
 	}
 
 	/** Step 84: a Markdown file's first lines, if its start is text. */
-	private static Optional<Part> note(final RepositoryConfig config, final RepositoryAccess access,
-			final List<String> folder, final Link file) {
+	private static Optional<Part> note(final GrantedRepository granted, final List<String> folder, final Link file) {
 		if (!MarkdownPage.isMarkdown(file.name())) {
 			return Optional.empty();
 		}
-		return readable(config, access, folder, file.name()).flatMap(TextFile::start).map(start -> {
+		return readable(granted, folder, file.name()).flatMap(TextFile::start).map(start -> {
 			final Preview.Lines lines = Preview.lines(start.text(), start.cut());
 			return new Part(file, null, MarkdownRenderer.preview(lines.markdown(), file.name(), ""), lines.more(),
 					List.of(), null);
@@ -84,13 +83,13 @@ record FolderPage(Part description, boolean addDescription, List<Part> notes, Li
 	}
 
 	/** Step 85: a subfolder with its README's title and first lines, where it has one the user may read. */
-	private static Part subfolder(final RepositoryConfig config, final RepositoryAccess access, final List<String> folder,
+	private static Part subfolder(final GrantedRepository granted, final List<String> folder,
 			final Link subfolder) {
 		final List<String> segments = RepositoryFiles.below(folder, subfolder.name());
-		final Optional<String> readme = readme(RepositoryPaths.childFiles(config.root(), segments));
-		final String facts = facts(config, access, segments).map(PageFacts::line).orElse(null);
-		final List<String> tags = RepositoryFiles.tags(config, access, segments).map(Tags::texts).orElse(List.of());
-		return readme.flatMap(name -> readable(config, access, segments, name)).flatMap(TextFile::start)
+		final Optional<String> readme = readme(RepositoryPaths.childFiles(granted.root(), segments));
+		final String facts = facts(granted, segments).map(PageFacts::line).orElse(null);
+		final List<String> tags = granted.tags(segments).map(Tags::texts).orElse(List.of());
+		return readme.flatMap(name -> readable(granted, segments, name)).flatMap(TextFile::start)
 				.map(start -> {
 					final Preview.Lines lines = Preview.titled(start.text(), start.cut());
 					return new Part(subfolder, lines.title(), lines.markdown().isEmpty() ? null
@@ -101,16 +100,15 @@ record FolderPage(Part description, boolean addDescription, List<Part> notes, Li
 	}
 
 	/** f28 step 6: a folder's facts, where the user may read in it; its {@code meta.yaml} is never a link (as its tags). */
-	private static Optional<PageFacts> facts(final RepositoryConfig config, final RepositoryAccess access,
-			final List<String> folder) {
-		return RepositoryFiles.readableFolder(config, access, folder).map(MetaFile::read)
+	private static Optional<PageFacts> facts(final GrantedRepository granted, final List<String> folder) {
+		return granted.readableFolder(folder).map(MetaFile::read)
 				.flatMap(read -> read instanceof final MetaFile.Read.Found found ? Optional.of(PageFacts.of(found.facts()))
 						: Optional.empty());
 	}
 
 	/** Step 97: a folder's title: its README's leading heading, where it has one the user may read. */
-	static Optional<String> title(final RepositoryConfig config, final RepositoryAccess access, final List<String> folder) {
-		return readme(RepositoryPaths.childFiles(config.root(), folder)).flatMap(name -> readable(config, access, folder, name))
+	static Optional<String> title(final GrantedRepository granted, final List<String> folder) {
+		return readme(RepositoryPaths.childFiles(granted.root(), folder)).flatMap(name -> readable(granted, folder, name))
 				.flatMap(TextFile::start).flatMap(start -> Optional.ofNullable(Preview.titled(start.text(), start.cut()).title()));
 	}
 
@@ -119,9 +117,8 @@ record FolderPage(Part description, boolean addDescription, List<Part> notes, Li
 		return names.stream().filter(README::equalsIgnoreCase).findFirst();
 	}
 
-	private static Optional<Path> readable(final RepositoryConfig config, final RepositoryAccess access,
-			final List<String> folder, final String name) {
-		return RepositoryFiles.readable(config, access, RepositoryFiles.child(folder, name));
+	private static Optional<Path> readable(final GrantedRepository granted, final List<String> folder, final String name) {
+		return granted.readableFile(RepositoryFiles.child(folder, name));
 	}
 
 	private static Link link(final List<Link> files, final String name) {

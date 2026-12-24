@@ -1,14 +1,24 @@
 package com.gratchev.mizoine.mcp;
 
+import static com.gratchev.mizoine.mcp.McpTool.FROM;
+import static com.gratchev.mizoine.mcp.McpTool.IN_REPOSITORY;
+import static com.gratchev.mizoine.mcp.McpTool.PATH;
+import static com.gratchev.mizoine.mcp.McpTool.REPOSITORY;
+import static com.gratchev.mizoine.mcp.McpTool.TAGS;
+import static com.gratchev.mizoine.mcp.McpTool.error;
+import static com.gratchev.mizoine.mcp.McpTool.ok;
+import static com.gratchev.mizoine.mcp.McpTool.text;
+import static com.gratchev.mizoine.mcp.McpTool.texts;
+import static com.gratchev.mizoine.mcp.McpTool.where;
+
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
 import com.gratchev.mizoine.files.FileVersion;
@@ -25,11 +35,9 @@ import com.gratchev.mizoine.tags.TagsFile;
 import com.gratchev.mizoine.uploads.UploadLinkService;
 import com.gratchev.mizoine.uploads.UploadLinks;
 
-import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.json.McpJsonMapper;
 import io.modelcontextprotocol.server.McpStatelessServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpSchema;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 
 /**
@@ -39,17 +47,16 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
  */
 final class McpTools {
 
-	/** The logged-in user, put into the transport context by {@link McpConfig}. */
-	static final String USER = "user";
-
-	private static final String REPOSITORY = "repository";
-	private static final String PATH = "path";
 	private static final String CONTENT = "content";
 	private static final String NAME = "name";
 	private static final String IF_MATCH = "if_match";
-	private static final String FROM = "from";
 	private static final String TO = "to";
-	static final String TAGS = "tags";
+
+	private static final ToolArgument AT_PATH = ToolArgument.text(PATH,
+			"Path below the repository root, e.g. knowledge/ideas.md; a folder ends with '/'");
+	private static final ToolArgument UNCHANGED = ToolArgument.text(IF_MATCH, "Optional: the version from read_file or an "
+			+ "earlier write_file; done only if the file still has it").optional();
+
 	/** Step 74 (D80): the largest file read or uploaded as base64 through MCP; HTTP takes up to the file size limit. */
 	static final int MAX_BINARY_BYTES = 10 * 1024 * 1024;
 	/**
@@ -84,43 +91,52 @@ final class McpTools {
 
 	private List<SyncToolSpecification> fileTools() {
 		return List.of(
-				tool("list_repositories", "List the repositories you have access to.", schema(), this::listRepositories),
-				tool("list_folder", "List the subfolders and files of a folder you may see. Path '/' is the repository root. "
+				McpTool.of("list_repositories", "List the repositories you have access to.", List.of(), this::listRepositories),
+				McpTool.of("list_folder", "List the subfolders and files of a folder you may see. Path '/' is the repository root. "
 						+ "In details, \"bare\": true marks a subfolder with no files in it that you may see, at most "
 						+ "subfolders: list that folder next to find something.",
-						schema(REPOSITORY, PATH), this::listFolder),
-				tool("read_file", "Read a file exactly as stored: a text file (UTF-8, up to 2 MB) as text; a PNG, JPEG, GIF "
+						List.of(IN_REPOSITORY, AT_PATH), this::listFolder),
+				McpTool.of("read_file", "Read a file exactly as stored: a text file (UTF-8, up to 2 MB) as text; a PNG, JPEG, GIF "
 						+ "or WebP picture as an image; any other file (PDF, office document, …) as an embedded resource with its bytes in base64; "
 						+ "binary files up to 10 MB. The structured result also has its version: pass it as if_match when "
-						+ "writing the file back.", schema(REPOSITORY, PATH), this::readFile),
-				tool("write_file", "Create or replace a text file with exactly this content. The folder must exist "
+						+ "writing the file back.", List.of(IN_REPOSITORY, AT_PATH), this::readFile),
+				McpTool.of("write_file", "Create or replace a text file with exactly this content. The folder must exist "
 						+ "(create_folder). With if_match (the version from read_file, or from an earlier write_file), the "
 						+ "file is written only if nobody changed it since: always pass it when changing a file you read. "
 						+ "For pictures, PDFs and other binary files use upload_file." + REVIEW,
-						schema(REPOSITORY, PATH, CONTENT, IF_MATCH), this::writeFile),
-				tool("upload_file", "Create or replace a binary file (a picture, PDF, office document, …) with exactly these "
+						List.of(IN_REPOSITORY, AT_PATH, ToolArgument.text(CONTENT, "The complete new content of the file"),
+								UNCHANGED), this::writeFile),
+				McpTool.of("upload_file", "Create or replace a binary file (a picture, PDF, office document, …) with exactly these "
 						+ "bytes, given in base64; at most 10 MB. Its type comes from its name (photo.jpg, report.pdf). The "
 						+ "folder must exist (create_folder); if_match as for write_file. For text use write_file." + REVIEW,
-						uploadSchema(), this::uploadFile),
-				tool("create_folder", "Create a folder; its parent folder must exist." + REVIEW, schema(REPOSITORY, PATH),
+						List.of(IN_REPOSITORY, AT_PATH, ToolArgument.base64(CONTENT,
+								"The complete new content of the file, its bytes in base64 (RFC 4648)"), UNCHANGED), this::uploadFile),
+				McpTool.of("create_folder", "Create a folder; its parent folder must exist." + REVIEW, List.of(IN_REPOSITORY, AT_PATH),
 						this::createFolder),
-				tool("delete", "Delete a file, or an empty folder (path ending with '/'). Folders with content are not "
-						+ "deleted." + REVIEW, schema(REPOSITORY, PATH), this::delete),
-				tool("move", "Move or rename a file, or a folder with everything in it (paths ending with '/'), within the "
+				McpTool.of("delete", "Delete a file, or an empty folder (path ending with '/'). Folders with content are not "
+						+ "deleted." + REVIEW, List.of(IN_REPOSITORY, AT_PATH), this::delete),
+				McpTool.of("move", "Move or rename a file, or a folder with everything in it (paths ending with '/'), within the "
 						+ "repository. The destination's folder must exist; an existing destination is never overwritten. "
 						+ "With if_match (the version from read_file), a file is moved only if nobody changed it since."
-						+ REVIEW, schema(REPOSITORY, FROM, TO, IF_MATCH), this::move),
-				tool("create_upload_link", "Make a link for the person to upload photos, scans or documents they have (e.g. "
+						+ REVIEW, List.of(IN_REPOSITORY,
+								ToolArgument.text(FROM, "Path of the file or folder to move, e.g. inbox/note.md; a folder ends with '/'"),
+								ToolArgument.text(TO, "Its new path, e.g. knowledge/note.md; the folder it goes into must exist"),
+								UNCHANGED), this::move),
+				McpTool.of("create_upload_link", "Make a link for the person to upload photos, scans or documents they have (e.g. "
 						+ "a photo in this chat) into a folder (path ending with '/'): they open it, e.g. on their phone, and "
 						+ "choose the files; the bytes go straight to the folder, not through the chat. Use this instead of "
 						+ "upload_file for files the person has. Valid for 15 minutes and up to 10 files; with name, for one "
 						+ "file that gets this name. Afterwards find the files with list_folder." + REVIEW,
-						uploadLinkSchema(), this::createUploadLink),
-				tool("set_tags", "Replace the tags of a folder (path ending with '/'); an empty list removes them. Tags "
+						List.of(IN_REPOSITORY,
+								ToolArgument.text(PATH, "The folder to upload into, ending with '/', e.g. inbox/"),
+								ToolArgument.text(NAME, "Optional: the one name the file gets, e.g. receipt-2026-11-26.jpg; without it "
+										+ "files keep their own names").optional()), this::createUploadLink),
+				McpTool.of("set_tags", "Replace the tags of a folder (path ending with '/'); an empty list removes them. Tags "
 						+ "are words: letters, digits, -, _, /; statuses are key:value (status:open), one value per key. "
 						+ "list_folder shows the tags; list_tags the tags in use: keep to those where they fit. With "
 						+ "if_match (the folder's tags version), only if nobody changed them since." + REVIEW,
-						tagsSchema(), this::setTags));
+						List.of(IN_REPOSITORY, ToolArgument.text(PATH, "The folder, ending with '/'"),
+								ToolArgument.texts(TAGS, "The folder's new tags, e.g. [\"project\", \"status:open\"]"), UNCHANGED), this::setTags));
 	}
 
 	/** Step 64: a folder's tags, as the HTTP API sets them. */
@@ -140,24 +156,6 @@ final class McpTools {
 		};
 	}
 
-	private static Map<String, Object> tagsSchema() {
-		final Map<String, Object> properties = new LinkedHashMap<>();
-		properties.put(REPOSITORY, Map.of("type", "string", "description", DESCRIPTIONS.get(REPOSITORY)));
-		properties.put(PATH, Map.of("type", "string", "description", "The folder, ending with '/'"));
-		properties.put(TAGS, Map.of("type", "array", "items", Map.of("type", "string"),
-				"description", "The folder's new tags, e.g. [\"project\", \"status:open\"]"));
-		properties.put(IF_MATCH, Map.of("type", "string", "description", DESCRIPTIONS.get(IF_MATCH)));
-		return Map.of("type", "object", "properties", properties, "required", List.of(REPOSITORY, PATH, TAGS));
-	}
-
-	/** A list of texts; anything else is the agent's error, said in the answer. */
-	static List<String> texts(final Map<String, Object> arguments, final String name) {
-		if (!(arguments.get(name) instanceof final List<?> list) || !list.stream().allMatch(String.class::isInstance)) {
-			throw new IllegalArgumentException("Not a list of texts: " + name);
-		}
-		return list.stream().map(String.class::cast).toList();
-	}
-
 	private CallToolResult listRepositories(final String user, final Map<String, Object> arguments) {
 		return ok(json(files.repositories(user)));
 	}
@@ -166,8 +164,10 @@ final class McpTools {
 		return ok(json(files.listFolder(user, text(arguments, REPOSITORY), RepositoryFiles.segments(text(arguments, PATH)))));
 	}
 
-	/** The text as content (for every client), and text with version as structured content (step 42). */
-	/** Step 74 (D80): text as text; otherwise MCP's own content types, a picture as an image, else a base64 blob. */
+	/**
+	 * Text as text, for every client, and with its version as structured content (step 42); otherwise MCP's own content
+	 * types (step 74, D80): a picture as an image, else a base64 blob.
+	 */
 	private CallToolResult readFile(final String user, final Map<String, Object> arguments) {
 		final String path = text(arguments, PATH);
 		return switch (files.readContent(user, text(arguments, REPOSITORY), RepositoryFiles.segments(path),
@@ -285,34 +285,6 @@ final class McpTools {
 		};
 	}
 
-	/** A tool whose errors from {@link RepositoryFiles} (not found, misconfigured, not text) become tool errors. */
-	private static SyncToolSpecification tool(final String name, final String description,
-			final Map<String, Object> schema, final BiFunction<String, Map<String, Object>, CallToolResult> call) {
-		return SyncToolSpecification.builder()
-				.tool(McpSchema.Tool.builder(name, schema).description(description).build())
-				.callHandler((final McpTransportContext context, final CallToolRequest request) -> {
-					final Map<String, Object> arguments = request.arguments() == null ? Map.of() : request.arguments();
-					try {
-						return call.apply((String) context.get(USER), arguments);
-					} catch (final RepositoryFiles.NotVisibleException e) {
-						// the path as the agent wrote it, as in the tools' own "Not found"
-						return error("Not found: " + where(arguments));
-					} catch (final RepositoryFiles.MisconfiguredException | IllegalArgumentException e) {
-						return error(e.getMessage());
-					}
-				})
-				.build();
-	}
-
-	private static final Map<String, String> DESCRIPTIONS = Map.of(
-			REPOSITORY, "Repository name, from list_repositories",
-			PATH, "Path below the repository root, e.g. knowledge/ideas.md; a folder ends with '/'",
-			CONTENT, "The complete new content of the file",
-			IF_MATCH, "Optional: the version from read_file or an earlier write_file; done only if the file still has it",
-			FROM, "Path of the file or folder to move, e.g. inbox/note.md; a folder ends with '/'",
-			TO, "Its new path, e.g. knowledge/note.md; the folder it goes into must exist");
-
-	/** JSON schema of the arguments; all but {@code if_match} are required. */
 	/** Step 77 (D82, D87): a link where the agent may write; the person uploads through it without login. */
 	private CallToolResult createUploadLink(final String user, final Map<String, Object> arguments) {
 		final String path = text(arguments, PATH);
@@ -332,43 +304,6 @@ final class McpTools {
 		};
 	}
 
-	private static Map<String, Object> uploadLinkSchema() {
-		final Map<String, Object> properties = new LinkedHashMap<>();
-		properties.put(REPOSITORY, Map.of("type", "string", "description", DESCRIPTIONS.get(REPOSITORY)));
-		properties.put(PATH, Map.of("type", "string", "description", "The folder to upload into, ending with '/', e.g. inbox/"));
-		properties.put(NAME, Map.of("type", "string", "description",
-				"Optional: the one name the file gets, e.g. receipt-2026-11-26.jpg; without it files keep their own names"));
-		return Map.of("type", "object", "properties", properties, "required", List.of(REPOSITORY, PATH));
-	}
-
-	/** The arguments of upload_file: the content declared as base64 (JSON Schema {@code contentEncoding}). */
-	private static Map<String, Object> uploadSchema() {
-		final Map<String, Object> properties = new LinkedHashMap<>();
-		properties.put(REPOSITORY, Map.of("type", "string", "description", DESCRIPTIONS.get(REPOSITORY)));
-		properties.put(PATH, Map.of("type", "string", "description", DESCRIPTIONS.get(PATH)));
-		properties.put(CONTENT, Map.of("type", "string", "contentEncoding", "base64",
-				"description", "The complete new content of the file, its bytes in base64 (RFC 4648)"));
-		properties.put(IF_MATCH, Map.of("type", "string", "description", DESCRIPTIONS.get(IF_MATCH)));
-		return Map.of("type", "object", "properties", properties, "required", List.of(REPOSITORY, PATH, CONTENT));
-	}
-
-	private static Map<String, Object> schema(final String... arguments) {
-		final Map<String, Object> properties = new LinkedHashMap<>();
-		for (final String argument : arguments) {
-			properties.put(argument, Map.of("type", "string", "description", DESCRIPTIONS.get(argument)));
-		}
-		return Map.of("type", "object", "properties", properties,
-				"required", List.of(arguments).stream().filter(argument -> !IF_MATCH.equals(argument)).toList());
-	}
-
-	/** A text argument; missing or not text is the agent's error, said in the tool's answer. */
-	static String text(final Map<String, Object> arguments, final String name) {
-		if (!(arguments.get(name) instanceof final String value)) {
-			throw new IllegalArgumentException("Missing argument: " + name);
-		}
-		return value;
-	}
-
 	/** The optional {@code if_match}: absent, or a version as text. */
 	private static Optional<String> version(final Map<String, Object> arguments) {
 		final Object value = arguments.get(IF_MATCH);
@@ -378,33 +313,16 @@ final class McpTools {
 		return Optional.ofNullable((String) value);
 	}
 
-	/** The path the tool works on, as the agent wrote it: {@code path}, or for {@code move} its {@code from}. */
-	private static String where(final Map<String, Object> arguments) {
-		return where(arguments, arguments.containsKey(FROM) ? FROM : PATH);
-	}
-
 	/** The file's URL path on this server, encoded, as for HTTP (step 74). */
 	private static String url(final Map<String, Object> arguments) {
 		return RepositoryFiles.url(text(arguments, REPOSITORY), RepositoryFiles.segments(text(arguments, PATH)), false);
 	}
 
-		private static String where(final Map<String, Object> arguments, final String path) {
-		return text(arguments, REPOSITORY) + "/" + text(arguments, path).replaceFirst("^/", "");
-	}
-
 	private String json(final Object value) {
 		try {
 			return json.writeValueAsString(value);
-		} catch (final java.io.IOException e) {
+		} catch (final IOException e) {
 			throw new IllegalStateException(e);
 		}
-	}
-
-	private static CallToolResult ok(final String text) {
-		return CallToolResult.builder().addTextContent(text).isError(false).build();
-	}
-
-	static CallToolResult error(final String text) {
-		return CallToolResult.builder().addTextContent(text).isError(true).build();
 	}
 }

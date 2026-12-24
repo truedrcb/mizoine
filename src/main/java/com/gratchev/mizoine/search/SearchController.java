@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.gratchev.mizoine.ApiTexts;
+import com.gratchev.mizoine.JsonAnswer;
 import com.gratchev.mizoine.tags.Tag;
 
 import io.swagger.v3.oas.annotations.Hidden;
@@ -170,16 +171,12 @@ class SearchController {
 	/** Always JSON, also without an Accept header (the pages' default is HTML, D6). */
 	private ResponseEntity<Object> json(final Principal principal, final Optional<String> repository, final Asked asked) {
 		try {
-			return json(HttpStatus.OK, asked.search(search, principal.getName(), repository));
+			return JsonAnswer.json(HttpStatus.OK, asked.search(search, principal.getName(), repository));
 		} catch (final IllegalArgumentException e) {
-			return json(HttpStatus.BAD_REQUEST, new Refusal(e.getMessage()));
+			return JsonAnswer.json(HttpStatus.BAD_REQUEST, new Refusal(e.getMessage()));
 		} catch (final NotSearchableException e) {
-			return json(HttpStatus.SERVICE_UNAVAILABLE,
+			return JsonAnswer.json(HttpStatus.SERVICE_UNAVAILABLE,
 					new Unavailable("There is no search index to answer from yet.", e.indexes()));
 		}
-	}
-
-	private static ResponseEntity<Object> json(final HttpStatus status, final Object body) {
-		return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
 	}
 }

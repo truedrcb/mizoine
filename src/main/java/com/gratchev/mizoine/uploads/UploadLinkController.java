@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import com.gratchev.mizoine.JsonAnswer;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 
 import io.swagger.v3.oas.annotations.Hidden;
@@ -67,19 +68,19 @@ class UploadLinkController {
 			@PathVariable("path") final String path, @RequestBody(required = false) final LinkRequest request,
 			final Principal principal) {
 		if (!RepositoryFiles.isFolder(path)) {
-			return json(HttpStatus.BAD_REQUEST, new Refusal("Upload links are for folders: a folder's path ends with '/'."));
+			return JsonAnswer.json(HttpStatus.BAD_REQUEST, new Refusal("Upload links are for folders: a folder's path ends with '/'."));
 		}
 		final Optional<String> name = Optional.ofNullable(request).map(LinkRequest::name);
 		try {
 			return switch (service.create(principal.getName(), repository, RepositoryFiles.segments(path), name)) {
-				case UploadLinkService.Made.Link link -> json(HttpStatus.CREATED, new LinkAnswer(link.url(), link.expires()));
-				case UploadLinkService.Made.TooMany many -> json(HttpStatus.TOO_MANY_REQUESTS, new Refusal(
+				case UploadLinkService.Made.Link link -> JsonAnswer.json(HttpStatus.CREATED, new LinkAnswer(link.url(), link.expires()));
+				case UploadLinkService.Made.TooMany many -> JsonAnswer.json(HttpStatus.TOO_MANY_REQUESTS, new Refusal(
 						"Too many open upload links (" + UploadLinks.MAX_OPEN_PER_USER + "): wait until some expire."));
-				case UploadLinkService.Made.NoPublicUrl none -> json(HttpStatus.CONFLICT, new Refusal(
+				case UploadLinkService.Made.NoPublicUrl none -> JsonAnswer.json(HttpStatus.CONFLICT, new Refusal(
 						"This Mizoine has no public address set, so it cannot make upload links."));
 			};
 		} catch (final IllegalArgumentException e) {
-			return json(HttpStatus.BAD_REQUEST, new Refusal(e.getMessage()));
+			return JsonAnswer.json(HttpStatus.BAD_REQUEST, new Refusal(e.getMessage()));
 		}
 	}
 
@@ -128,11 +129,11 @@ class UploadLinkController {
 			case UploadLinkService.Uploaded.Done done -> ResponseEntity.status(HttpStatus.CREATED)
 					.header(HttpHeaders.ETAG, done.etag()).contentType(MediaType.APPLICATION_JSON)
 					.body(new Refusal("Uploaded " + done.name() + "."));
-			case UploadLinkService.Uploaded.Exists exists -> json(HttpStatus.PRECONDITION_FAILED,
+			case UploadLinkService.Uploaded.Exists exists -> JsonAnswer.json(HttpStatus.PRECONDITION_FAILED,
 					new Refusal("A file of that name exists already: not uploaded."));
-			case UploadLinkService.Uploaded.TooLarge large -> json(HttpStatus.CONTENT_TOO_LARGE,
+			case UploadLinkService.Uploaded.TooLarge large -> JsonAnswer.json(HttpStatus.CONTENT_TOO_LARGE,
 					new Refusal("Too large for the server: not uploaded."));
-			case UploadLinkService.Uploaded.NotValid notValid -> json(HttpStatus.NOT_FOUND, new Refusal(NOT_VALID));
+			case UploadLinkService.Uploaded.NotValid notValid -> JsonAnswer.json(HttpStatus.NOT_FOUND, new Refusal(NOT_VALID));
 		};
 	}
 
@@ -144,7 +145,7 @@ class UploadLinkController {
 	@Hidden // no operation: always 404
 	ResponseEntity<Object> nothingElse(final HttpServletResponse response) {
 		secret(response);
-		return json(HttpStatus.NOT_FOUND, new Refusal(NOT_VALID));
+		return JsonAnswer.json(HttpStatus.NOT_FOUND, new Refusal(NOT_VALID));
 	}
 
 	/** D88: the token is in the URL: sent nowhere else, kept by no cache, shown by no search engine. */
@@ -152,9 +153,5 @@ class UploadLinkController {
 		response.setHeader("Referrer-Policy", "no-referrer");
 		response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
 		response.setHeader("X-Robots-Tag", "noindex");
-	}
-
-	private static ResponseEntity<Object> json(final HttpStatus status, final Object body) {
-		return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
 	}
 }

@@ -74,7 +74,7 @@ class McpSearchToolTest {
 	private CallToolResult search(final Map<String, Object> arguments) {
 		return tools(Optional.of(new Search(files, indexes))).stream().filter(spec -> spec.tool().name().equals("search"))
 				.findFirst().orElseThrow()
-				.callHandler().apply(McpTransportContext.create(Map.of(McpTools.USER, "agent")), TestMcp.request("search", arguments));
+				.callHandler().apply(McpTransportContext.create(Map.of(McpTool.USER, "agent")), TestMcp.request("search", arguments));
 	}
 
 	private void reindex() {
@@ -144,7 +144,7 @@ class McpSearchToolTest {
 	private CallToolResult tool(final String name, final Map<String, Object> arguments) {
 		return tools(Optional.of(new Search(files, indexes))).stream().filter(spec -> spec.tool().name().equals(name))
 				.findFirst().orElseThrow()
-				.callHandler().apply(McpTransportContext.create(Map.of(McpTools.USER, "agent")), TestMcp.request(name, arguments));
+				.callHandler().apply(McpTransportContext.create(Map.of(McpTool.USER, "agent")), TestMcp.request(name, arguments));
 	}
 
 	@Test

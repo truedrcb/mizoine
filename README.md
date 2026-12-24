@@ -18,22 +18,22 @@ Needs Java 25. Download the jar from [GitHub releases](https://github.com/truedr
 (no Maven needed then), or build it with Maven 3.9+:
 
 ```sh
-mvn verify                                    # build and test → target/mizoine-1.0.0.jar (and mizoine-tools-1.0.0.jar)
+mvn verify                                    # build and test → target/mizoine-1.0.1.jar (and mizoine-tools-1.0.1.jar)
 ```
 
-With a downloaded jar, use its path instead of `target/mizoine-1.0.0.jar` below, and take `users.example.yaml`
+With a downloaded jar, use its path instead of `target/mizoine-1.0.1.jar` below, and take `users.example.yaml`
 and `repositories.example/` from the repository.
 
 ```sh
 cp users.example.yaml users.yaml
-java -jar target/mizoine-1.0.0.jar hash-password  # asks for a password, prints its hash
+java -jar target/mizoine-1.0.1.jar hash-password  # asks for a password, prints its hash
 # put your username and the hash into users.yaml
 cp -r repositories.example repositories       # example repository "notes"
 # in repositories/notes.yaml: replace "alice" with your username
-java -jar target/mizoine-1.0.0.jar --mizoine.users-file=users.yaml --mizoine.repositories-dir=repositories
+java -jar target/mizoine-1.0.1.jar --mizoine.users-file=users.yaml --mizoine.repositories-dir=repositories
 ```
 
-**The tools jar,** `mizoine-tools-1.0.0.jar` (3 MB, no server in it), is not needed to run Mizoine. It has two
+**The tools jar,** `mizoine-tools-1.0.1.jar` (3 MB, no server in it), is not needed to run Mizoine. It has two
 commands: `hash-password`, the same as in the server's jar, and `migrate-0.1`, which
 [moves a repository of the old Mizoine](#from-the-old-mizoine-01) to this one.
 
@@ -727,7 +727,7 @@ Git, the `git` program.
 
    ```sh
    export LANG=C.UTF-8                                         # for names like "Rücksendung.pdf"
-   java -jar mizoine-tools-1.0.0.jar migrate-0.1 /path/to/repository > report.txt
+   java -jar mizoine-tools-1.0.1.jar migrate-0.1 /path/to/repository > report.txt
    ```
 3. **Read "To look at"** at the end of the report: links that lead nowhere, names that had to be numbered, files it
    does not know. If something is in the way (a file already there), nothing is changed until you solve it.

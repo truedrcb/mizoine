@@ -25,6 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.view.RedirectView;
 
 import com.gratchev.mizoine.ApiTexts;
+import com.gratchev.mizoine.JsonAnswer;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 import com.gratchev.mizoine.users.KnownUsers;
 
@@ -325,14 +326,10 @@ class GitController {
 	 */
 	private ResponseEntity<Object> answer(final Path root, final GitOutcome outcome) {
 		return switch (outcome) {
-			case GitOutcome.Done done -> json(HttpStatus.OK, git.status(root)
+			case GitOutcome.Done done -> JsonAnswer.json(HttpStatus.OK, git.status(root)
 					.orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, NOT_A_REPOSITORY)));
-			case GitOutcome.Refused refused -> json(HttpStatus.CONFLICT, new Refusal(refused.message()));
+			case GitOutcome.Refused refused -> JsonAnswer.json(HttpStatus.CONFLICT, new Refusal(refused.message()));
 		};
-	}
-
-	private static ResponseEntity<Object> json(final HttpStatus status, final Object body) {
-		return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
 	}
 
 	/** The page's forms: the action, then back to the page (Post/Redirect/Get, 303), which shows the result. */
@@ -373,7 +370,7 @@ class GitController {
 	/** A request body that is no JSON of this form. */
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	ResponseEntity<Object> unreadable(final HttpMessageNotReadableException e) {
-		return json(HttpStatus.BAD_REQUEST, new Refusal("Unreadable request: " + SELECTION));
+		return JsonAnswer.json(HttpStatus.BAD_REQUEST, new Refusal("Unreadable request: " + SELECTION));
 	}
 
 	/**
@@ -382,7 +379,7 @@ class GitController {
 	 */
 	@ExceptionHandler({IllegalArgumentException.class, GitTimeoutException.class})
 	ResponseEntity<Object> notDone(final RuntimeException e) {
-		return json(e instanceof GitTimeoutException ? HttpStatus.GATEWAY_TIMEOUT : HttpStatus.BAD_REQUEST,
+		return JsonAnswer.json(e instanceof GitTimeoutException ? HttpStatus.GATEWAY_TIMEOUT : HttpStatus.BAD_REQUEST,
 				new Refusal(e.getMessage()));
 	}
 

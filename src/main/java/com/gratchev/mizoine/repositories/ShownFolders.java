@@ -30,8 +30,7 @@ public final class ShownFolders {
 
 	/** @param first whether it is directly in the listed folder: then all its subfolders take its place (D1) */
 	private Stream<List<String>> shown(final GrantedRepository granted, final List<String> folder, final boolean first) {
-		if (inbox.isInbox(folder) || !RepositoryFiles.isBare(granted.config(), granted.access(), folder)
-				|| isLink(granted, folder)) {
+		if (inbox.isInbox(folder) || !granted.isBare(folder) || isLink(granted, folder)) {
 			return Stream.of(folder);
 		}
 		final List<List<String>> subfolders = subfolders(granted, folder).toList();
@@ -43,12 +42,10 @@ public final class ShownFolders {
 
 	/** Never passed: a link up would make a path without an end. */
 	private static boolean isLink(final GrantedRepository granted, final List<String> folder) {
-		return !RepositoryPaths.realSegments(granted.config().root(), folder)
-				.equals(RepositoryPaths.realEntry(granted.config().root(), folder));
+		return !granted.realSegments(folder).equals(RepositoryPaths.realEntry(granted.root(), folder));
 	}
 
 	private static Stream<List<String>> subfolders(final GrantedRepository granted, final List<String> folder) {
-		return RepositoryFiles.visibleFolders(granted.config(), granted.access(), folder).stream()
-				.map(name -> RepositoryFiles.child(folder, name));
+		return granted.visibleFolders(folder).stream().map(name -> RepositoryFiles.child(folder, name));
 	}
 }

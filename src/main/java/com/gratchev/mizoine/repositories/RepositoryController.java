@@ -53,7 +53,6 @@ class RepositoryController {
 	private static final String RAW = "raw";
 	/** The editor page (step 39, D28): the file's URL path as parameter {@code file}. */
 	private static final String EDITOR = "/ui/editor.html?file=";
-	/** Step 36e: the last change, to the minute, in the server's time zone. */
 
 	// HTML and JSON on one URL: documented once, see ApiTexts
 	private static final String SUMMARY = "Folder or file of a repository";
@@ -86,18 +85,18 @@ class RepositoryController {
 	private sealed interface Target {
 
 		/** The repository file is readable, but the repository is configured wrongly (D8). */
-		record Problem(RepositoryConfig config, RepositoryAccess access) implements Target {
+		record Problem(GrantedRepository granted) implements Target {
 		}
 
 		/** A folder URL without trailing slash (D5). */
 		record Redirect(String url) implements Target {
 		}
 
-		record Folder(RepositoryConfig config, RepositoryAccess access, List<String> segments) implements Target {
+		record Folder(GrantedRepository granted, List<String> segments) implements Target {
 		}
 
 		/** A readable file: its real path, already checked, and where it is in the repository. */
-		record File(RepositoryConfig config, List<String> segments, Path path) implements Target {
+		record File(String repository, List<String> segments, Path path) implements Target {
 		}
 	}
 
@@ -153,7 +152,7 @@ class RepositoryController {
 		return switch (target(repository, path, principal)) {
 			case Target.Problem problem -> {
 				final RepositoryProblem details = problem(problem);
-				model.addAttribute(REPOSITORY, problem.config().name());
+				model.addAttribute(REPOSITORY, problem.granted().name());
 				model.addAttribute("file", details.file());
 				model.addAttribute("problems", details.problems());
 				response.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
@@ -169,7 +168,7 @@ class RepositoryController {
 				// step 96 (D127): the folder's own name, the repository's at its root; the path is in the breadcrumbs
 				model.addAttribute("heading", folder.segments().isEmpty() ? listing.repository() : folder.segments().getLast());
 				// steps 83–86: the default layout
-				model.addAttribute("page", FolderPage.of(folder.config(), folder.access(), folder.segments(), listing,
+				model.addAttribute("page", FolderPage.of(folder.granted(), folder.segments(), listing,
 						folderLinks(principal.getName(), folder), fileLinks(listing, folder.segments())));
 				model.addAttribute("folderUrl", RepositoryUrls.url(listing.repository(), folder.segments(), true));
 				fromInbox(listing, folder.segments(), principal.getName()).ifPresent(url -> model.addAttribute("inbox", url));
@@ -236,19 +235,17 @@ class RepositoryController {
 	private Target target(final String repository, final String path, final Principal principal) {
 		final GrantedRepository granted = GrantedRepository.find(registry, repository, principal.getName())
 				.orElseThrow(GrantedRepository::notFound);
-		final RepositoryConfig config = granted.config();
-		final RepositoryAccess access = granted.access();
 		if (granted.hasProblems()) {
-			return new Target.Problem(config, access);
+			return new Target.Problem(granted);
 		}
 		final List<String> segments = RepositoryUrls.segments(path);
 		final boolean folderUrl = RepositoryUrls.isFolder(path);
-		if (RepositoryFiles.mayEnter(config, access, segments)) {
-			return folderUrl ? new Target.Folder(config, access, segments)
-					: new Target.Redirect(RepositoryUrls.url(config.name(), segments, true));
+		if (granted.mayEnter(segments)) {
+			return folderUrl ? new Target.Folder(granted, segments)
+					: new Target.Redirect(RepositoryUrls.url(granted.name(), segments, true));
 		}
-		return RepositoryFiles.readable(config, access, segments).filter(file -> !folderUrl)
-				.map(file -> new Target.File(config, segments, file))
+		return granted.readableFile(segments).filter(file -> !folderUrl)
+				.map(file -> new Target.File(granted.name(), segments, file))
 				.orElseThrow(GrantedRepository::notFound);
 	}
 
@@ -266,10 +263,10 @@ class RepositoryController {
 		response.addHeader(HttpHeaders.VARY, HttpHeaders.ACCEPT);
 		model.addAttribute("document", document);
 		model.addAttribute("rawHref", UriUtils.encodePathSegment(name, StandardCharsets.UTF_8) + "?" + RAW);
-		model.addAttribute("editHref", editor(file.config().name(), file.segments()));
+		model.addAttribute("editHref", editor(file.repository(), file.segments()));
 		// step 36f (D94): the folder's tags; a readable file lies inside a grant, so its folder's tags are readable (D68)
 		model.addAttribute("tags", TagsFile.read(file.path().getParent()).texts());
-		model.addAttribute("repository", file.config().name());
+		model.addAttribute("repository", file.repository());
 		return "document";
 	}
 
@@ -284,7 +281,7 @@ class RepositoryController {
 
 	/** f30: each by its path below this folder; the inbox marked as such (D7). */
 	private List<Link> folderLinks(final String user, final Target.Folder folder) {
-		return shownFolders.in(user, folder.config().name(), folder.segments()).stream()
+		return shownFolders.in(user, folder.granted().name(), folder.segments()).stream()
 				.map(path -> new Link(String.join("/", path),
 						path.stream().map(name -> href(name) + "/").collect(Collectors.joining()), null, null, null,
 						inbox.isInbox(RepositoryFiles.below(folder.segments(), String.join("/", path))) ? "inbox" : "folder"))
@@ -312,12 +309,12 @@ class RepositoryController {
 	}
 
 	private static FolderListing listing(final Target.Folder target) {
-		return RepositoryFiles.listing(target.config(), target.access(), target.segments());
+		return FolderLister.list(target.granted(), target.segments());
 	}
 
 	private static RepositoryProblem problem(final Target.Problem target) {
-		final RepositoryConfig config = target.config();
-		return target.access().isWholeRepository()
+		final RepositoryConfig config = target.granted().config();
+		return target.granted().access().isWholeRepository()
 				? new RepositoryProblem(config.name(), RepositoryProblem.NOT_AVAILABLE, config.name() + ".yaml", config.problems())
 				: new RepositoryProblem(config.name(), RepositoryProblem.NOT_AVAILABLE, null, null);
 	}

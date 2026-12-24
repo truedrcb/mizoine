@@ -4,10 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
@@ -16,12 +13,9 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 import com.gratchev.mizoine.files.FileVersion;
-import com.gratchev.mizoine.files.TextFormats;
-
 import com.gratchev.mizoine.repositories.RepositoryWriter.DeleteResult;
 import com.gratchev.mizoine.repositories.RepositoryWriter.FolderResult;
 import com.gratchev.mizoine.repositories.RepositoryWriter.MoveResult;
@@ -34,7 +28,7 @@ import com.gratchev.mizoine.tags.TagsFile;
  * What a user may do with repository files, the same for every way in: the HTTP file API, the MCP tools for agents.
  * Access follows the grants: read and write inside a granted folder, folders above it only show the way down (D4),
  * hidden names never (D3). Paths are segments below the repository root, already split from a URL or a tool
- * argument and not yet checked: everything is checked here.
+ * argument and not yet checked: everything is checked here, by the rule in {@link GrantedRepository}.
  */
 public class RepositoryFiles {
 
@@ -97,7 +91,7 @@ public class RepositoryFiles {
 
 	public FolderListing listFolder(final String user, final String repository, final List<String> segments) {
 		final GrantedRepository granted = enterable(user, repository, segments);
-		return listing(granted.config(), granted.access(), segments);
+		return FolderLister.list(granted, segments);
 	}
 
 	/**
@@ -106,8 +100,8 @@ public class RepositoryFiles {
 	 */
 	public Optional<FolderListing> writableFolder(final String user, final String repository, final List<String> segments) {
 		return GrantedRepository.find(registry, repository, user)
-				.filter(granted -> mayEnter(granted.config(), granted.access(), segments))
-				.map(granted -> listing(granted.config(), granted.access(), segments))
+				.filter(granted -> granted.mayEnter(segments))
+				.map(granted -> FolderLister.list(granted, segments))
 				.filter(FolderListing::writable);
 	}
 
@@ -117,11 +111,7 @@ public class RepositoryFiles {
 	 */
 	public boolean isWritableFolder(final String user, final String repository, final List<String> segments) {
 		return GrantedRepository.find(registry, repository, user)
-				.filter(granted -> isWritableFolder(granted, segments)).isPresent();
-	}
-
-	private static boolean isWritableFolder(final GrantedRepository granted, final List<String> segments) {
-		return granted.access().canWriteIn(segments) && mayEnter(granted.config(), granted.access(), segments);
+				.filter(granted -> granted.isWritableFolder(segments)).isPresent();
 	}
 
 	/**
@@ -129,9 +119,9 @@ public class RepositoryFiles {
 	 * any other folder. On every page: counted by name, without what a listing says of each.
 	 */
 	public OptionalInt items(final String user, final String repository, final List<String> segments) {
-		return GrantedRepository.find(registry, repository, user).filter(granted -> isWritableFolder(granted, segments))
-				.map(granted -> OptionalInt.of(visibleFolders(granted.config(), granted.access(), segments).size()
-						+ (int) visibleFiles(granted.config(), granted.access(), segments).keySet().stream()
+		return GrantedRepository.find(registry, repository, user).filter(granted -> granted.isWritableFolder(segments))
+				.map(granted -> OptionalInt.of(granted.visibleFolders(segments).size()
+						+ (int) granted.visibleFiles(segments).keySet().stream()
 								.filter(name -> !TagsFile.NAME.equals(name)).count()))
 				.orElse(OptionalInt.empty());
 	}
@@ -145,14 +135,10 @@ public class RepositoryFiles {
 	public Optional<List<String>> filesIfAll(final String user, final String repository, final List<String> segments,
 			final Predicate<String> asked) {
 		final GrantedRepository granted = enterable(user, repository, segments);
-		final RepositoryConfig config = granted.config();
-		final RepositoryAccess access = granted.access();
-		if (RepositoryPaths.hasChildFile(config.root(), segments, name -> !asked.test(name)
-				&& readable(config, access, child(segments, name)).isPresent())
-				|| !visibleFolders(config, access, segments).isEmpty()) {
+		if (granted.hasVisibleFile(segments, name -> !asked.test(name)) || !granted.visibleFolders(segments).isEmpty()) {
 			return Optional.empty();
 		}
-		return Optional.of(List.copyOf(visibleFiles(config, access, segments).keySet()));
+		return Optional.of(List.copyOf(granted.visibleFiles(segments).keySet()));
 	}
 
 	/** Whether the user may read this file: it exists, and is neither hidden nor outside their grants. */
@@ -170,14 +156,14 @@ public class RepositoryFiles {
 
 	/** @return the repository, if the user may see it; never an exception, so a page can ask about any name */
 	public Optional<Visible> visible(final String user, final String repository) {
-		return GrantedRepository.find(registry, repository, user).map(granted -> new Visible(granted.config().name(),
-				granted.access().canUseGit() ? Optional.of(granted.config().root()) : Optional.empty()));
+		return GrantedRepository.find(registry, repository, user).map(granted -> new Visible(granted.name(),
+				granted.access().canUseGit() ? Optional.of(granted.root()) : Optional.empty()));
 	}
 
 	/** Step 97: the title of a repository's description (its root README's heading), where the user may read it. */
 	public Optional<String> title(final String user, final String repository) {
 		return GrantedRepository.find(registry, repository, user).filter(granted -> !granted.hasProblems())
-				.flatMap(granted -> FolderPage.title(granted.config(), granted.access(), List.of()));
+				.flatMap(granted -> FolderPage.title(granted, List.of()));
 	}
 
 	/**
@@ -189,7 +175,7 @@ public class RepositoryFiles {
 		if (!granted.access().canUseGit()) {
 			throw new NotVisibleException(repository, List.of(FolderGrant.GIT));
 		}
-		return granted.config().root();
+		return granted.root();
 	}
 
 	/**
@@ -198,7 +184,7 @@ public class RepositoryFiles {
 	 */
 	public Function<String, Optional<String>> fileLinks(final String user, final String repository) {
 		final GrantedRepository granted = usable(user, repository, List.of());
-		return path -> readable(granted.config(), granted.access(), segments(path))
+		return path -> granted.readableFile(segments(path))
 				.map(file -> RepositoryUrls.url(repository, segments(path), false));
 	}
 
@@ -218,7 +204,7 @@ public class RepositoryFiles {
 	/** @throws NotVisibleException without a grant; MisconfiguredException for a repository with problems */
 	public SearchArea searchArea(final String user, final String repository) {
 		final GrantedRepository granted = usable(user, repository, List.of());
-		return new SearchArea(repository, granted.config().root(), granted.access().readableFolders());
+		return new SearchArea(repository, granted.root(), granted.access().readableFolders());
 	}
 
 	/**
@@ -250,14 +236,8 @@ public class RepositoryFiles {
 	 */
 	public Optional<Path> findable(final String user, final String repository, final List<String> segments,
 			final boolean folder) {
-		final Optional<GrantedRepository> granted = GrantedRepository.find(registry, repository, user)
-				.filter(found -> !found.hasProblems());
-		if (granted.isEmpty()) {
-			return Optional.empty();
-		}
-		final RepositoryConfig config = granted.get().config();
-		final RepositoryAccess access = granted.get().access();
-		return folder ? readableFolder(config, access, segments) : readable(config, access, segments);
+		return GrantedRepository.find(registry, repository, user).filter(granted -> !granted.hasProblems())
+				.flatMap(granted -> folder ? granted.readableFolder(segments) : granted.readableFile(segments));
 	}
 
 	/**
@@ -276,7 +256,7 @@ public class RepositoryFiles {
 	 */
 	public FolderTags folderTags(final String user, final String repository, final List<String> segments) {
 		final GrantedRepository granted = enterable(user, repository, segments);
-		return readableFolder(granted.config(), granted.access(), segments)
+		return granted.readableFolder(segments)
 				.map(folder -> new FolderTags(TagsFile.read(folder),
 						FileVersion.of(folder.resolve(TagsFile.NAME)).map(FileVersion::etag)))
 				.orElse(new FolderTags(Tags.NONE, Optional.empty()));
@@ -298,16 +278,14 @@ public class RepositoryFiles {
 	/** @throws NotVisibleException as for reading the file (D2) */
 	public RealFile realFile(final String user, final String repository, final List<String> segments) {
 		final GrantedRepository granted = usable(user, repository, segments);
-		final Path path = readable(granted.config(), granted.access(), segments)
-				.orElseThrow(() -> new NotVisibleException(repository, segments));
-		return new RealFile(granted.config().root(), RepositoryPaths.realSegments(granted.config().root(), segments), path);
+		final Path path = granted.readableFile(segments).orElseThrow(() -> new NotVisibleException(repository, segments));
+		return new RealFile(granted.root(), granted.realSegments(segments), path);
 	}
 
 	/** The real path of a file the user may read. */
 	public Path readableFile(final String user, final String repository, final List<String> segments) {
 		final GrantedRepository granted = usable(user, repository, segments);
-		return readable(granted.config(), granted.access(), segments)
-				.orElseThrow(() -> new NotVisibleException(repository, segments));
+		return granted.readableFile(segments).orElseThrow(() -> new NotVisibleException(repository, segments));
 	}
 
 	/**
@@ -362,9 +340,7 @@ public class RepositoryFiles {
 	 */
 	public void checkWritableFolder(final String user, final String repository, final List<String> folder) {
 		final GrantedRepository granted = usable(user, repository, folder);
-		final Path root = granted.config().root();
-		if (RepositoryPaths.resolveFolder(root, folder).isEmpty()
-				|| !holds(granted.access()::canWriteIn, folder, RepositoryPaths.realSegments(root, folder))) {
+		if (!granted.mayCreateIn(folder)) {
 			throw new NotVisibleException(repository, folder);
 		}
 	}
@@ -377,16 +353,16 @@ public class RepositoryFiles {
 	public Result write(final String user, final String repository, final List<String> segments, final InputStream body,
 			final long maxBytes, final Precondition precondition) {
 		final GrantedRepository granted = writable(user, repository, segments);
-		final Result result = writer.write(granted.config().root(), segments, body, maxBytes, precondition);
-		changed(granted, RepositoryPaths.realSegments(granted.config().root(), segments));
+		final Result result = writer.write(granted.root(), segments, body, maxBytes, precondition);
+		changed(granted, granted.realSegments(segments));
 		return result;
 	}
 
 	public FolderResult createFolder(final String user, final String repository, final List<String> segments,
 			final boolean createOnly) {
 		final GrantedRepository granted = writable(user, repository, segments);
-		final FolderResult result = writer.createFolder(granted.config().root(), segments, createOnly);
-		changed(granted, RepositoryPaths.realSegments(granted.config().root(), segments));
+		final FolderResult result = writer.createFolder(granted.root(), segments, createOnly);
+		changed(granted, granted.realSegments(segments));
 		return result;
 	}
 
@@ -394,12 +370,12 @@ public class RepositoryFiles {
 	public DeleteResult delete(final String user, final String repository, final List<String> segments,
 			final boolean folder, final Optional<String> ifMatch) {
 		final GrantedRepository granted = usable(user, repository, segments);
-		final List<String> real = RepositoryPaths.realEntry(granted.config().root(), segments);
-		if (isGrantedFolder(granted, segments, real)) {
+		final List<String> real = RepositoryPaths.realEntry(granted.root(), segments);
+		if (granted.isGrantedFolder(segments, real)) {
 			return new DeleteResult.IsGrantedFolder();
 		}
 		checkChangeable(granted, repository, segments, real);
-		final DeleteResult result = writer.delete(granted.config().root(), segments, folder, ifMatch);
+		final DeleteResult result = writer.delete(granted.root(), segments, folder, ifMatch);
 		changed(granted, real);
 		return result;
 	}
@@ -413,15 +389,15 @@ public class RepositoryFiles {
 	public MoveResult move(final String user, final String repository, final List<String> from, final List<String> to,
 			final boolean folder, final Optional<String> ifMatch) {
 		final GrantedRepository granted = usable(user, repository, from);
-		final Path root = granted.config().root();
+		final Path root = granted.root();
 		final List<String> realFrom = RepositoryPaths.realEntry(root, from);
-		if (isGrantedFolder(granted, from, realFrom)) {
+		if (granted.isGrantedFolder(from, realFrom)) {
 			return new MoveResult.IsGrantedFolder();
 		}
 		checkChangeable(granted, repository, from, realFrom);
 		final List<String> realTo = RepositoryPaths.realEntry(root, to);
 		checkChangeable(granted, repository, to, realTo);
-		final MoveResult result = writer.move(granted.config().root(), from, to, folder, ifMatch);
+		final MoveResult result = writer.move(root, from, to, folder, ifMatch);
 		changed(granted, realFrom);
 		changed(granted, realTo);
 		return result;
@@ -429,7 +405,7 @@ public class RepositoryFiles {
 
 	/** Also after a refused change: looking again at an unchanged path changes nothing. */
 	private void changed(final GrantedRepository granted, final List<String> real) {
-		changes.accept(new RepositoryChange(granted.config().name(), granted.config().root(), real));
+		changes.accept(new RepositoryChange(granted.name(), granted.root(), real));
 	}
 
 	/** What changing a folder's tags did (step 63): the new tags ({@link FolderTags}), or nothing changed. */
@@ -450,12 +426,12 @@ public class RepositoryFiles {
 			final Tags tags, final Optional<String> ifMatch) {
 		final List<String> file = child(folder, TagsFile.NAME);
 		final GrantedRepository granted = writable(user, repository, file);
-		final Path root = granted.config().root();
+		final Path root = granted.root();
 		if (RepositoryPaths.resolveFolder(root, folder).isEmpty()) {
 			throw new NotVisibleException(repository, folder);
 		}
 		final TagsResult result = tags.isEmpty() ? removeTags(root, folder, ifMatch) : writeTags(repository, root, folder, tags, ifMatch);
-		changed(granted, RepositoryPaths.realSegments(root, file));
+		changed(granted, granted.realSegments(file));
 		return result;
 	}
 
@@ -476,119 +452,6 @@ public class RepositoryFiles {
 		};
 	}
 
-	/**
-	 * The subfolders and files the user may see in a folder already checked, with the tags of the folder and of its
-	 * subfolders where the user may read inside them (step 62), which files are editable, and whether the user may
-	 * write in it (step 68).
-	 */
-	static FolderListing listing(final RepositoryConfig config, final RepositoryAccess access, final List<String> segments) {
-		final Path root = config.root();
-		final String path = segments.isEmpty() ? "/" : "/" + String.join("/", segments) + "/";
-		final List<String> folders = visibleFolders(config, access, segments);
-		final Map<String, List<String>> folderTags = new LinkedHashMap<>();
-		folders.forEach(name -> tags(config, access, child(segments, name))
-				.filter(tags -> !tags.isEmpty()).ifPresent(tags -> folderTags.put(name, tags.texts())));
-		final Map<String, Path> readable = visibleFiles(config, access, segments);
-		final List<String> files = List.copyOf(readable.keySet());
-		final Map<String, FolderListing.Entry> details = new LinkedHashMap<>();
-		folders.forEach(name -> RepositoryPaths.resolveFolder(root, child(segments, name))
-				.ifPresent(folder -> details.put(name, new FolderListing.Entry(null, modified(folder), "folder",
-						isBare(config, access, child(segments, name)) ? true : null))));
-		readable.forEach((name, file) -> FileVersion.of(file)
-				.ifPresent(version -> details.put(name, new FolderListing.Entry(version.size(),
-						version.modified().toInstant(), kind(name), null))));
-		return new FolderListing(config.name(), path, folders, files,
-				tags(config, access, segments).map(Tags::texts).orElse(List.of()), folderTags,
-				files.stream().filter(TextFormats.STANDARD::isEditable).toList(), access.canWriteIn(segments), details);
-	}
-
-	/** The names of the subfolders the user may see in a folder already checked, sorted. */
-	static List<String> visibleFolders(final RepositoryConfig config, final RepositoryAccess access,
-			final List<String> segments) {
-		return access.visibleChildren(segments, RepositoryPaths.childFolders(config.root(), segments)).stream()
-				.filter(name -> mayEnter(config, access, child(segments, name))).toList();
-	}
-
-	/** The files the user may see in a folder already checked, by name, each with its real path. */
-	private static Map<String, Path> visibleFiles(final RepositoryConfig config, final RepositoryAccess access,
-			final List<String> segments) {
-		final Map<String, Path> files = new LinkedHashMap<>();
-		access.visibleFiles(segments, RepositoryPaths.childFiles(config.root(), segments))
-				.forEach(name -> readable(config, access, child(segments, name)).ifPresent(file -> files.put(name, file)));
-		return files;
-	}
-
-	/** f30 (D3): without a file the user may see; {@code .tags} and {@code meta.yaml} are files too. */
-	static boolean isBare(final RepositoryConfig config, final RepositoryAccess access, final List<String> segments) {
-		return !RepositoryPaths.hasChildFile(config.root(), segments,
-				name -> readable(config, access, child(segments, name)).isPresent());
-	}
-
-	/** Step 36e: text opens in the editor (D73); pictures and PDFs by the type the download would have. */
-	public static String kind(final String name) {
-		if (TextFormats.STANDARD.isEditable(name)) {
-			return "text";
-		}
-		final MediaType type = FileDownload.type(name);
-		if ("image".equals(type.getType())) {
-			return "picture";
-		}
-		return MediaType.APPLICATION_PDF.equalsTypeAndSubtype(type) ? "pdf" : "other";
-	}
-
-	private static Instant modified(final Path folder) {
-		try {
-			return Files.getLastModifiedTime(folder).toInstant();
-		} catch (final IOException e) {
-			// removed since it was listed
-			return null;
-		}
-	}
-
-	static Optional<Tags> tags(final RepositoryConfig config, final RepositoryAccess access,
-			final List<String> folder) {
-		return readableFolder(config, access, folder).map(TagsFile::read);
-	}
-
-	/** An existing folder the user may read in: inside a grant, also where it really is (links followed). */
-	static Optional<Path> readableFolder(final RepositoryConfig config, final RepositoryAccess access,
-			final List<String> segments) {
-		return allowed(RepositoryPaths.resolveFolder(config.root(), segments), config, access::canReadIn, segments);
-	}
-
-	/*
-	 * The access rule for every operation: the grants hold for the requested path and for the place it really
-	 * touches. Without the second check a link in a granted folder would lead to any folder of the repository.
-	 * Reading and writing follow every link (a file is written through a link to it); deleting and moving act on
-	 * the entry itself, a link stays a link (RepositoryWriter).
-	 */
-
-	/** An existing folder the user may enter. */
-	static boolean mayEnter(final RepositoryConfig config, final RepositoryAccess access, final List<String> segments) {
-		return allowed(RepositoryPaths.resolveFolder(config.root(), segments), config, access::canEnter, segments).isPresent();
-	}
-
-	/** The real path of an existing file the user may read. */
-	static Optional<Path> readable(final RepositoryConfig config, final RepositoryAccess access, final List<String> segments) {
-		return allowed(RepositoryPaths.resolveFile(config.root(), segments), config, access::canReadFile, segments);
-	}
-
-	/** @param found the real path these segments lead to, kept only if the rule holds for both */
-	private static Optional<Path> allowed(final Optional<Path> found, final RepositoryConfig config,
-			final Predicate<List<String>> rule, final List<String> segments) {
-		return found.filter(real -> holds(rule, segments, RepositoryPaths.below(config.root(), real)));
-	}
-
-	private static boolean holds(final Predicate<List<String>> rule, final List<String> requested, final List<String> real) {
-		return rule.test(requested) && rule.test(real);
-	}
-
-	/** The root or the top of a grant, also when reached through a link: never deleted or moved (step 32). */
-	private static boolean isGrantedFolder(final GrantedRepository granted, final List<String> requested,
-			final List<String> real) {
-		return granted.access().isGrantedFolder(requested) || granted.access().isGrantedFolder(real);
-	}
-
 	/** The place of a file or folder in this folder. */
 	public static List<String> child(final List<String> segments, final String name) {
 		return Stream.concat(segments.stream(), Stream.of(name)).toList();
@@ -602,7 +465,7 @@ public class RepositoryFiles {
 	/** @throws NotVisibleException for a folder the user may not enter */
 	GrantedRepository enterable(final String user, final String repository, final List<String> segments) {
 		final GrantedRepository granted = usable(user, repository, segments);
-		if (!mayEnter(granted.config(), granted.access(), segments)) {
+		if (!granted.mayEnter(segments)) {
 			throw new NotVisibleException(repository, segments);
 		}
 		return granted;
@@ -628,13 +491,13 @@ public class RepositoryFiles {
 	/** Only inside a granted folder, never hidden; everything else is the same "not found" (D2, D4). */
 	private GrantedRepository writable(final String user, final String repository, final List<String> segments) {
 		final GrantedRepository granted = usable(user, repository, segments);
-		checkChangeable(granted, repository, segments, RepositoryPaths.realSegments(granted.config().root(), segments));
+		checkChangeable(granted, repository, segments, granted.realSegments(segments));
 		return granted;
 	}
 
 	private static void checkChangeable(final GrantedRepository granted, final String repository,
 			final List<String> requested, final List<String> real) {
-		if (!holds(granted.access()::canChange, requested, real)) {
+		if (!granted.mayChange(requested, real)) {
 			throw new NotVisibleException(repository, requested);
 		}
 	}

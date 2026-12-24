@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -138,7 +139,7 @@ public final class SearchAnalysis {
 		return new GermanNormalizationFilter(new ASCIIFoldingFilter(new LowerCaseFilter(stream)));
 	}
 
-	private static Analyzer analyzer(final java.util.function.Supplier<Tokenizer> tokenizer,
+	private static Analyzer analyzer(final Supplier<Tokenizer> tokenizer,
 			final Function<TokenStream, TokenStream> filters) {
 		return new Analyzer() {
 			@Override

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import com.gratchev.mizoine.ApiTexts;
+import com.gratchev.mizoine.JsonAnswer;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
@@ -76,9 +77,9 @@ class TagsController {
 	@Hidden // documented together with the HTML variant on page(...)
 	ResponseEntity<Object> json(@PathVariable(REPOSITORY) final String repository, final Principal principal) {
 		try {
-			return json(HttpStatus.OK, search.vocabulary(principal.getName(), repository));
+			return JsonAnswer.json(HttpStatus.OK, search.vocabulary(principal.getName(), repository));
 		} catch (final NotSearchableException e) {
-			return json(HttpStatus.SERVICE_UNAVAILABLE, new SearchController.Unavailable(NO_INDEX, e.indexes()));
+			return JsonAnswer.json(HttpStatus.SERVICE_UNAVAILABLE, new SearchController.Unavailable(NO_INDEX, e.indexes()));
 		}
 	}
 
@@ -89,9 +90,5 @@ class TagsController {
 		tags.forEach(tag -> groups.computeIfAbsent(com.gratchev.mizoine.tags.Tag.of(tag.tag()).key().orElse(""),
 				key -> new ArrayList<>()).add(tag));
 		return groups;
-	}
-
-	private static ResponseEntity<Object> json(final HttpStatus status, final Object body) {
-		return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
 	}
 }

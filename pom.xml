@@ -13,7 +13,7 @@
 
 	<groupId>com.gratchev.mizoine</groupId>
 	<artifactId>mizoine</artifactId>
-	<version>1.0.0</version>
+	<version>1.0.1</version>
 	<name>mizoine</name>
 	<description>Personal knowledge base and file storage on plain files and Git</description>
 
@@ -37,9 +37,9 @@
 		<jsoup.version>1.24.1</jsoup.version>
 		<!-- f15 (mail import): an IMAP server in the tests only -->
 		<greenmail.version>2.1.18</greenmail.version>
-		<!-- OpenAPI: keep in line (springdoc 3.3.0 is built on Spring Boot 4.2.0 and swagger 3.0.0, whose
+		<!-- OpenAPI: keep in line (springdoc 3.3.1 is built on Spring Boot 4.2.0 and swagger 3.0.0, whose
 		     swagger-annotations is the Jakarta one: no separate -jakarta artifact any more) -->
-		<springdoc.version>3.3.0</springdoc.version>
+		<springdoc.version>3.3.1</springdoc.version>
 		<swagger-annotations.version>3.0.0</swagger-annotations.version>
 	</properties>
 

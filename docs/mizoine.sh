@@ -4,7 +4,7 @@
 #
 #   mizoine/
 #   ├── mizoine.sh
-#   ├── mizoine-1.0.0.jar      (from GitHub releases, or target/ after mvn verify)
+#   ├── mizoine-1.0.1.jar      (from GitHub releases, or target/ after mvn verify)
 #   ├── users.yaml
 #   ├── repositories/          (one <name>.yaml per repository)
 #   ├── mizoine.log            (written by this script: everything Mizoine prints)

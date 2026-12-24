@@ -194,6 +194,15 @@ What Claude's "custom connector" (and other chat apps) need to log in.
       - Links to granted places keep working.
     - Untested branch: the `catch` in `RepositoryPaths.realRoot`. The root would have to vanish between resolving a path below it and resolving the root itself, a race.
     - CRAP of the changed methods ≤ 6, branch coverage 100 %.
+- *Refactored 2026-12-24 (after the review of the whole code; nothing changes for a user):*
+  - **The access rule has one place, `GrantedRepository`:** `mayEnter`, `readableFile`, `readableFolder`, `mayCreateIn`,
+    `mayChange`, `visibleFolders`, `visibleFiles`, `isBare`. Before, they were static in `RepositoryFiles`, and every
+    caller passed the pair of configuration and access. `FolderLister` makes the listing; `RepositoryFiles` keeps the
+    operations (from about 650 to 500 lines).
+  - **The MCP tools share `McpTool`** (declaring, arguments, errors), `search` and `list_tags` too, and `ToolArgument` for
+    their JSON schemas. The tool list agents get is the same as before (compared between the two jars).
+  - `JsonAnswer` in place of the same method in six controllers.
+  - Crapper highest 9.0; dryer only the known pairs in `GitController` (pull/push, stage/unstage); mutator on the four new or rewritten classes: 25 of 31 killed by the fast tests; for the other six `ToolArgumentTest` was added (what is required), and `InboxTest` kills `isWritableFolder`.
 - *2026-11-24, live test:* the phone reaches Mizoine's MCP, but the first Connect failed. It only worked after logging in to the Mizoine UI first, in the desktop browser and again in the phone's browser.
   - Cause: the pages' CSP `form-action 'self'`. Browsers apply it also to the redirects after a form is sent: login form → `/oauth2/authorize` → `https://claude.ai/api/mcp/auth_callback`, and the last step was blocked. Already logged in, the authorize step is a plain navigation without a form, which is why the workaround helped.
   - The test's HTTP client does not enforce CSP, so `OAuthTest` passed.

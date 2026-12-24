@@ -2,7 +2,13 @@
 
 What changed in each release of Mizoine, newest first. Details of each feature are in the [README](README.md).
 
-## Unreleased
+From 1.0.1 on, releases have plain numbers, and the jar's name says which release it is (`mizoine-1.0.1.jar`). Before,
+they had names (`1.0.0.alpha` to `1.0.0.echo`), and their jars all had the same number, 1.0.0.
+
+## 1.0.1 (2026-12-24)
+
+Repositories of the old Mizoine move to this one, folders with nothing in them no longer cost a click, and pages open
+faster. The first release with a plain version number.
 
 ### New
 
@@ -11,9 +17,8 @@ What changed in each release of Mizoine, newest first. Details of each feature a
   and date in `meta.yaml`, comments and attachments beside it, named by date. Links to the old places lead to the new
   ones, and Git's history follows the files. Without `--apply` it only reports what it would do; it never overwrites
   and never commits. How to: [From the old Mizoine](README.md#from-the-old-mizoine-01).
-- **A second jar for tools,** `mizoine-tools-1.0.0.jar` (3 MB): `migrate-0.1`, and `hash-password`, which stays in the
+- **A second jar for tools,** `mizoine-tools-1.0.1.jar` (3 MB): `migrate-0.1`, and `hash-password`, which stays in the
   server's jar as well. Running Mizoine needs only the server's jar.
-
 - **Fewer clicks through empty levels:** where a folder has no files in it, only subfolders, its parent's page shows the
   paths to those instead: `projects/garden` and `projects/house`, each with its title, tags, facts and previews. If
   you have access to a folder deep in a repository, you see the way to it as one card.
@@ -24,6 +29,7 @@ What changed in each release of Mizoine, newest first. Details of each feature a
 
 - **The inbox** has its own icon in the list of folders.
 - **The start script `mizoine.sh`** takes only `mizoine-<version>.jar`, never the tools jar beside it.
+- **The editor** uses the current CodeMirror libraries.
 
 ### Faster
 
@@ -39,6 +45,8 @@ What changed in each release of Mizoine, newest first. Details of each feature a
 
 ### Upgrading from 1.0.0.echo
 
+- **The jar has a new name,** `mizoine-1.0.1.jar`. Change it where you name the jar yourself: a systemd unit, a script,
+  `JAR=` for `mizoine.sh`. Without `JAR`, `mizoine.sh` takes the newest version in its folder.
 - **If you start Mizoine with `mizoine.sh`:** replace your copy with the new [docs/mizoine.sh](docs/mizoine.sh), or
   keep the tools jar in another folder. The old script would start the tools jar instead of the server.
 

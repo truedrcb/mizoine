@@ -38,7 +38,7 @@ class McpConfig {
 				.jsonMapper(json)
 				.messageEndpoint(McpPaths.ENDPOINT)
 				// set by Spring Security's filters before the servlet runs
-				.contextExtractor(request -> McpTransportContext.create(Map.of(McpTools.USER, request.getUserPrincipal().getName())))
+				.contextExtractor(request -> McpTransportContext.create(Map.of(McpTool.USER, request.getUserPrincipal().getName())))
 				.build();
 	}
 

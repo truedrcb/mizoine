@@ -38,6 +38,8 @@
 
 *Updated 2026-12-21* (the user: "bump all possible dependencies"): Spring Boot 4.2.1, Lucene 10.6.1, MCP Java SDK 2.2.1, springdoc 3.3.0 with swagger-annotations 3.0.0, GreenMail 2.1.18 (tests), Checkstyle 14.5.0, exec plugin 3.8.0, dependency-check 13.1.0; the CodeMirror bundle rebuilt with its latest packages (`tools/codemirror`); Font Awesome 7.3.1 (f12 step 88). Already current: the rest, e.g. JaCoCo 0.8.16, PDFBox, jsoup, the QR code library. The versions named in older Done notes are those of their time. Full `mvn clean verify` green; to see live: the editor and the icons.
 
+*Updated 2026-12-24* (the user: "bump all available dependencies"): springdoc 3.3.1 (tests); the CodeMirror bundle with `@codemirror/view` 6.44.5 and nine packages it brings along (`commands`, `search`, `@lezer/*`). Everything else was already at its latest stable version (checked in Maven Central and the npm registry), Font Awesome 7.3.1 and the QR code library 2.0.4 too. To see live: the editor.
+
 ### Users file format
 
 ```yaml

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.gratchev.mizoine.JsonAnswer;
 import com.gratchev.mizoine.mail.MailUnpack;
 import com.gratchev.mizoine.repositories.RepositoryFiles;
 import com.gratchev.mizoine.repositories.Unpacked;
@@ -59,20 +60,16 @@ class UnpackController {
 		return switch (unpacked) {
 			case Unpacked.Done done -> ResponseEntity.created(URI.create(done.url()))
 					.contentType(MediaType.APPLICATION_JSON).body(new NewFolder(done.url()));
-			case Unpacked.NotUnpackable _ -> json(HttpStatus.BAD_REQUEST,
+			case Unpacked.NotUnpackable _ -> JsonAnswer.json(HttpStatus.BAD_REQUEST,
 					new Refusal("Only mails (.eml), pictures and PDFs are unpacked."));
-			case Unpacked.FolderExists exists -> json(HttpStatus.CONFLICT, new Refusal(exists.name()
+			case Unpacked.FolderExists exists -> JsonAnswer.json(HttpStatus.CONFLICT, new Refusal(exists.name()
 					+ " is there already (a folder or a file of that name): nothing unpacked."));
-			case Unpacked.TooLarge _ -> json(HttpStatus.CONTENT_TOO_LARGE,
+			case Unpacked.TooLarge _ -> JsonAnswer.json(HttpStatus.CONTENT_TOO_LARGE,
 					new Refusal("The file is larger than any file may be: nothing unpacked."));
-			case Unpacked.TooMany many -> json(HttpStatus.CONTENT_TOO_LARGE, new Refusal("The mail would make "
+			case Unpacked.TooMany many -> JsonAnswer.json(HttpStatus.CONTENT_TOO_LARGE, new Refusal("The mail would make "
 					+ many.files() + " files, more than " + MailUnpack.MAX_FILES + ": nothing unpacked."));
-			case Unpacked.Failed failed -> json(HttpStatus.INTERNAL_SERVER_ERROR,
+			case Unpacked.Failed failed -> JsonAnswer.json(HttpStatus.INTERNAL_SERVER_ERROR,
 					new Refusal("Not unpacked: " + failed.reason()));
 		};
-	}
-
-	private static ResponseEntity<Object> json(final HttpStatus status, final Object body) {
-		return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
 	}
 }

@@ -166,11 +166,6 @@ public class SecurityConfig {
 	}
 
 	/**
-	 * Remembers the page asked for before login. Without the {@code continue} parameter that Spring Security
-	 * adds by default (to look into the session only then): clean URLs after login. Every page needs a login,
-	 * so the session is loaded anyway.
-	 */
-	/**
 	 * Step 79: signed cookies, no token store (BACKLOG principle 1). The signature covers the user's password hash, so
 	 * a changed password or a removed user ends a remembered login; Log out clears the cookie.
 	 */
@@ -190,6 +185,11 @@ public class SecurityConfig {
 		return services;
 	}
 
+	/**
+	 * Remembers the page asked for before login. Without the {@code continue} parameter that Spring Security
+	 * adds by default (to look into the session only then): clean URLs after login. Every page needs a login,
+	 * so the session is loaded anyway.
+	 */
 	private static HttpSessionRequestCache requestCache() {
 		final HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
 		requestCache.setMatchingRequestParameterName(null);

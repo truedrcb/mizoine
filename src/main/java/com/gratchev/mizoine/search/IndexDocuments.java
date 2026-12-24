@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -248,7 +249,7 @@ final class IndexDocuments {
 
 	/** A Markdown file's first heading. */
 	private static Optional<String> title(final String name, final String content) {
-		if (!name.toLowerCase(java.util.Locale.ROOT).endsWith(".md")) {
+		if (!name.toLowerCase(Locale.ROOT).endsWith(".md")) {
 			return Optional.empty();
 		}
 		final Matcher heading = HEADING.matcher(content);

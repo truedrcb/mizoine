@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.view.RedirectView;
 
 import com.gratchev.mizoine.ApiTexts;
+import com.gratchev.mizoine.JsonAnswer;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
@@ -118,7 +119,7 @@ class SearchIndexController {
 	@ApiResponse(responseCode = "500", description = PROBLEM, content = @Content)
 	ResponseEntity<Object> reindex(@PathVariable(REPOSITORY) @Parameter(description = "Repository name") final String repository,
 			final Principal principal) {
-		return json(HttpStatus.ACCEPTED, reports.reindex(principal.getName(), repository));
+		return JsonAnswer.json(HttpStatus.ACCEPTED, reports.reindex(principal.getName(), repository));
 	}
 
 	// no "produces": see reindex(...)
@@ -140,8 +141,8 @@ class SearchIndexController {
 			final Principal principal) {
 		final IndexReports.Updated updated = reports.update(principal.getName(), repository);
 		return updated.start() == RepositoryIndex.Start.NEEDS_REINDEXING
-				? json(HttpStatus.CONFLICT, new Refusal("The index needs a reindexing first.", updated.report()))
-				: json(HttpStatus.ACCEPTED, updated.report());
+				? JsonAnswer.json(HttpStatus.CONFLICT, new Refusal("The index needs a reindexing first.", updated.report()))
+				: JsonAnswer.json(HttpStatus.ACCEPTED, updated.report());
 	}
 
 	/**
@@ -171,8 +172,4 @@ class SearchIndexController {
 		return page;
 	}
 
-	/** Always JSON, also without an Accept header (the pages' default is HTML, D6). */
-	private static ResponseEntity<Object> json(final HttpStatus status, final Object body) {
-		return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
-	}
-}
+	/** Always JSON, also without an Accept header (the pages' default is HTML, D6). */}
