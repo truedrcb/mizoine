@@ -7,7 +7,7 @@ its live check; f22, recent commits and diffs on the Git page, live-checked 2026
 Mizoine's look, switches and checkboxes, and f23, the header menu, system pages in the breadcrumbs and links on the
 search page, and f25, the mail list step by step, built 2026-12-21, wait for their live checks; f28, facts in a
 folder's `meta.yaml` and unpacking pictures and PDFs, built 2026-12-23 (steps 1–6), waits for its live check). Released: 1.0.0.echo (2026-12-24; f28 in it before its live check). Planned: f19 (paste
-files into the editor; decided); f26, f27, f29 (2026-12-23; decisions proposed): the converter against the old Mizoine's
+files into the editor; decided); f26, f27 (2026-12-23; decisions proposed), f29 (decided 2026-12-24: a separate tools jar): the converter against the old Mizoine's
 cases, Mermaid diagrams, migrating an old Mizoine repository. Fixed 2026-12-21: agents' versions without quotes were refused
 (f02 step 42). Changed 2026-12-21: libraries updated (f00), the logo and the favicon redrawn (f12 step 89). Postponed: f04, stable URLs.
 
@@ -54,7 +54,7 @@ How the plan is kept (one file per feature, naming steps and decisions, Done not
 | [f26](docs/dev/f26-converter-old-cases.md) | The HTML-to-Markdown converter checked against the old Mizoine's cases | f26 1–3 | f26 D1–D4 | planned |
 | [f27](docs/dev/f27-mermaid.md) | Mermaid diagrams in Markdown pages | f27 1–3 | f27 D1–D5 | planned |
 | [f28](docs/dev/f28-file-facts.md) | Facts in a folder's `meta.yaml`, found by search | f28 1–7 | f28 D1–D10 | done, live check open |
-| [f29](docs/dev/f29-migrate-old-mizoine.md) | Migrating a repository of the old Mizoine (0.1) | f29 1–4 | f29 D1–D8 | planned |
+| [f29](docs/dev/f29-migrate-old-mizoine.md) | Migrating a repository of the old Mizoine (0.1) | f29 1–4 | f29 D1–D10 | planned |
 
 Technology decisions (T1–T5): [docs/technology-decisions.md](docs/technology-decisions.md).
 

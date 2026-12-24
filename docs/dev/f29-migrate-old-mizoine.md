@@ -1,4 +1,4 @@
-# f29 — Migrating a repository of the old Mizoine (0.1) (planned 2026-12-23)
+# f29 — Migrating a repository of the old Mizoine (0.1) (planned 2026-12-23, decided 2026-12-24)
 
 *Part of the development plan: [DEV.md](../../DEV.md) has the status and the index of features. Steps and decisions keep their numbers; name them with the feature: "f29 step N", "f29 D…".*
 
@@ -38,7 +38,8 @@ described anew in YAML), old users, the old search index (dropped; Mizoine 1.0 b
   back to its old name; a second run changes nothing.
 
 ### 3. The command  ☐
-- `java -jar mizoine.jar migrate-0.1 <folder> [--apply]` (D1): without `--apply` the dry run's report.
+- `java -jar mizoine-tools.jar migrate-0.1 <folder> [--apply]` (D1): without `--apply` the dry run's report.
+- The tools jar is built and released beside the server jar (D9); `hash-password` in it (D10).
 - README: how to migrate (back up, dry run, apply, review, commit).
 - Tests: the command's arguments and exit codes.
 
@@ -47,25 +48,55 @@ described anew in YAML), old users, the old search index (dropped; Mizoine 1.0 b
 
 ## Decisions
 
-- **D1 — the form:** *Proposed:* a command of the Mizoine jar, like `hash-password`: nothing else to install, and it
-  shares the name rules of uploads. Alternative: a separate script (Python or shell: another tool to keep up).
-- **D2 — dry run first:** *Proposed:* the default is the report; only `--apply` changes files.
-- **D3 — projects and issues:** *Proposed:* `projects/PROJ/` → `PROJ/`; `projects/PROJ/issues/123/` →
+- **D1 — the form:** **Decided by the user (2026-12-24): B, a separate Java application,** a tools jar of its own
+  (`mizoine-tools.jar`), into which `hash-password` can be extracted too (the user's suggestion); how it is built and
+  where `hash-password` lives: D9, D10. *The comparison (2026-12-24, at the user's request):* What the migration needs: read JSON (`meta.json`), write `meta.yaml` by f28's rules (only missing keys,
+  quoting) and `.tags` by f06's, make plain names with ` (2)` for clashes (as mail import and uploads), reformat dates,
+  rewrite Markdown links (D8), call `git mv` (D7), and a dry run with a report (D2). Run once per old repository, by the
+  person who runs the server.
+
+  | Form | To install | The rules (names, `meta.yaml`, `.tags`) | Tests and tools (AGENTS.md) | Against it |
+  |---|---|---|---|---|
+  | **A. A command of the Mizoine jar** (`migrate-0.1`, as `hash-password`) | nothing: Java 25 and the jar are there | the same classes as the server (`MetaFile`, `TagsFile`, `MailFileName`): one place for each rule | JUnit, `@TempDir`, crapper, dryer, mutator, as every step | a one-time tool in every release's 49 MB jar; `main` grows a second command |
+  | **B. A separate Java application** (a second, small jar, e.g. `mizoine-tools.jar`) | a second download (a few MB: Jackson, BCrypt, the shared classes) | the same classes, if the build makes both jars from one source (a second jar from the same `pom.xml`, or a shared module) | as A | a build that makes and releases two jars; with `hash-password` moved there, every new installation needs both jars (`users.yaml` needs a hash first), against "simpler installation" (BACKLOG §4) |
+  | **C. Python script** | Python 3 on the server; YAML needs PyYAML (not in the standard library) or YAML written by hand | written a second time: two rules that drift apart | `unittest`; the ub tools support Python, but a second test setup in the build | a second language and runtime for one tool; Windows needs Python too |
+  | **D. Node.js script** | Node.js on the server (here only for the build's JavaScript tests) | written a second time; no YAML in Node either | `node --test` exists in the build already | Mizoine's users do not have Node; the same drift as C |
+  | **E. Shell (bash, `jq`, `git mv`)** | `jq`; bash (not on Windows) | written a second time, hardest here: plain names, numbering, link rewriting | hardly testable (no `bats` here) | fragile for names with spaces, quotes and non-ASCII, which the old repositories have |
+
+  **Recommended: Java (A or B), not a script:** only Java reuses the rules instead of copying them, needs nothing new
+  on the server, and is tested like the rest. **Between A and B:** the user's suggestion holds: `hash-password` has no
+  Spring in it (only BCrypt) and would move to a tools jar easily; so would the migration. But B costs a second
+  artifact in every release and a second download at installation, while the gain is a smaller server jar for tools
+  run a few times. Proposed then: A now, built so that B stays easy. The user chose B.
+- **D2 — dry run first:** **Decided by the user (2026-12-24) as proposed:** the default is the report; only
+  `--apply` changes files.
+- **D3 — projects and issues:** **Decided 2026-12-24 as proposed:** `projects/PROJ/` → `PROJ/`; `projects/PROJ/issues/123/` →
   `PROJ/PROJ-123 <title>/` with the title made plain and short (at most 60 characters), so the list says what each
   issue is. Alternative: `PROJ/PROJ-123/` as the user first wrote (shorter, but the list shows only numbers).
-- **D4 — texts and tags:** *Proposed:* every `description.md` → `README.md`, with `# <title>` from `meta.json` on top
+- **D4 — texts and tags:** **Decided 2026-12-24 as proposed:** every `description.md` → `README.md`, with `# <title>` from `meta.json` on top
   when the text has no heading; `tags/x` → tag `x`, `status/y` → tag `status:y` in the folder's `.tags` (f06).
-- **D5 — comments and attachments:** *Proposed:* a comment → `YYYY-MM-DD HHMM comment.md` in the issue's folder; an attachment → `YYYY-MM-DD <original name>` in the issue's folder, the date from
+- **D5 — comments and attachments:** **Decided 2026-12-24 as proposed:** a comment → `YYYY-MM-DD HHMM comment.md` in the issue's folder; an attachment → `YYYY-MM-DD <original name>` in the issue's folder, the date from
   `creationDate`, else the file's Git date; its own `description.md` → `YYYY-MM-DD <original name>.md` beside it. The
   same name rule as mail import and pasted files (f19 D2), clashes numbered ` (2)`. A comment's author goes into its
   file as the first line (`*Alice, 2019-04-29 08:59*`), as `meta.yaml` is about a whole folder (f28 D2).
-- **D6 — kept and dropped:** *Proposed:* a project's or issue's `meta.json` (title, creator, created) goes into its
+- **D6 — kept and dropped:** **Decided 2026-12-24 as proposed:** a project's or issue's `meta.json` (title, creator, created) goes into its
   folder's `meta.yaml` (f28, a whole folder's facts), so f29 comes after f28; the creator, a person, as `author` (in
   f28 `creator` is a PDF's creating program; `author` shows on the folder's card); an attachment's original name lives on in
   its new name, its creator and content type are dropped (named in the report); dropped: previews (`preview*`, `original.*` duplicates), `.mizoine/`, the
   emptied old folders. The root `meta.json` is kept, renamed `mizoine-0.1-meta.json`, and named in the report.
-- **D7 — Git:** *Proposed:* with `git mv` when the folder is a Git working tree, so history follows the files; no
+- **D7 — Git:** **Decided 2026-12-24 as proposed:** with `git mv` when the folder is a Git working tree, so history follows the files; no
   commit (the user commits, as always). Alternative: plain moves (Git usually finds renames itself, but less surely
   for files that also changed).
-- **D8 — links:** *Proposed:* Markdown links and pictures that point to old paths (`…/issues/123/attachments/abc23/…`,
+- **D8 — links:** **Decided 2026-12-24 as proposed:** Markdown links and pictures that point to old paths (`…/issues/123/attachments/abc23/…`,
   also the old UI's addresses) are rewritten to the new relative paths; the report lists the ones it cannot resolve.
+- **D9 — how the tools jar is built:** **Decided 2026-12-24 as proposed:** from the same `pom.xml` and the same sources: a second jar,
+  `mizoine-tools-<version>.jar`, made by the shade plugin with its own `main` (`com.gratchev.mizoine.tools.Tools`:
+  `hash-password`, `migrate-0.1`), holding only the tools' package, the plain classes they share with the server
+  (`facts`, `tags`, the name rules) and their libraries (Jackson YAML, BCrypt), minimized: a few MB, no Spring Boot.
+  `mvn verify` makes and tests both; a release uploads both. A test checks that the tools jar starts and that it holds
+  no Spring Boot. Alternative: Maven modules (`core`, `server`, `tools`): a cleaner border, but the whole build and
+  its tool runs (JaCoCo, the ub tools, the OpenAPI file) restructured for it.
+- **D10 — `hash-password`:** **Decided 2026-12-24 as proposed:** in the tools jar, and kept in the server jar too, one class used by both:
+  a new installation needs a hash before anything else, and should still need one download (BACKLOG §4, simpler
+  installation); README names both ways. Alternative: only in the tools jar (the server jar is a server only, but
+  every installation downloads two jars).
